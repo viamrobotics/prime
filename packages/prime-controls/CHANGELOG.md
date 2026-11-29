@@ -1,5 +1,26 @@
 # @viamrobotics/prime-controls
 
+## 0.8.0
+### Minor Changes
+
+- ebf202a: Add a `Checkbox` control at the `control-label` scale, with indeterminate, hint, and error states.
+- ebf202a: Add `MultiSelect`, prime-ui's `MultiSelect` at the same panel scale as `Select`, with the same parts, childless form, `label`, and `hint`.
+- ebf202a: Add an opt-in `clearable` prop to `NumberField` and a per-axis `clearable` option to `Point`. An emptied field writes `undefined`, and a lone `-` does not count as empty.
+- ebf202a: A childless `Select` takes a visible `label`, drawn in the same row as `NumberField` and `TextField` and naming the trigger, with `hint` working beside it.
+
+### Patch Changes
+
+- ebf202a: Fix control labels not dimming for a `disabled` control or inside a disabled `fieldset`.
+- ebf202a: Fix `NumberField` showing the scrub cursor inside a disabled `fieldset`.
+- ebf202a: Fix `NumberField` arrow keys stepping an off-grid value, such as 7.5 at step 1, past the point the stepper buttons reach. Both now snap to the next step.
+- Updated dependencies [ebf202a]
+- Updated dependencies [ebf202a]
+- Updated dependencies [ebf202a]
+- Updated dependencies [ebf202a]
+- Updated dependencies [ebf202a]
+  - @viamrobotics/prime-ui@0.8.0
+  - @viamrobotics/tailwind-config@1.13.0
+
 ## 0.7.0
 ### Minor Changes
 

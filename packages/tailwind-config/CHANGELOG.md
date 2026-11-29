@@ -1,5 +1,10 @@
 # @viamrobotics/tailwind-config
 
+## 1.13.0
+### Minor Changes
+
+- ebf202a: Add the `table-data-cell` class and deprecate `table-cell`, whose name Tailwind core owns for `display: table-cell`. Wear `table-data-cell` on each `<td>`.
+
 ## 1.12.1
 ### Patch Changes
 
