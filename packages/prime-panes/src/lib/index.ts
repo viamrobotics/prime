@@ -23,6 +23,7 @@ export type {
 } from './layout.ts';
 export {
 	addPaneToUpperRight,
+	findNode,
 	movePane,
 	moveStack,
 	removePane,
@@ -33,3 +34,4 @@ export {
 	swapSlots,
 	updatePaneData
 } from './tree.ts';
+export type { FoundNode } from './tree.ts';

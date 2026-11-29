@@ -23,6 +23,7 @@ A row of mutually exclusive buttons at a tool panel's scale, one of which is sel
 	import { ToggleButtons, type ToggleButtonsOption } from '@viamrobotics/prime-ui';
 
 	import { hintIdFor } from '../Hint/described-by.ts';
+	import { disabledLabelClasses } from '../Hint/disabled-label-classes.ts';
 	import Hint from '../Hint/Hint.svelte';
 	import Item from './ToggleButtonsItem.svelte';
 
@@ -80,7 +81,9 @@ A row of mutually exclusive buttons at a tool panel's scale, one of which is sel
 
 <div {...restProps} class={['flex items-center gap-2', extraClasses]}>
 	{#if label}
-		<span id={labelId} class="shrink-0 control-label">{label}</span>
+		<span id={labelId} class={['shrink-0 control-label', disabledLabelClasses(disabled)]}
+			>{label}</span
+		>
 	{/if}
 	{#if label && hint}
 		<Hint {label} {hint} descriptionId={hintId} {disabled} />

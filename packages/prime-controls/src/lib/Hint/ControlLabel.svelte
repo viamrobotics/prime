@@ -1,7 +1,8 @@
 <!--
 @component
 The visible label of a labeled control, wearing `control-label`, followed by its `Hint` button
-when both `label` and `hint` are set. Renders nothing without a `label`.
+when both `label` and `hint` are set. Renders nothing without a `label`. A `disabled` control and a
+control inside a disabled `fieldset` both dim the label.
 
 ```svelte
 <ControlLabel for={id} label="Speed" hint="Fraction of full power" />
@@ -11,6 +12,7 @@ when both `label` and `hint` are set. Renders nothing without a `label`.
 	import type { ClassValue, HTMLLabelAttributes } from 'svelte/elements';
 
 	import { hintIdFor } from './described-by.ts';
+	import { disabledLabelClasses } from './disabled-label-classes.ts';
 	import Hint from './Hint.svelte';
 
 	interface Props extends Omit<HTMLLabelAttributes, 'for' | 'class' | 'children'> {
@@ -23,7 +25,7 @@ when both `label` and `hint` are set. Renders nothing without a `label`.
 		/** Help text for the `Hint` beside the label. Needs a `label`. */
 		hint?: string;
 
-		/** Disable the hint button. */
+		/** Dim the label and disable the hint button. */
 		disabled?: boolean;
 
 		/** Extra classes for the `<label>`. */
@@ -44,7 +46,11 @@ when both `label` and `hint` are set. Renders nothing without a `label`.
 	<label
 		{...restProps}
 		for={controlId}
-		class={['flex min-h-6 min-w-6 shrink-0 items-center control-label', extraClasses]}
+		class={[
+			'flex min-h-6 min-w-6 shrink-0 items-center control-label',
+			disabledLabelClasses(disabled),
+			extraClasses
+		]}
 	>
 		{label}
 	</label>

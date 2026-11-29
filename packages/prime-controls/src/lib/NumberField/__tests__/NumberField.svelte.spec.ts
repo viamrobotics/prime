@@ -17,14 +17,16 @@ const input = (container: Element) => container.querySelector('input')!;
 const frame = (container: Element) => input(container).parentElement!;
 const owner = (container: Element) => container.querySelector('[data-testid="owner"]')?.textContent;
 
-function subtleTextColor() {
+function textColorOf(className: string) {
 	const probe = document.createElement('span');
-	probe.className = 'text-subtle-1';
+	probe.className = className;
 	document.body.append(probe);
 	const color = getComputedStyle(probe).color;
 	probe.remove();
 	return color;
 }
+
+const subtleTextColor = () => textColorOf('text-subtle-1');
 
 const PRESS_X = 5;
 const MIDDLE = '50%';
@@ -42,7 +44,7 @@ async function scrub(offsets: number[], modifier?: 'Alt' | 'Shift') {
 
 type ControlledOptions = Pick<
 	ComponentProps<typeof NumberField>,
-	'max' | 'step' | 'disabled' | 'readonly' | 'onkeydown'
+	'max' | 'step' | 'disabled' | 'readonly' | 'onkeydown' | 'clearable'
 > & { initial?: number; shouldAccept?: boolean };
 
 function renderControlled(props: ControlledOptions = {}) {
@@ -112,6 +114,52 @@ describe('NumberField', () => {
 		expect(owner(container)).toBe(String(expected));
 		expect(input(container).value).toBe(String(expected));
 	});
+
+	it.each([
+		{ key: '{ArrowUp}', keys: 'ArrowUp', expected: 8 },
+		{ key: '{ArrowDown}', keys: 'ArrowDown', expected: 7 },
+		{ key: '{Shift>}{ArrowUp}{/Shift}', keys: 'Shift+ArrowUp', expected: 17 },
+		{ key: '{Shift>}{ArrowDown}{/Shift}', keys: 'Shift+ArrowDown', expected: -2 },
+		{ key: '{Alt>}{ArrowUp}{/Alt}', keys: 'Alt+ArrowUp', expected: 7.6 },
+		{ key: '{Alt>}{ArrowDown}{/Alt}', keys: 'Alt+ArrowDown', expected: 7.4 }
+	])('$keys from 7.5 with step 1 writes $expected', async ({ key, expected }) => {
+		const { container } = render(BoundNumberField, { props: { label: 'Speed', initial: 7.5 } });
+
+		await userEvent.click(input(container));
+		await userEvent.keyboard(key);
+
+		expect(owner(container)).toBe(String(expected));
+	});
+
+	it('snaps an off-grid value to the next step from min, as the stepper does', async () => {
+		const { container } = render(BoundNumberField, {
+			props: { label: 'Speed', initial: 4, min: 3, step: 2 }
+		});
+
+		await userEvent.click(input(container));
+		await userEvent.keyboard('{ArrowUp}');
+
+		expect(owner(container)).toBe('5');
+	});
+
+	it.each<{ direction: 'up' | 'down'; key: string }>([
+		{ direction: 'up', key: '{ArrowUp}' },
+		{ direction: 'down', key: '{ArrowDown}' }
+	])(
+		'lands an arrow key where the $direction button lands from 7.5',
+		async ({ direction, key }) => {
+			const stepped = renderControlled({ initial: 7.5 });
+			press(stepButton(stepped.container, direction));
+			const [fromButton] = stepped.values();
+			stepped.unmount();
+
+			const { container, values } = renderControlled({ initial: 7.5 });
+			await userEvent.click(input(container));
+			await userEvent.keyboard(key);
+
+			expect(values()).toEqual([fromButton]);
+		}
+	);
 
 	it('rounds to the step, so 0.2 plus 0.1 is exactly 0.3', async () => {
 		const { container, values } = renderControlled({ initial: 0.2, step: 0.1 });
@@ -291,6 +339,17 @@ describe('NumberField', () => {
 		const { container } = renderControlled({ initial: 3, ...props });
 
 		expect(container.querySelector('label')).not.toHaveClass('cursor-ew-resize');
+	});
+
+	it('drops the resize cursor and dims the label inside a disabled fieldset', () => {
+		const { container } = renderInDisabledFieldset();
+
+		const label = container.querySelector('label')!;
+		const style = getComputedStyle(label);
+		expect(style.cursor).toBe('auto');
+		expect(style.touchAction).toBe('auto');
+		expect(style.userSelect).toBe('auto');
+		expect(style.color).toBe(textColorOf('text-disabled-dark'));
 	});
 
 	it('marks a scrubbable label with the resize cursor', () => {
@@ -757,6 +816,66 @@ describe('NumberField typing', () => {
 
 		expect(owner(container)).toBe('20');
 		expect(input(container).value).toBe('');
+	});
+
+	it('writes undefined when a clearable field is emptied, and keeps it empty', async () => {
+		const { container, values } = renderControlled({ initial: 20, clearable: true });
+
+		await userEvent.clear(input(container));
+
+		await expect.element(input(container)).toHaveFocus();
+		expect(input(container).value).toBe('');
+		expect(values()).toEqual([undefined]);
+		expect(owner(container)).toBe('undefined');
+	});
+
+	it('takes the number typed after a clearable field was emptied', async () => {
+		const { container } = render(BoundNumberField, {
+			props: { label: 'Speed', initial: 20, clearable: true }
+		});
+
+		await userEvent.clear(input(container));
+		await userEvent.keyboard('35');
+
+		expect(owner(container)).toBe('35');
+		expect(input(container).value).toBe('35');
+	});
+
+	it('writes nothing for a lone minus in a clearable field', async () => {
+		const { container, values } = renderControlled({ initial: 20, clearable: true });
+		input(container).select();
+
+		await userEvent.keyboard('-');
+
+		expect(input(container).validity.badInput).toBe(true);
+		expect(input(container).value).toBe('');
+		expect(values()).toEqual([]);
+		expect(owner(container)).toBe('20');
+	});
+
+	it('takes a negative number typed after a lone minus in a clearable field', async () => {
+		const { container } = render(BoundNumberField, {
+			props: { label: 'Speed', initial: 20, clearable: true }
+		});
+		input(container).select();
+
+		await userEvent.keyboard('-5');
+
+		expect(owner(container)).toBe('-5');
+	});
+
+	it('shows the bound number on blur when the binding vetoes the empty write', async () => {
+		const { container, values } = renderControlled({
+			initial: 20,
+			clearable: true,
+			shouldAccept: false
+		});
+
+		await userEvent.clear(input(container));
+		expect(values()).toEqual([undefined]);
+		await userEvent.tab();
+
+		expect(input(container).value).toBe('20');
 	});
 
 	it('shows what was typed while the binding clamps each partial number', async () => {

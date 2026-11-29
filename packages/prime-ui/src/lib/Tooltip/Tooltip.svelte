@@ -32,7 +32,9 @@ Built on [bits-ui `Tooltip`](https://bits-ui.com/docs/components/tooltip).
 
 		/**
 		 * Keep the tooltip open while the pointer is over its content, so a link or button inside
-		 * stays reachable. Otherwise it closes as the pointer leaves the trigger. @default false
+		 * stays reachable. Set `false` to close as the pointer leaves the trigger, even over the
+		 * content. That fails WCAG 1.4.13, so use it only for content that duplicates visible text.
+		 * @default true
 		 */
 		interactive?: boolean;
 
@@ -44,7 +46,7 @@ Built on [bits-ui `Tooltip`](https://bits-ui.com/docs/components/tooltip).
 		open = $bindable(),
 		openDelay = 300,
 		disabled,
-		interactive = false,
+		interactive = true,
 		children
 	}: Props = $props();
 </script>

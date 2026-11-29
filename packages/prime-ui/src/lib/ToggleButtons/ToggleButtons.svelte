@@ -70,7 +70,7 @@ Built on [bits-ui `ToggleGroup`](https://bits-ui.com/docs/components/toggle-grou
 	const currentState = $derived(stateProp ?? field?.state ?? FieldStates.None);
 	const isError = $derived(fieldState.isError(currentState));
 
-	provideToggleButtons({ hasSelection: () => Boolean(value) });
+	provideToggleButtons();
 </script>
 
 <ToggleGroup.Root

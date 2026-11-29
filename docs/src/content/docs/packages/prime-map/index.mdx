@@ -81,7 +81,7 @@ import coordinatesSource from "./Coordinates.svelte?raw";
 
 ### Coordinates
 
-`LngLatInput` needs no map. It calls `oninput` with a new `LngLat` when either field takes a number, and never for an empty field.
+`LngLatInput` needs no map. It calls `oninput` with a new `LngLat` when either field takes a number, and never for an empty field or a latitude outside -90 to 90. The latitude keys and scrub stop at those bounds.
 
 <Example code={coordinatesSource} title="Coordinates.svelte">
   <Coordinates client:visible />

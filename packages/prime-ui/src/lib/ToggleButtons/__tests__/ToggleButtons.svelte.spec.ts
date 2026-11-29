@@ -193,10 +193,115 @@ describe('ToggleButtons', () => {
 		expect(radios(container).map((item) => item.tabIndex)).toEqual([-1, -1, 0]);
 	});
 
-	it('leaves the Tab stop on the first option when nothing is selected', () => {
-		const { container } = render(UndefinedToggleButtons);
+	it.each([
+		{ case: 'the value is unset', render: () => render(UndefinedToggleButtons) },
+		{
+			case: 'the value matches no option',
+			render: () => render(BoundToggleButtons, { props: { initial: 'xl' } })
+		}
+	])('leaves the Tab stop on the first option when $case', async ({ render: renderGroup }) => {
+		const { container } = renderGroup();
 
 		expect(radios(container).map((item) => item.tabIndex)).toEqual([0, -1, -1]);
+
+		await userEvent.tab();
+
+		expect(document.activeElement).toBe(radio(container, 'Small'));
+	});
+
+	it('leaves the Tab stop on the first enabled option when the value matches no option', async () => {
+		const { container } = render(BoundToggleButtons, {
+			props: { initial: 'xl', items: [{ value: 'off', label: 'Off', disabled: true }, ...items] }
+		});
+
+		await userEvent.tab();
+
+		expect(document.activeElement).toBe(radio(container, 'Small'));
+	});
+
+	describe('aria-disabled on an item', () => {
+		it('keeps the item focusable and reachable by arrow keys', async () => {
+			const { container } = render(BoundToggleButtons, { props: { itemAriaDisabled: true } });
+			radio(container, 'Small').focus();
+
+			await userEvent.keyboard('{ArrowRight}');
+
+			expect(radio(container, 'Medium').disabled).toBe(false);
+			expect(document.activeElement).toBe(radio(container, 'Medium'));
+		});
+
+		it('does not select the item on click', async () => {
+			const { container } = render(BoundToggleButtons, { props: { itemAriaDisabled: true } });
+
+			// Playwright refuses to click an aria-disabled element, so dispatch the click directly.
+			radio(container, 'Medium').click();
+
+			expect(owner(container)).toBe('sm');
+			expect(radio(container, 'Medium').getAttribute('aria-checked')).toBe('false');
+		});
+
+		it.each(['{Enter}', ' '])('does not select the item on the %j key', async (key) => {
+			const { container } = render(BoundToggleButtons, { props: { itemAriaDisabled: true } });
+			radio(container, 'Medium').focus();
+
+			await userEvent.keyboard(key);
+
+			expect(owner(container)).toBe('sm');
+		});
+
+		it('still selects the other options', async () => {
+			const { container } = render(BoundToggleButtons, { props: { itemAriaDisabled: true } });
+
+			await userEvent.click(radio(container, 'Large'));
+
+			expect(owner(container)).toBe('lg');
+		});
+
+		it('paints the item disabled, also under the pointer', async () => {
+			const { container } = render(BoundToggleButtons, { props: { itemAriaDisabled: true } });
+			const item = radio(container, 'Medium');
+			const background = colorOf('bg-disabled-light', 'backgroundColor');
+			const text = colorOf('text-disabled-dark', 'color');
+
+			expect(backgroundColor(item)).toBe(background);
+			expect(textColor(item)).toBe(text);
+			expect(borderColor(item)).toBe(colorOf('border-disabled-light', 'borderTopColor'));
+			expect(getComputedStyle(item).cursor).toBe('not-allowed');
+
+			await userEvent.hover(item);
+
+			expect(backgroundColor(item)).toBe(background);
+		});
+
+		it('paints the selected item disabled and darker than the others', () => {
+			const { container } = render(BoundToggleButtons, {
+				props: { initial: 'md', itemAriaDisabled: true }
+			});
+			const selected = radio(container, 'Medium');
+
+			expect(backgroundColor(selected)).toBe(colorOf('bg-gray-4', 'backgroundColor'));
+			expect(textColor(selected)).toBe(colorOf('text-disabled-dark', 'color'));
+		});
+
+		it('keeps the disabled border over the error border', () => {
+			const { container } = render(BoundToggleButtons, {
+				props: { state: 'error', itemAriaDisabled: true }
+			});
+
+			expect(borderColor(radio(container, 'Medium'))).toBe(
+				colorOf('border-disabled-light', 'borderTopColor')
+			);
+		});
+
+		it('keeps the Tab stop on the selected option when it is aria-disabled', async () => {
+			const { container } = render(BoundToggleButtons, {
+				props: { initial: 'md', itemAriaDisabled: true }
+			});
+
+			await userEvent.tab();
+
+			expect(document.activeElement).toBe(radio(container, 'Medium'));
+		});
 	});
 
 	it('passes aria-labelledby and aria-describedby to the group', () => {

@@ -36,6 +36,17 @@
   </div>
 
   <div class="flex flex-col gap-2">
+    <h4 class="text-xs font-medium text-subtle-2 uppercase">One aria-disabled item</h4>
+    <Field aria-label="Units">
+      <ToggleButtons value="mm">
+        <ToggleButtons.Item value="mm">mm</ToggleButtons.Item>
+        <ToggleButtons.Item value="cm" aria-disabled="true">cm</ToggleButtons.Item>
+        <ToggleButtons.Item value="in">in</ToggleButtons.Item>
+      </ToggleButtons>
+    </Field>
+  </div>
+
+  <div class="flex flex-col gap-2">
     <h4 class="text-xs font-medium text-subtle-2 uppercase">Error</h4>
     <Field label="Units" state="error" class="flex flex-col gap-1">
       <Label />

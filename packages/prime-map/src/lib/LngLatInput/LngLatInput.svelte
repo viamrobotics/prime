@@ -1,7 +1,9 @@
 <!--
 @component
 A latitude field and a longitude field, grouped and named as one pair. A typed number calls
-`oninput` with the new pair, and an empty or partial entry calls nothing.
+`oninput` with the new pair, and an empty, partial, or out-of-range entry calls nothing. Latitude
+runs from -90 to 90, and the keys and the scrub clamp to it. Longitude has no bound, because
+`LngLat` wraps it.
 
 ```svelte
 <LngLatInput {lng} {lat} oninput={(next) => map.jumpTo({ center: next })} />
@@ -24,14 +26,20 @@ A latitude field and a longitude field, grouped and named as one pair. A typed n
 		lat?: number;
 		/** Content after the two fields, such as a button. */
 		children?: Snippet;
-		/** Called with the new pair when either field takes a finite number. */
+		/**
+		 * Called with the new pair when the longitude takes a finite number or the latitude takes a
+		 * finite number from -90 to 90.
+		 */
 		oninput: (lngLat: LngLat) => void;
 	}
 
 	const { label, readonly = false, lng, lat, oninput, children }: Props = $props();
 
+	const MIN_LAT = -90;
+	const MAX_LAT = 90;
+
 	const setLat = (value: number | undefined) => {
-		if (value !== undefined && Number.isFinite(value)) {
+		if (value !== undefined && Number.isFinite(value) && value >= MIN_LAT && value <= MAX_LAT) {
 			oninput(new LngLat(lng ?? 0, value));
 		}
 	};
@@ -47,6 +55,8 @@ A latitude field and a longitude field, grouped and named as one pair. A typed n
 	<NumberField
 		label="Lat"
 		suffix="°"
+		min={MIN_LAT}
+		max={MAX_LAT}
 		step={1}
 		class="min-w-0 flex-1"
 		{readonly}

@@ -10,6 +10,8 @@ import PartsDoc from "@docs/doc/PartsDoc.astro"
 
 import TwoWay from "./TwoWay.svelte"
 import twoWaySource from "./TwoWay.svelte?raw"
+import Clearable from "./Clearable.svelte"
+import clearableSource from "./Clearable.svelte?raw"
 import Controlled from "./Controlled.svelte"
 import controlledSource from "./Controlled.svelte?raw"
 import Bounds from "./Bounds.svelte"
@@ -39,6 +41,8 @@ import SelectBasic from "./SelectBasic.svelte"
 import selectBasicSource from "./SelectBasic.svelte?raw"
 import SelectParts from "./SelectParts.svelte"
 import selectPartsSource from "./SelectParts.svelte?raw"
+import MultiSelectBasic from "./MultiSelectBasic.svelte"
+import multiSelectBasicSource from "./MultiSelectBasic.svelte?raw"
 import ToggleButtonsBasic from "./ToggleButtonsBasic.svelte"
 import toggleButtonsBasicSource from "./ToggleButtonsBasic.svelte?raw"
 import PointLabels from "./PointLabels.svelte"
@@ -59,6 +63,8 @@ import States from "./States.svelte"
 import statesSource from "./States.svelte?raw"
 import TextFieldBasic from "./TextFieldBasic.svelte"
 import textFieldBasicSource from "./TextFieldBasic.svelte?raw"
+import CheckboxBasic from "./CheckboxBasic.svelte"
+import checkboxBasicSource from "./CheckboxBasic.svelte?raw"
 import FileFieldBasic from "./FileFieldBasic.svelte"
 import fileFieldBasicSource from "./FileFieldBasic.svelte?raw"
 
@@ -73,10 +79,12 @@ import fileFieldBasicSource from "./FileFieldBasic.svelte?raw"
 
 - `NumberField`, one number with a label that doubles as the scrub handle.
 - `TextField`, one string with a plain label and no scrub.
+- `Checkbox`, a compact box with its label after it.
 - `FileField`, a native file input that shows the chosen file names and clears them.
 - `Point`, a 2D, 3D, or 4D vector as one `NumberField` per axis.
 - `Slider`, a range input with a `NumberField` readout beside it.
 - `Select`, a compact dropdown for choosing one of a list of items.
+- `MultiSelect`, the same dropdown for choosing several.
 - `ToggleButtons`, a compact row of mutually exclusive buttons.
 - `Panel`, `Folder`, and `Tabs`, the containers that group controls at tool panel scale.
 - A scrub or a drag writes the bound value on every pointer move, so a function binding sees each intermediate value.
@@ -124,10 +132,18 @@ import fileFieldBasicSource from "./FileFieldBasic.svelte?raw"
 
 ### Two-way binding
 
-`bind:value` holds the number. An `undefined` value renders an empty field. While the input has focus it shows what was typed: each typed number is written, so a function binding may clamp or reject it without rewriting the field mid-entry, and an empty field writes nothing. On blur the field shows the bound value again. Drag the label sideways to scrub, or focus the input and press the arrow keys.
+`bind:value` holds the number. An `undefined` value renders an empty field. While the input has focus it shows what was typed: each typed number is written, so a function binding may clamp or reject it without rewriting the field mid-entry, and an empty field writes nothing unless the field is `clearable`. On blur the field shows the bound value again. Drag the label sideways to scrub, or focus the input and press the arrow keys.
 
 <Example code={twoWaySource} title="TwoWay.svelte">
   <TwoWay client:visible />
+</Example>
+
+### Clearable
+
+A bound `number` has no empty value, so an emptied field writes nothing and the field shows the bound number again on blur. Set `clearable` when `undefined` means unset, such as an optional setting, and bind a `number | undefined`. Emptying the field then writes `undefined`, and typing a number writes it again. A partial number such as a lone `-` is not empty, so it writes nothing until it becomes a number. The field stays empty while it has focus, and a function binding can still veto the `undefined` by not assigning it.
+
+<Example code={clearableSource} title="Clearable.svelte">
+  <Clearable client:visible />
 </Example>
 
 ### Function binding
@@ -140,7 +156,7 @@ A scrub writes on every pointer move, so a function binding receives each interm
 
 ### Range and step
 
-`min` and `max` clamp scrubs and key presses, while typing stays unclamped. `step` is the amount one key press or one pixel of scrub moves the value, and a fractional step keeps its decimal places, so 0.05 steps never show float residue.
+`min` and `max` clamp scrubs and key presses, while typing stays unclamped. `step` is the amount one key press or one pixel of scrub moves the value. A value off the step grid, such as 7.5 at a step of 1, snaps to the next point on the grid in that direction, so a key press and the stepper buttons both take it to 8 or 7. The grid starts at `min`, or 0 without one. A fractional step keeps its decimal places, so 0.05 steps never show float residue.
 
 <Example code={boundsSource} title="Bounds.svelte">
   <Bounds client:visible />
@@ -161,7 +177,7 @@ A scrub writes on every pointer move, so a function binding receives each interm
 | Slider: Home / End             | The range jumps to `min` or `max`, natively              |
 | Slider: readout                | Steps like a `NumberField`, without scrubbing            |
 
-A drag begins once the pointer moves 4 pixels from where it was pressed, and only the primary button scrubs. A `disabled` or `readonly` field neither steps nor scrubs. An empty field starts from `min`, or 0 without one.
+A drag begins once the pointer moves 4 pixels from where it was pressed, and only the primary button scrubs. A `disabled` or `readonly` field neither steps nor scrubs, and neither does one inside a disabled `fieldset`, whose label then loses the scrub cursor and dims. An empty field starts from `min`, or 0 without one.
 
 ## Point
 
@@ -211,7 +227,7 @@ The setter receives the whole new `PointValue`. This one refuses any value farth
 
 ### Per axis
 
-`axes` lets single axes set `min`, `max`, `step`, `suffix`, `state`, `describedBy`, and `placeholder` for themselves, and an axis listed there uses its own value in place of the control's. So a vector whose last axis has its own unit and range is still one `Point`. This orientation is four axes, and the last is an angle with its own step, range, and unit.
+`axes` lets single axes set `min`, `max`, `step`, `suffix`, `state`, `describedBy`, `placeholder`, and `clearable` for themselves, and an axis listed there uses its own value in place of the control's. A `clearable` axis writes `undefined` when its field is emptied, and an axis listed in `axes` keeps rendering while it is `undefined`, so a cleared `z` or `w` stays on screen. So a vector whose last axis has its own unit and range is still one `Point`. This orientation is four axes, and the last is an angle with its own step, range, and unit.
 
 <Example code={pointAxesSource} title="PointAxes.svelte">
   <PointAxes client:visible />
@@ -235,7 +251,7 @@ An axis whose value is `undefined` renders empty with its `placeholder` and stay
 
 ## Hints
 
-`NumberField`, `Point`, `Slider`, `ToggleButtons`, and a `Select` with no children take a `hint`. It puts an info button beside the label that opens a tooltip with the text, and the control is described by the same text, tooltip open or not. The button is named `About <label>`. A hint needs a visible `label`, so it sits beside one. `Select` shows no label, so its button is named from `aria-label`. `Point` has one hint for the whole group, and its axis fields have none. An inset `NumberField` puts the button after the input, since the label is inside it. `TextField` and `FileField` take a `hint` the same way.
+`NumberField`, `Point`, `Slider`, `ToggleButtons`, and a `Select` or `MultiSelect` with no children take a `hint`. It puts an info button beside the label that opens a tooltip with the text, and the control is described by the same text, tooltip open or not. The button is named `About <label>`. A hint needs a visible `label`, so it sits beside one. A `Select` or `MultiSelect` with no visible `label` names its button from `aria-label`. `Point` has one hint for the whole group, and its axis fields have none. An inset `NumberField` puts the button after the input, since the label is inside it. `TextField` and `FileField` take a `hint` the same way.
 
 <Example code={hintsSource} title="Hints.svelte">
   <Hints client:visible />
@@ -275,6 +291,16 @@ Every control takes `disabled`. `NumberField` and `TextField` also take `readonl
 
 <Example code={textFieldBasicSource} title="TextFieldBasic.svelte">
   <TextFieldBasic client:visible />
+</Example>
+
+## Checkbox
+
+`Checkbox` is prime-ui's [`Checkbox`](../prime-ui/components/checkbox/) as a 14 px box with its `label` after it, at the `control-label` scale of the other fields. Pressing the box or the label toggles it, and the keyboard is the same as prime-ui's. Without a `label`, pass `aria-label` or `aria-labelledby`. `hint` and `state` work as they do on `TextField`.
+
+`bind:checked` holds a boolean. `bind:indeterminate` shows the mixed state, which wins over `checked` until a press clears it. A disabled `fieldset` dims the box as `disabled` does.
+
+<Example code={checkboxBasicSource} title="CheckboxBasic.svelte">
+  <CheckboxBasic client:visible />
 </Example>
 
 ## FileField
@@ -329,7 +355,7 @@ Every control takes `disabled`. `NumberField` and `TextField` also take `readonl
 
 ## Select
 
-`Select` is prime-ui's `Select` at panel scale, with the same parts and keyboard. `bind:value` holds the selected item's value. A `Select` with no children renders the trigger, the value, and the list from `items`. It takes `placeholder` and needs an `aria-label` or `aria-labelledby`. Its trigger fills its container's width, and `class` lands on the trigger, so `flex-1` or `min-w-0` fits it into a row.
+`Select` is prime-ui's `Select` at panel scale, with the same parts and keyboard. `bind:value` holds the selected item's value. A `Select` with no children renders the trigger, the value, and the list from `items`. It takes `placeholder` and needs a visible `label`, an `aria-label`, or an `aria-labelledby`. A `label` sits before the trigger in the row `NumberField` uses, so stacked fields keep their inputs aligned. Its trigger fills its container's width, and `class` lands on the trigger, so `flex-1` or `min-w-0` fits it into a row.
 
 <Example code={selectBasicSource} title="SelectBasic.svelte">
   <SelectBasic client:visible />
@@ -341,6 +367,14 @@ Write the parts when you need a class, handlers, or a custom item. `Select.Items
 
 <Example code={selectPartsSource} title="SelectParts.svelte">
   <SelectParts client:visible />
+</Example>
+
+## MultiSelect
+
+`MultiSelect` is prime-ui's `MultiSelect` at the same panel scale as `Select`, with the same parts and keyboard. `bind:value` holds the selected values in the order they were picked. Picking an item toggles it and keeps the list open, and the closed trigger shows the selected labels joined by commas. A `MultiSelect` with no children renders the trigger, the value, and the list from `items`, and takes `label`, `placeholder`, `hint`, and `class` the way `Select` does. Write `MultiSelect.Trigger`, `MultiSelect.Value`, `MultiSelect.Content`, `MultiSelect.Viewport`, and `MultiSelect.Items` when you need the parts.
+
+<Example code={multiSelectBasicSource} title="MultiSelectBasic.svelte">
+  <MultiSelectBasic client:visible />
 </Example>
 
 ## ToggleButtons
@@ -377,6 +411,10 @@ A drag writes on every pointer move, so a function binding receives each interme
 
 <PropsTable name="text-field" collection="prime-controls" />
 
+### Checkbox
+
+<PropsTable name="checkbox" collection="prime-controls" />
+
 ### FileField
 
 <PropsTable name="file-field" collection="prime-controls" />
@@ -408,6 +446,12 @@ A drag writes on every pointer move, so a function binding receives each interme
 <PropsTable name="select" collection="prime-controls" />
 
 <PartsDoc name="select" collection="prime-controls" />
+
+### MultiSelect
+
+<PropsTable name="multi-select" collection="prime-controls" />
+
+<PartsDoc name="multi-select" collection="prime-controls" />
 
 ### ToggleButtons
 

@@ -30,12 +30,15 @@ the default chevron, which turns when the content is open.
 	<Icon
 		icon={mdiChevronDown}
 		size="sm"
-		class="shrink-0 text-subtle-2 transition-transform group-data-[state=open]:rotate-180"
+		class="shrink-0 text-subtle-2 transition-transform group-disabled:text-disabled-dark group-data-[state=open]:rotate-180"
 	/>
 {/snippet}
 
 <Collapsible.Trigger
-	class={['group block w-full text-left focus-ring', extraClasses]}
+	class={[
+		'group block w-full text-left focus-ring disabled:cursor-not-allowed disabled:text-disabled-dark',
+		extraClasses
+	]}
 	{...restProps}
 >
 	<span class="flex items-center justify-between gap-2">

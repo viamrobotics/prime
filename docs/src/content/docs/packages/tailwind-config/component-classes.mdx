@@ -936,7 +936,7 @@ The parts of a month grid. `calendar-nav` is a previous or next month button, `c
 
 ## table
 
-`table-container` goes on the `<table>`, `table-header` on the `<thead>`, `table-header-cell` on each `<th>`, and `table-cell` on each `<td>`. `table-cell-link` makes a link fill its cell and underline on hover. `table-cell-flex` lays several items out in one cell and lets them wrap. The table has a 1200px minimum width, so the example scrolls sideways.
+`table-container` goes on the `<table>`, `table-header` on the `<thead>`, `table-header-cell` on each `<th>`, and `table-data-cell` on each `<td>`. The older `table-cell` still works and is deprecated, because Tailwind core owns that name for `display: table-cell`. `table-cell-link` makes a link fill its cell and underline on hover. `table-cell-flex` lays several items out in one cell and lets them wrap. The table has a 1200px minimum width, so the example scrolls sideways.
 
 <div class="not-content overflow-x-auto rounded-sm border border-light p-4">
   <table class="table-container">
@@ -949,9 +949,9 @@ The parts of a month grid. `calendar-nav` is a previous or next month button, `c
     </thead>
     <tbody>
       <tr>
-        <td class="table-cell"><a class="table-cell-link" href="#table">arm-01</a></td>
-        <td class="table-cell"><span class="badge badge-success">Online</span></td>
-        <td class="table-cell">
+        <td class="table-data-cell"><a class="table-cell-link" href="#table">arm-01</a></td>
+        <td class="table-data-cell"><span class="badge badge-success">Online</span></td>
+        <td class="table-data-cell">
           <div class="table-cell-flex">
             <span class="pill">lab</span>
             <span class="pill">gantry</span>
@@ -959,9 +959,9 @@ The parts of a month grid. `calendar-nav` is a previous or next month button, `c
         </td>
       </tr>
       <tr>
-        <td class="table-cell"><a class="table-cell-link" href="#table">rover-07</a></td>
-        <td class="table-cell"><span class="badge badge-danger">Offline</span></td>
-        <td class="table-cell">
+        <td class="table-data-cell"><a class="table-cell-link" href="#table">rover-07</a></td>
+        <td class="table-data-cell"><span class="badge badge-danger">Offline</span></td>
+        <td class="table-data-cell">
           <div class="table-cell-flex">
             <span class="pill">field</span>
           </div>
@@ -983,9 +983,9 @@ The parts of a month grid. `calendar-nav` is a previous or next month button, `c
   </thead>
   <tbody>
     <tr>
-      <td class="table-cell"><a class="table-cell-link" href="#table">arm-01</a></td>
-      <td class="table-cell"><span class="badge badge-success">Online</span></td>
-      <td class="table-cell">
+      <td class="table-data-cell"><a class="table-cell-link" href="#table">arm-01</a></td>
+      <td class="table-data-cell"><span class="badge badge-success">Online</span></td>
+      <td class="table-data-cell">
         <div class="table-cell-flex">
           <span class="pill">lab</span>
           <span class="pill">gantry</span>
@@ -993,9 +993,9 @@ The parts of a month grid. `calendar-nav` is a previous or next month button, `c
       </td>
     </tr>
     <tr>
-      <td class="table-cell"><a class="table-cell-link" href="#table">rover-07</a></td>
-      <td class="table-cell"><span class="badge badge-danger">Offline</span></td>
-      <td class="table-cell">
+      <td class="table-data-cell"><a class="table-cell-link" href="#table">rover-07</a></td>
+      <td class="table-data-cell"><span class="badge badge-danger">Offline</span></td>
+      <td class="table-data-cell">
         <div class="table-cell-flex">
           <span class="pill">field</span>
         </div>

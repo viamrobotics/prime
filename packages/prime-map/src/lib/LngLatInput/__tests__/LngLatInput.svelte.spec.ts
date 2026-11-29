@@ -74,6 +74,47 @@ describe('LngLatInput', () => {
 		expect(oninput).not.toHaveBeenCalled();
 	});
 
+	it('does not call oninput for a latitude past 90 or below -90', async () => {
+		const oninput = vi.fn<(lngLat: LngLat) => void>();
+		render(LngLatInput, { props: { lng: 10, lat: 20, oninput } });
+
+		await userEvent.fill(field('Lat'), '91');
+		await userEvent.fill(field('Lat'), '-91');
+
+		expect(oninput).not.toHaveBeenCalled();
+	});
+
+	it('calls oninput for a latitude at 90 and at -90', async () => {
+		const oninput = vi.fn<(lngLat: LngLat) => void>();
+		render(LngLatInput, { props: { lng: 10, lat: 20, oninput } });
+
+		await userEvent.fill(field('Lat'), '90');
+		expect(lastPair(oninput)?.lat).toBe(90);
+
+		await userEvent.fill(field('Lat'), '-90');
+		expect(lastPair(oninput)?.lat).toBe(-90);
+	});
+
+	it('clamps the latitude keys to 90', async () => {
+		const oninput = vi.fn<(lngLat: LngLat) => void>();
+		render(LngLatInput, { props: { lng: 10, lat: 90, oninput } });
+
+		await userEvent.click(field('Lat'));
+		await userEvent.keyboard('{ArrowUp}');
+
+		expect(oninput.mock.calls.every(([lngLat]) => lngLat.lat <= 90)).toBe(true);
+		await expect.element(field('Lat')).toHaveValue(90);
+	});
+
+	it('accepts a longitude past 180', async () => {
+		const oninput = vi.fn<(lngLat: LngLat) => void>();
+		render(LngLatInput, { props: { lng: 10, lat: 20, oninput } });
+
+		await userEvent.fill(field('Lng'), '200');
+
+		expect(oninput).toHaveBeenCalled();
+	});
+
 	it('marks both fields readonly when readonly is set', async () => {
 		render(LngLatInput, { props: { lng: 10, lat: 20, readonly: true, oninput: vi.fn() } });
 

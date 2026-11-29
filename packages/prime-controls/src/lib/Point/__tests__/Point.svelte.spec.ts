@@ -69,7 +69,7 @@ async function scrubLabel(text: string, offsets: number[]) {
 	await commands.mouseUp();
 }
 
-type ControlledOptions = Pick<ComponentProps<typeof Point>, 'labels'> & {
+type ControlledOptions = Pick<ComponentProps<typeof Point>, 'labels' | 'axes'> & {
 	initial?: PointValue;
 	shouldAccept?: boolean;
 };
@@ -191,6 +191,51 @@ describe('Point', () => {
 		expect(owner(container)).toEqual({ x: 1, y: 2, z: 3 });
 	});
 
+	it('writes the axis as undefined when it is clearable, keeping the others', async () => {
+		const { container, values } = renderControlled({ axes: { y: { clearable: true } } });
+
+		await userEvent.clear(spinbutton('Y'));
+
+		expect(values()).toEqual([{ x: 1, y: undefined, z: 3 }]);
+		expect(owner(container)).toEqual({ x: 1, z: 3 });
+		await expect.element(spinbutton('Y')).toHaveFocus();
+		expect((spinbutton('Y').element() as HTMLInputElement).value).toBe('');
+	});
+
+	it('clears only the axis that is clearable', async () => {
+		const { values } = renderControlled({ axes: { y: { clearable: true } } });
+
+		await userEvent.clear(spinbutton('X'));
+
+		expect(values()).toEqual([]);
+	});
+
+	it('keeps a cleared z on screen and takes the next number typed into it', async () => {
+		const { container } = render(BoundPoint, {
+			props: {
+				initial: { x: 1, y: 2, z: 3 },
+				label: 'Position',
+				axes: { z: { clearable: true } }
+			}
+		});
+
+		await userEvent.clear(spinbutton('Z'));
+		expect(owner(container)).toEqual({ x: 1, y: 2 });
+		await expect.element(spinbutton('Z')).toHaveFocus();
+		await userEvent.keyboard('8');
+
+		expect(owner(container)).toEqual({ x: 1, y: 2, z: 8 });
+	});
+
+	it('writes nothing for a lone minus in a clearable axis', async () => {
+		const { values } = renderControlled({ axes: { x: { clearable: true } } });
+		(spinbutton('X').element() as HTMLInputElement).select();
+
+		await userEvent.keyboard('-');
+
+		expect(values()).toEqual([]);
+	});
+
 	it('leaves a cleared axis empty while it has focus', async () => {
 		const { container } = render(BoundPoint, {
 			props: { initial: { x: 1, y: 2, z: 3 }, label: 'Position' }
@@ -285,7 +330,7 @@ describe('Point', () => {
 
 	it('gives every axis the min, max, and step', () => {
 		render(BoundPoint, {
-			props: { initial: { x: 5, y: 5, z: 5 }, label: 'Position', min: 0, max: 6, step: 2 }
+			props: { initial: { x: 6, y: 5, z: 6 }, label: 'Position', min: 0, max: 6, step: 2 }
 		});
 
 		const limits = ['X', 'Y', 'Z'].map((name) => {
@@ -302,7 +347,7 @@ describe('Point', () => {
 
 	it('steps each axis by the step and stops at the max', async () => {
 		const { container } = render(BoundPoint, {
-			props: { initial: { x: 5, y: 5, z: 5 }, label: 'Position', min: 0, max: 6, step: 2 }
+			props: { initial: { x: 6, y: 5, z: 6 }, label: 'Position', min: 0, max: 6, step: 2 }
 		});
 
 		spinbutton('X').element().focus();
@@ -310,7 +355,7 @@ describe('Point', () => {
 		spinbutton('Z').element().focus();
 		await userEvent.keyboard('{ArrowDown}');
 
-		expect(owner(container)).toEqual({ x: 6, y: 5, z: 3 });
+		expect(owner(container)).toEqual({ x: 6, y: 5, z: 4 });
 	});
 
 	it('leaves the owner and the fields unchanged when the binding vetoes', async () => {

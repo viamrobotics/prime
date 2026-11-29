@@ -43,4 +43,11 @@ export interface PointAxisOptions {
 
 	/** Text this axis field shows while its value is `undefined`, such as `-` for a mixed value. */
 	placeholder?: string;
+
+	/**
+	 * Write this axis as `undefined` when the user empties its field, so a vector whose axis is
+	 * optional can unset it. A partial number such as a lone `-` is not empty and writes nothing.
+	 * Listing an axis in `axes` keeps its field on screen once it is `undefined`. @default false
+	 */
+	clearable?: boolean;
 }

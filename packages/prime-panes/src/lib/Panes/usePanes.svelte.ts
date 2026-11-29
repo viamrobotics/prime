@@ -121,6 +121,7 @@ export interface PanesContext<TData> {
 	readonly pane: Snippet<[PaneNode<TData>, PaneState]>;
 	readonly empty: Snippet | undefined;
 	readonly floatMinSize: (entry: FloatEntry<TData>) => FloatSize;
+	readonly paneMinSize: ((pane: PaneNode<TData>) => FloatSize) | undefined;
 	readonly reorderable: boolean;
 	readonly keepInactiveMounted: boolean;
 	// What the drag acts on now. Docking and floating act on a pane or a stack, even when the press named a window.
@@ -395,6 +396,7 @@ interface PanesInputs<TData> {
 	keepInactiveMounted: () => boolean;
 	empty: () => Snippet | undefined;
 	floatMinSize: () => (entry: FloatEntry<TData>) => FloatSize;
+	paneMinSize: () => ((pane: PaneNode<TData>) => FloatSize) | undefined;
 }
 
 export function providePanes<TData>({
@@ -405,7 +407,8 @@ export function providePanes<TData>({
 	paneLabel,
 	keepInactiveMounted,
 	empty,
-	floatMinSize
+	floatMinSize,
+	paneMinSize
 }: PanesInputs<TData>): PanesContext<TData> {
 	let grabbedSource = $state.raw<DragSource>();
 	let isShiftHeld = $state(false);
@@ -985,6 +988,9 @@ export function providePanes<TData>({
 		},
 		get floatMinSize() {
 			return floatMinSize();
+		},
+		get paneMinSize() {
+			return paneMinSize();
 		},
 		get reorderable() {
 			return reorderable();

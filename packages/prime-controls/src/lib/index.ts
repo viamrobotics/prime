@@ -1,5 +1,7 @@
+export { default as Checkbox } from './Checkbox/Checkbox.svelte';
 export { default as FileField } from './FileField/FileField.svelte';
 export { default as Folder } from './Folder/Folder.svelte';
+export { MultiSelect } from './Select/multi-select.ts';
 export { default as NumberField } from './NumberField/NumberField.svelte';
 export { default as Panel } from './Panel/Panel.svelte';
 export { default as Point } from './Point/Point.svelte';

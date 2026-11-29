@@ -18,6 +18,16 @@ export const composedWithName: SelectProps = { children: parts, 'aria-label': 'M
 // @ts-expect-error children and a placeholder cannot mix
 export const composedWithPlaceholder: SelectProps = { children: parts, placeholder: 'Pick a mode' };
 
+export const childlessLabelled: SelectProps = { label: 'Mode', placeholder: 'Pick a mode' };
+
+export const childlessLabelledHinted: SelectProps = { label: 'Mode', hint: 'How it moves' };
+
+// @ts-expect-error a label and an aria-label cannot both name the trigger
+export const childlessLabelledAndAriaLabel: SelectProps = { label: 'Mode', 'aria-label': 'Mode' };
+
+// @ts-expect-error children and a label cannot mix
+export const composedWithLabel: SelectProps = { children: parts, label: 'Mode' };
+
 // @ts-expect-error a childless select needs an accessible name
 export const childlessUnnamed: SelectProps = { placeholder: 'Pick a mode' };
 

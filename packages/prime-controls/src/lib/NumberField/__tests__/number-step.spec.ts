@@ -6,7 +6,8 @@ import {
 	longestValueLength,
 	settle,
 	startingValue,
-	stepMultiplier
+	stepMultiplier,
+	stepTarget
 } from '../number-step.ts';
 
 const UNBOUNDED: Bounds = { min: undefined, max: undefined };
@@ -103,6 +104,117 @@ describe('settle', () => {
 		const settled = settle(12.34, 0.1, 1, ZERO_TO_TEN);
 
 		expect(settled).toBe(10);
+	});
+});
+
+describe('stepTarget', () => {
+	it.each([
+		{
+			from: 5,
+			direction: 1,
+			step: 1,
+			multiplier: 1,
+			expected: 6,
+			rule: 'moves a grid value one step'
+		},
+		{
+			from: 5,
+			direction: -1,
+			step: 1,
+			multiplier: 1,
+			expected: 4,
+			rule: 'moves a grid value down one step'
+		},
+		{
+			from: 7.5,
+			direction: 1,
+			step: 1,
+			multiplier: 1,
+			expected: 8,
+			rule: 'snaps an off-grid value up to the next step'
+		},
+		{
+			from: 7.5,
+			direction: -1,
+			step: 1,
+			multiplier: 1,
+			expected: 7,
+			rule: 'snaps an off-grid value down to the previous step'
+		},
+		{
+			from: -7.5,
+			direction: 1,
+			step: 1,
+			multiplier: 1,
+			expected: -7,
+			rule: 'snaps a negative off-grid value up'
+		},
+		{
+			from: 0.3,
+			direction: 1,
+			step: 0.1,
+			multiplier: 1,
+			expected: 0.4,
+			rule: 'treats float residue on the grid as on the grid'
+		},
+		{
+			from: 5,
+			direction: 1,
+			step: 1,
+			multiplier: 10,
+			expected: 15,
+			rule: 'moves a Shift press ten steps from the grid'
+		},
+		{
+			from: 7.5,
+			direction: 1,
+			step: 1,
+			multiplier: 10,
+			expected: 17,
+			rule: 'snaps, then adds the rest of a Shift reach'
+		},
+		{
+			from: 7.5,
+			direction: -1,
+			step: 1,
+			multiplier: 10,
+			expected: -2,
+			rule: 'snaps down, then subtracts the rest of a Shift reach'
+		},
+		{
+			from: 5,
+			direction: 1,
+			step: 1,
+			multiplier: 0.1,
+			expected: 5.1,
+			rule: 'moves an Alt press a tenth of a step'
+		},
+		{
+			from: 5.1,
+			direction: 1,
+			step: 1,
+			multiplier: 0.1,
+			expected: 5.2,
+			rule: 'does not stall an Alt press on a value the step grid does not hold'
+		},
+		{
+			from: 5.15,
+			direction: 1,
+			step: 1,
+			multiplier: 0.1,
+			expected: 5.2,
+			rule: 'snaps an Alt press to the finer grid'
+		}
+	])('$rule', ({ from, direction, step, multiplier, expected }) => {
+		const target = stepTarget(from, direction, step, multiplier, UNBOUNDED);
+
+		expect(settle(target, step, multiplier, UNBOUNDED)).toBe(expected);
+	});
+
+	it('starts the grid at min', () => {
+		const target = stepTarget(4, 1, 2, 1, { min: 3, max: undefined });
+
+		expect(target).toBe(5);
 	});
 });
 
