@@ -13,13 +13,16 @@ keeps the bits-ui behavior and `aria-checked` true, false, or mixed.
 	import type { AccessibleName } from '../accessible-name.ts';
 
 	import { mdiCheck, mdiMinus } from '@mdi/js';
-	import { Checkbox, type FieldState, Icon } from '@viamrobotics/prime-ui';
+	import { Checkbox as PrimeCheckbox, type FieldState, Icon } from '@viamrobotics/prime-ui';
 	import type { ComponentProps } from 'svelte';
 
 	import ControlLabel from '../Hint/ControlLabel.svelte';
 	import { hintIdFor, joinDescribedBy } from '../Hint/described-by.ts';
 
-	interface Props extends Omit<ComponentProps<typeof Checkbox>, 'children' | 'class' | 'state'> {
+	interface Props extends Omit<
+		ComponentProps<typeof PrimeCheckbox>,
+		'children' | 'class' | 'state'
+	> {
 		/** Checked state. @default false */
 		checked?: boolean;
 
@@ -68,7 +71,7 @@ keeps the bits-ui behavior and `aria-checked` true, false, or mixed.
 </script>
 
 <div class={['group/row flex items-center gap-2', extraClasses]}>
-	<Checkbox
+	<PrimeCheckbox
 		{...restProps}
 		{id}
 		{disabled}
@@ -98,7 +101,7 @@ keeps the bits-ui behavior and `aria-checked` true, false, or mixed.
 				{/if}
 			</span>
 		{/snippet}
-	</Checkbox>
+	</PrimeCheckbox>
 	<ControlLabel
 		for={id}
 		{label}
