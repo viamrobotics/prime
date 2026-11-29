@@ -1,5 +1,15 @@
 # @viamrobotics/prime-panes
 
+## 0.3.0
+### Minor Changes
+
+- ebf202a: Add `paneMinSize` to `Panes`, a per-pane minimum size that sizes each split panel from the panes it holds, and export `findNode` and `FoundNode`.
+
+### Patch Changes
+
+- Updated dependencies [ebf202a]
+  - @viamrobotics/tailwind-config@1.13.0
+
 ## 0.2.0
 ### Minor Changes
 

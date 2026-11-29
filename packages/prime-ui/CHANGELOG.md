@@ -1,5 +1,18 @@
 # @viamrobotics/prime-ui
 
+## 0.8.0
+### Minor Changes
+
+- ebf202a: `ToggleButtons.Item` honors `aria-disabled="true"`. It is styled as disabled, stays focusable, and ignores click, Enter, and Space.
+- ebf202a: `Tooltip` content stays open while the pointer moves from the trigger onto it, so `interactive` defaults to `true`. Pass `interactive={false}` for the old behavior.
+
+### Patch Changes
+
+- ebf202a: Fix `Collapsible.Trigger` showing no disabled look. A disabled trigger shows the not-allowed cursor and disabled text, chevron included.
+- ebf202a: Fix `ToggleButtons` leaving no Tab stop when `value` matches no option. The first enabled option takes it.
+- Updated dependencies [ebf202a]
+  - @viamrobotics/tailwind-config@1.13.0
+
 ## 0.7.2
 ### Patch Changes
 
