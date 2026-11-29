@@ -63,6 +63,8 @@ import States from "./States.svelte"
 import statesSource from "./States.svelte?raw"
 import TextFieldBasic from "./TextFieldBasic.svelte"
 import textFieldBasicSource from "./TextFieldBasic.svelte?raw"
+import CheckboxBasic from "./CheckboxBasic.svelte"
+import checkboxBasicSource from "./CheckboxBasic.svelte?raw"
 import FileFieldBasic from "./FileFieldBasic.svelte"
 import fileFieldBasicSource from "./FileFieldBasic.svelte?raw"
 
@@ -77,6 +79,7 @@ import fileFieldBasicSource from "./FileFieldBasic.svelte?raw"
 
 - `NumberField`, one number with a label that doubles as the scrub handle.
 - `TextField`, one string with a plain label and no scrub.
+- `Checkbox`, a compact box with its label after it.
 - `FileField`, a native file input that shows the chosen file names and clears them.
 - `Point`, a 2D, 3D, or 4D vector as one `NumberField` per axis.
 - `Slider`, a range input with a `NumberField` readout beside it.
@@ -290,6 +293,16 @@ Every control takes `disabled`. `NumberField` and `TextField` also take `readonl
   <TextFieldBasic client:visible />
 </Example>
 
+## Checkbox
+
+`Checkbox` is prime-ui's [`Checkbox`](../prime-ui/components/checkbox/) as a 14 px box with its `label` after it, at the `control-label` scale of the other fields. Pressing the box or the label toggles it, and the keyboard is the same as prime-ui's. Without a `label`, pass `aria-label` or `aria-labelledby`. `hint` and `state` work as they do on `TextField`.
+
+`bind:checked` holds a boolean. `bind:indeterminate` shows the mixed state, which wins over `checked` until a press clears it. A disabled `fieldset` dims the box as `disabled` does.
+
+<Example code={checkboxBasicSource} title="CheckboxBasic.svelte">
+  <CheckboxBasic client:visible />
+</Example>
+
 ## FileField
 
 `FileField` is prime-ui's [`FileInput`](../prime-ui/components/file-input/) in the `TextField` row layout. A native `<input type="file">` covers the control, so the picker, a dropped file, and the keyboard are the browser's, and `accept`, `multiple`, and the other native attributes pass through. The label is a plain `<label>`. Without a `label`, pass `aria-label` or `aria-labelledby`. `hint` and `state` work as they do on `NumberField`.
@@ -397,6 +410,10 @@ A drag writes on every pointer move, so a function binding receives each interme
 ### TextField
 
 <PropsTable name="text-field" collection="prime-controls" />
+
+### Checkbox
+
+<PropsTable name="checkbox" collection="prime-controls" />
 
 ### FileField
 
