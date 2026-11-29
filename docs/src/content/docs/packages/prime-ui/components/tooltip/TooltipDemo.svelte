@@ -24,7 +24,7 @@
       max: 2000,
       step: 50,
     },
-    interactive: { kind: "boolean", label: "Interactive", default: false },
+    interactive: { kind: "boolean", label: "Interactive", default: true },
     disabled: { kind: "boolean", label: "Disabled", default: false },
   }}
 />

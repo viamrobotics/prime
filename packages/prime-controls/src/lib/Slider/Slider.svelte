@@ -17,6 +17,7 @@ The visible `label` names both the range and the readout. Without it, pass `aria
 	import { type FieldState, FieldStates } from '@viamrobotics/prime-ui';
 
 	import { hintIdFor } from '../Hint/described-by.ts';
+	import { disabledLabelClasses } from '../Hint/disabled-label-classes.ts';
 	import Hint from '../Hint/Hint.svelte';
 	import NumberField from '../NumberField/NumberField.svelte';
 	import { longestValueLength } from '../NumberField/number-step.ts';
@@ -112,7 +113,9 @@ The visible `label` names both the range and the readout. Without it, pass `aria
 
 <div {...restProps} class={['flex items-center gap-2', extraClasses]}>
 	{#if label}
-		<label for={id} class="shrink-0 control-label">{label}</label>
+		<label for={id} class={['shrink-0 control-label', disabledLabelClasses(disabled)]}
+			>{label}</label
+		>
 	{/if}
 	{#if label && hint}
 		<Hint {label} {hint} descriptionId={hintId} {disabled} />

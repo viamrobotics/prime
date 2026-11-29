@@ -208,6 +208,8 @@ const CANDIDATES = [
   "scrollbar-thumb-border-sm",
   "scrollbar-thumb-border-nope",
   "dark:bg-gray-9",
+  "table-data-cell",
+  "table-cell",
   "bg-extralight",
   "bg-gray-0",
   "bg-heading",
@@ -1366,6 +1368,26 @@ describe("theme stylesheets compiled through Tailwind", () => {
     );
 
     expect(missing).toStrictEqual([]);
+  });
+
+  describe("table cells", () => {
+    const rulesNaming = (name: string) =>
+      rulesOf(emitted, (rule) => rule.selectors.includes(`.${name}`));
+
+    it("styles table-data-cell with the cell rules", () => {
+      const rules = rulesNaming("table-data-cell");
+      expect(rules).toHaveLength(1);
+      const declarations = declarationsOf(rules[0]!);
+      expect(declarations.get("min-height")).toBe("calc(var(--spacing) * 12)");
+      expect(declarations.get("border-bottom-width")).toBe("1px");
+    });
+
+    it("leaves display to Tailwind core on table-data-cell", () => {
+      const displays = rulesNaming("table-data-cell").filter((rule) =>
+        declarationsOf(rule).has("display"),
+      );
+      expect(displays).toStrictEqual([]);
+    });
   });
 
   it("draws the focus ring on .button:focus-visible", () => {

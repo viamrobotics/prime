@@ -9,6 +9,9 @@ import ChildlessSelect from './fixtures/ChildlessSelect.svelte';
 import CustomItemSelect from './fixtures/CustomItemSelect.svelte';
 import GroupedSelect from './fixtures/GroupedSelect.svelte';
 import HintedSelect from './fixtures/HintedSelect.svelte';
+import LabelledHintedSelect from './fixtures/LabelledHintedSelect.svelte';
+import LabelledRows from './fixtures/LabelledRows.svelte';
+import LabelledSelect from './fixtures/LabelledSelect.svelte';
 import OrphanItems from './fixtures/OrphanItems.svelte';
 
 const MIN_ROW_HEIGHT_PX = 24;
@@ -174,6 +177,85 @@ describe('Select hint', () => {
 		await expect
 			.element(page.getByRole('combobox', { name: 'Mode' }))
 			.not.toHaveAttribute('aria-describedby');
+	});
+});
+
+describe('Select label', () => {
+	const HINT = 'How the gizmo moves the part';
+	const LABEL_GAP_PX = 8;
+
+	it('names the trigger from the visible label', async () => {
+		render(LabelledSelect);
+
+		await expect.element(trigger()).toHaveTextContent('Pick a mode');
+		await expect.element(page.getByText('Mode', { exact: true })).toHaveClass('control-label');
+	});
+
+	it('points the label at the trigger', () => {
+		render(LabelledSelect);
+
+		const label = page.getByText('Mode', { exact: true }).element();
+
+		expect(label.getAttribute('for')).toBe(trigger().element().id);
+	});
+
+	it('writes the picked item to the bound value', async () => {
+		const { container } = render(LabelledSelect);
+
+		await trigger().click();
+		await option('Scale').click();
+
+		await vi.waitFor(() => expect(owner(container)).toBe('scale'));
+	});
+
+	it('does not open when disabled', async () => {
+		render(LabelledSelect, { props: { disabled: true } });
+
+		await trigger().click({ force: true });
+
+		expect(listbox(), 'the list stays closed').toBeNull();
+	});
+
+	it('sits the trigger 8px after the label, centered on the row', () => {
+		render(LabelledSelect);
+
+		const label = page.getByText('Mode', { exact: true }).element().getBoundingClientRect();
+		const field = trigger().element().getBoundingClientRect();
+
+		expect(field.left - label.right).toBe(LABEL_GAP_PX);
+		expect(field.top + field.height / 2).toBeCloseTo(label.top + label.height / 2, 0);
+	});
+
+	it('lines the trigger up with a TextField input of the same label', () => {
+		render(LabelledRows);
+
+		const input = page.getByRole('textbox', { name: 'Mode' }).element().getBoundingClientRect();
+		const field = trigger().element().getBoundingClientRect();
+
+		expect(field.left).toBe(input.left);
+		expect(field.width).toBe(input.width);
+	});
+
+	it('names an info button after the label and describes the trigger by the hint', async () => {
+		render(LabelledHintedSelect);
+
+		await expect.element(page.getByRole('button', { name: 'About Mode' })).toBeInTheDocument();
+		expect(page.getByRole('tooltip').query()).toBeNull();
+		await expect.element(trigger()).toHaveAccessibleDescription(HINT);
+	});
+
+	it('shows the hint in a tooltip when the button takes focus, before the trigger', async () => {
+		render(LabelledHintedSelect);
+
+		await userEvent.tab();
+		await expect.element(page.getByRole('button', { name: 'About Mode' })).toHaveFocus();
+		await expect.element(page.getByRole('tooltip')).toHaveTextContent(HINT);
+	});
+
+	it('draws no label without one', () => {
+		render(ChildlessSelect);
+
+		expect(document.querySelector('label.control-label')).toBeNull();
 	});
 });
 

@@ -70,6 +70,14 @@ The root has no default size, display, or styling. Size it with a `class`, or it
 		 * @default () => ({ width: 160, height: 120 })
 		 */
 		floatMinSize?: (entry: FloatEntry<TData>) => { width: number; height: number };
+
+		/**
+		 * The smallest a pane can be inside a split, in pixels, per pane. A splitter panel resizes no
+		 * smaller than its subtree needs along the split: the sum of its panes' sizes across splits in
+		 * that direction, and the largest across the others or a stack. Without it, every panel keeps a
+		 * minimum of 2.5rem.
+		 */
+		paneMinSize?: (pane: PaneNode<TData>) => { width: number; height: number };
 	}
 
 	let {
@@ -81,6 +89,7 @@ The root has no default size, display, or styling. Size it with a `class`, or it
 		paneLabel = (labeled) => labeled.id,
 		dragPreview,
 		floatMinSize = () => DEFAULT_FLOAT_MIN_SIZE,
+		paneMinSize,
 		onkeydown,
 		onfocusout,
 		onpointerdown,
@@ -96,7 +105,8 @@ The root has no default size, display, or styling. Size it with a `class`, or it
 		paneLabel: () => paneLabel,
 		keepInactiveMounted: () => keepInactiveMounted,
 		empty: () => empty,
-		floatMinSize: () => floatMinSize
+		floatMinSize: () => floatMinSize,
+		paneMinSize: () => paneMinSize
 	});
 
 	let isPressingInside = false;

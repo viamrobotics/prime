@@ -205,6 +205,21 @@ With the attribute alone, the same title is `<h2 class="in-data-stacked:hidden">
 
 With the layout locked, the setter counts each proposal and assigns none of them, so a resize or a drop does not stick. Rearranging through move mode goes through the same setter.
 
+### Minimum pane sizes
+
+`paneMinSize` is a prop of `Panes`. It receives a `PaneNode` and returns the smallest size, in pixels, that the pane can have inside a split. A splitter panel resizes no smaller than the panes it holds need along the split. Panes side by side along the split add up, panes across it take the largest, and a stack takes its largest pane. Without `paneMinSize`, every panel keeps a minimum of 2.5rem.
+
+```svelte
+<Panes
+  bind:layout
+  {pane}
+  paneMinSize={(node) =>
+    node.data.kind === "camera"
+      ? { width: 320, height: 240 }
+      : { width: 160, height: 120 }}
+/>
+```
+
 ### Drag and move triggers
 
 Rearranging is on by default. Set `reorderable={false}` to turn it off. Resizing is not affected. Two parts that you place inside the `pane` snippet connect your markup to the pane. `Panes.DragTrigger` makes the elements inside it start a pointer drag, and `Panes.MoveTrigger` toggles move mode, the way to rearrange without dragging. Both do nothing when `reorderable` is `false`.
@@ -811,6 +826,7 @@ The operations behind the drops are exported, so your own controls can change th
 | `reorderPane(root, paneId, index)`                                   | Moves a stacked pane to `index` in its stack's tab order. The stack's `activeId` is unchanged.                                                                                     |
 | `moveStack(root, stackId, targetPaneId, direction, key, newSplitId)` | Moves a whole stack beside the target's slot, which is its stack when it is stacked.                                                                                               |
 | `swapSlots(root, firstId, secondId)`                                 | Exchanges two slots. Each id names a pane or a stack, and a stacked pane stands for its stack.                                                                                     |
+| `findNode(root, id)`                                                 | Finds a node by `id`, at any depth. Returns a `FoundNode` or `undefined`.                                                                                                          |
 | `floatPane(root, paneId, rect, newEntryId, newFloatId, hostId?)`     | Moves a pane out of its slot into a new window over the host, which is the root by default.                                                                                        |
 | `floatStack(root, stackId, rect, newEntryId, newFloatId, hostId?)`   | Does the same for a whole stack, which becomes the window's `content`.                                                                                                             |
 | `setFloatRect(root, entryId, rect)`                                  | Replaces a window's rect. `rect` can be an updater, `(rect) => rect`, that receives the current rect.                                                                              |

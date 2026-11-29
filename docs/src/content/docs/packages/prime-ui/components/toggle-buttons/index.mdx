@@ -29,7 +29,9 @@ import inFieldSource from "./InField.svelte?raw";
 - Takes `state`, `disabled`, and its labeling from an enclosing [`Field`](../field/), or directly. `error` sets `aria-invalid="true"` on the group and draws every option's border `danger-dark`.
 - Tab lands on the selected option. Arrow keys move focus between options without selecting. <kbd>Enter</kbd> or <kbd>Space</kbd> selects.
 - Each option is a `role="radio"` button inside a `role="radiogroup"`, and the selected one carries `data-state="on"`.
+- Tab lands on the first enabled option when `value` names no option.
 - In a disabled group every option reads disabled, and the selected one keeps a darker fill so it stays distinguishable.
+- An option given `aria-disabled="true"` reads disabled but stays focusable. Clicking it, or pressing <kbd>Enter</kbd> or <kbd>Space</kbd> on it, selects nothing. Arrow keys still move focus onto it, and a `disabled` option is skipped. Point the option's `aria-describedby` at the reason.
 
 ## Anatomy
 
@@ -93,6 +95,7 @@ Inside a [`Field`](../field/), the group takes its `id`, `disabled`, `state`, an
 | item    | `data-state`    | `on` or `off`                  |
 | item    | `data-value`    | the item's `value`             |
 | item    | `data-disabled` | present when disabled          |
+| item    | `aria-disabled` | `true` to read disabled and stay focusable |
 
 ## Keyboard
 
@@ -100,7 +103,7 @@ Arrow keys move focus only, and the Tab stop stays on the selected option. Selec
 
 <KeyboardTable
   bindings={[
-    { keys: "Tab", action: "Focuses the selected option, or the first when none is selected. Only that option is a Tab stop." },
+    { keys: "Tab", action: "Focuses the selected option, or the first enabled one when none is selected. Only that option is a Tab stop." },
     { keys: "ArrowRight", action: "Moves focus to the next option, wrapping around." },
     { keys: "ArrowLeft", action: "Moves focus to the previous option, wrapping." },
     { keys: "Home / End", action: "Moves focus to the first or last option." },

@@ -2,8 +2,10 @@ import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 
 import {
+	Checkbox,
 	FileField,
 	Folder,
+	MultiSelect,
 	NumberField,
 	Panel,
 	Point,
@@ -20,6 +22,11 @@ const items = [
 ];
 
 const rows: { name: string; text: string; html: () => string }[] = [
+	{
+		name: 'Checkbox',
+		text: 'Start feed automatically',
+		html: () => render(Checkbox, { props: { label: 'Start feed automatically' } }).body
+	},
 	{
 		name: 'FileField',
 		text: 'Upload',
@@ -44,6 +51,12 @@ const rows: { name: string; text: string; html: () => string }[] = [
 		name: 'Point',
 		text: 'Position',
 		html: () => render(Point, { props: { label: 'Position', value: { x: 1, y: 2 } } }).body
+	},
+	{
+		name: 'MultiSelect',
+		text: 'Pick modes',
+		html: () =>
+			render(MultiSelect, { props: { items, label: 'Modes', placeholder: 'Pick modes' } }).body
 	},
 	{
 		name: 'Select',

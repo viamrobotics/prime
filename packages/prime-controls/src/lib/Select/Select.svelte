@@ -17,76 +17,43 @@ a [`Select.Viewport`](./SelectViewport.svelte), the same parts and keyboard as p
 </Select>
 ```
 
-Without children it renders those parts itself from `items`, named by `aria-label` or `aria-labelledby`.
-Its trigger fills its container's width, and `class` lands on the trigger:
+Without children it renders those parts itself from `items`, named by a visible `label`, `aria-label`,
+or `aria-labelledby`. A `label` sits before the trigger in the row `NumberField` uses. The trigger fills
+its container's width, and `class` lands on the trigger:
 
 ```svelte
-<Select {items} bind:value aria-label="Mode" />
+<Select {items} bind:value label="Mode" />
 ```
 -->
 <script lang="ts">
-	import type { ComponentProps, Snippet } from 'svelte';
-	import type { ClassValue } from 'svelte/elements';
+	import type { ComponentProps } from 'svelte';
 
 	// Aliased, because a `typeof Select` here would name this component in the published types.
 	import { Select as PrimeSelect } from '@viamrobotics/prime-ui';
 
-	import Hint from '../Hint/Hint.svelte';
-	import SelectContent from './SelectContent.svelte';
-	import SelectItems from './SelectItems.svelte';
+	import type { ChildlessSelectProps, ComposedSelectProps, SelectName } from './select-props.ts';
+
 	import { provideSelectItems } from './select-items.ts';
-	import SelectTrigger from './SelectTrigger.svelte';
-	import SelectValue from './SelectValue.svelte';
-	import SelectViewport from './SelectViewport.svelte';
+	import SelectDefaultTree from './SelectDefaultTree.svelte';
 
 	// allowDeselect reaches the root through prime-ui's props and keeps its headless name, since no
 	// native or standard name exists.
 	type RootProps = Omit<ComponentProps<typeof PrimeSelect>, 'children'>;
 
-	interface ComposedProps extends RootProps {
-		/** The `Select.*` parts. Without them the select renders its own trigger and list from `items`. */
-		children: Snippet;
-		placeholder?: never;
-		hint?: never;
-		'aria-label'?: never;
-		'aria-labelledby'?: never;
-		class?: never;
-	}
+	interface ComposedProps extends RootProps, ComposedSelectProps {}
 
-	interface ChildlessProps extends RootProps {
-		children?: never;
+	interface ChildlessProps extends RootProps, ChildlessSelectProps {}
 
-		/** Text the trigger shows while nothing is selected. Only without `children`. */
-		placeholder?: string;
-
-		/** Accessible name for the trigger. Only without `children`. */
-		'aria-label'?: string;
-
-		/** Id of the element that names the trigger. Only without `children`. */
-		'aria-labelledby'?: string;
-
-		/**
-		 * Help text, shown in a tooltip from an info button beside the trigger, and the trigger's
-		 * accessible description. The button is named from `aria-label`, so it needs one. Only
-		 * without `children`.
-		 */
-		hint?: string;
-
-		/** Classes for the trigger, which fills its container's width. Only without `children`. */
-		class?: ClassValue;
-	}
-
-	// The hint button is named `About <aria-label>`, so a hint needs an `aria-label` and not an id.
-	type AccessibleName = { 'aria-label': string } | { 'aria-labelledby': string; hint?: undefined };
-
-	type Props = ComposedProps | (ChildlessProps & AccessibleName);
+	type Props = ComposedProps | (ChildlessProps & SelectName);
 
 	let {
 		value = $bindable(),
 		items,
 		children,
 		placeholder,
+		label,
 		hint,
+		disabled,
 		'aria-label': ariaLabel,
 		'aria-labelledby': ariaLabelledby,
 		class: triggerClasses,
@@ -94,37 +61,20 @@ Its trigger fills its container's width, and `class` lands on the trigger:
 	}: Props = $props();
 
 	provideSelectItems(() => items);
-
-	const hintId = $props.id();
-	const hintedName = $derived(hint ? ariaLabel : undefined);
 </script>
 
-<PrimeSelect bind:value {items} {...restProps}>
+<PrimeSelect bind:value {items} {disabled} {...restProps}>
 	{#if children}
 		{@render children()}
 	{:else}
-		{#snippet trigger(widthClasses: string)}
-			<SelectTrigger
-				class={[widthClasses, triggerClasses]}
-				aria-label={ariaLabel}
-				aria-labelledby={ariaLabelledby}
-				aria-describedby={hintedName ? hintId : undefined}
-			>
-				<SelectValue {placeholder} />
-			</SelectTrigger>
-		{/snippet}
-		{#if hint && hintedName}
-			<div class="flex w-full items-center gap-1">
-				{@render trigger('min-w-0 flex-1')}
-				<Hint label={hintedName} {hint} descriptionId={hintId} />
-			</div>
-		{:else}
-			{@render trigger('w-full')}
-		{/if}
-		<SelectContent>
-			<SelectViewport>
-				<SelectItems />
-			</SelectViewport>
-		</SelectContent>
+		<SelectDefaultTree
+			{placeholder}
+			{label}
+			{hint}
+			{ariaLabel}
+			{ariaLabelledby}
+			{disabled}
+			class={triggerClasses}
+		/>
 	{/if}
 </PrimeSelect>

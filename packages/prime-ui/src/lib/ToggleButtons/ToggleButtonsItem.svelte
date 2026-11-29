@@ -21,11 +21,23 @@ content.
 		value: string;
 	}
 
-	const { value, class: extraClasses, children, ...restProps }: Props = $props();
+	const {
+		value,
+		class: extraClasses,
+		children,
+		onclick,
+		onkeydown,
+		...restProps
+	}: Props = $props();
 
 	const group = useToggleButtons();
 
 	const selectedStop = (state: unknown) => (state === 'on' ? 0 : -1);
+
+	// `aria-disabled` keeps the item focusable, so bits-ui does not hold it back as it does `disabled`.
+	const isAriaDisabled = $derived(
+		restProps['aria-disabled'] === true || restProps['aria-disabled'] === 'true'
+	);
 </script>
 
 <ToggleGroup.Item
@@ -34,11 +46,21 @@ content.
 		'inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-sm border border-gray-6 px-3 py-1.5 text-sm whitespace-nowrap focus-ring transition-colors select-none',
 		'bg-medium text-subtle-1 hover:bg-gray-3 active:bg-gray-4',
 		'data-[state=on]:bg-light data-[state=on]:font-semibold data-[state=on]:text-default data-[state=on]:hover:bg-light',
-		'group-aria-invalid:enabled:border-danger-dark',
+		'group-aria-invalid:enabled:not-aria-disabled:border-danger-dark',
 		'disabled:cursor-not-allowed disabled:border-disabled-light disabled:bg-disabled-light disabled:text-disabled-dark',
+		'aria-disabled:cursor-not-allowed aria-disabled:border-disabled-light aria-disabled:bg-disabled-light aria-disabled:text-disabled-dark',
 		'disabled:data-[state=on]:bg-gray-4 disabled:data-[state=on]:text-disabled-dark disabled:data-[state=on]:hover:bg-gray-4',
+		'aria-disabled:data-[state=on]:bg-gray-4 aria-disabled:data-[state=on]:text-disabled-dark aria-disabled:data-[state=on]:hover:bg-gray-4',
 		extraClasses
 	]}
+	onclick={(event) => {
+		if (isAriaDisabled) event.preventDefault();
+		else onclick?.(event);
+	}}
+	onkeydown={(event) => {
+		if (isAriaDisabled && (event.key === 'Enter' || event.key === ' ')) event.preventDefault();
+		else onkeydown?.(event);
+	}}
 	{...restProps}
 >
 	{#snippet child({ props })}
@@ -46,7 +68,7 @@ content.
 			{...props}
 			{...group?.hasEnabledSelection ? { tabindex: selectedStop(props['data-state']) } : {}}
 			{@attach () => {
-				if (props['data-state'] === 'on') group?.reportSelected(props.disabled === true);
+				if (props['data-state'] === 'on') return group?.reportSelected(props.disabled === true);
 			}}
 		>
 			{@render children?.()}

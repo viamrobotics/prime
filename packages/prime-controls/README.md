@@ -69,6 +69,20 @@ Pass `state` (`'warn'` or `'error'`) to draw a `warning-dark` or `danger-dark` b
 
 A text input in the `NumberField` row layout, without scrub. The bound value is a string. It starts `undefined` unless you set it, and a cleared field binds `''`. It takes `hint` and `state` as `NumberField` does.
 
+### Checkbox
+
+```svelte
+<script lang="ts">
+	import { Checkbox } from '@viamrobotics/prime-controls';
+
+	let startAutomatically = $state(true);
+</script>
+
+<Checkbox label="Start feed automatically" bind:checked={startAutomatically} />
+```
+
+A 14 px box with its `label` after it, at the `control-label` scale of the other fields. Pressing the box or the label toggles it. It binds `checked` and `indeterminate`, and takes `hint` and `state` as `TextField` does. It is built on prime-ui's `Checkbox`.
+
 ### FileField
 
 ```svelte

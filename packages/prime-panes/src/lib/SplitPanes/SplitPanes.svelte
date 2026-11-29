@@ -2,8 +2,9 @@
 	import * as splitter from '@zag-js/splitter';
 	import { normalizeProps, useMachine } from '@zag-js/svelte';
 
-	import type { SplitDirection, SplitKey, SplitNode } from '../layout.ts';
+	import type { LayoutNode, SplitDirection, SplitKey, SplitNode } from '../layout.ts';
 	import { setSplitRatio } from './set-split-ratio.ts';
+	import { subtreeMinSize } from './subtree-min-size.ts';
 
 	import PanesNode from '../Panes/PanesNode.svelte';
 	import { usePanes } from '../Panes/usePanes.svelte.ts';
@@ -39,12 +40,18 @@
 	const orientation = $derived(ORIENTATION_BY_DIRECTION[node.direction]);
 	const sizes = $derived([node.ratio * PERCENT, (1 - node.ratio) * PERCENT]);
 
+	// Without `paneMinSize`, every panel keeps the default minimum.
+	const minSizeOf = (child: LayoutNode<TData>) => {
+		const { paneMinSize } = context;
+		return paneMinSize ? `${subtreeMinSize(child, node.direction, paneMinSize)}px` : PANEL_MIN_SIZE;
+	};
+
 	const service = useMachine(splitter.machine, () => ({
 		id: `${context.idPrefix}-${node.id}`,
 		orientation,
 		panels: [
-			{ id: FIRST, minSize: PANEL_MIN_SIZE },
-			{ id: SECOND, minSize: PANEL_MIN_SIZE }
+			{ id: FIRST, minSize: minSizeOf(node.first) },
+			{ id: SECOND, minSize: minSizeOf(node.second) }
 		],
 		// A controlled `size` would stop the panels following the pointer mid-drag, and `defaultSize` still re-syncs them when it changes.
 		defaultSize: sizes,

@@ -4,8 +4,8 @@ A 2D, 3D, or 4D vector as one [`NumberField`](../NumberField/NumberField.svelte)
 a [`PointValue`](./point.ts) and renders `x` and `y`, plus `z` and `w` when they are defined. The
 axes sit in one row where each has room for its value, and stack one a row in a narrower box. Editing
 one axis writes a new object with that axis changed and every other axis as it was. Clearing an axis
-writes nothing. Its field stays empty while it is being typed in and shows the axis's number again
-on blur. An `undefined` axis listed in `axes` renders empty with that axis's `placeholder`, which
+writes nothing, unless `axes` sets `clearable` for it, which writes that axis as `undefined`. Its
+field stays empty while it is being typed in and shows the axis's number again on blur. An `undefined` axis listed in `axes` renders empty with that axis's `placeholder`, which
 shows a value that differs across a selection.
 
 ```svelte
@@ -20,6 +20,7 @@ shows a value that differs across a selection.
 	import type { FieldState } from '@viamrobotics/prime-ui';
 
 	import { hintIdFor } from '../Hint/described-by.ts';
+	import { disabledLabelClasses } from '../Hint/disabled-label-classes.ts';
 	import Hint from '../Hint/Hint.svelte';
 	import NumberField from '../NumberField/NumberField.svelte';
 	import type { PointAxis, PointAxisOptions, PointValue } from './point.ts';
@@ -70,8 +71,9 @@ shows a value that differs across a selection.
 
 		/**
 		 * What single axes set for themselves: `min`, `max`, `step`, `suffix`, `state`, `describedBy`,
-		 * and `placeholder`. An axis listed here uses its own value in place of the control's, and
-		 * renders even while its value is `undefined`.
+		 * `placeholder`, and `clearable`. An axis listed here uses its own value in place of the
+		 * control's, and renders even while its value is `undefined`, so a `z` or `w` that can be
+		 * cleared stays on screen.
 		 */
 		axes?: Partial<Record<PointAxis, PointAxisOptions>>;
 
@@ -134,7 +136,7 @@ shows a value that differs across a selection.
 	const hintId = hintIdFor(labelId);
 
 	function writeAxis(axis: PointAxis, next: number | undefined) {
-		if (next !== undefined) value = { ...value, [axis]: next };
+		value = { ...value, [axis]: next };
 	}
 </script>
 
@@ -149,11 +151,11 @@ shows a value that differs across a selection.
 	{#if label}
 		{#if hint}
 			<div class="flex items-center gap-1">
-				<span id={labelId} class="control-label">{label}</span>
+				<span id={labelId} class={['control-label', disabledLabelClasses(disabled)]}>{label}</span>
 				<Hint {label} {hint} descriptionId={hintId} {disabled} />
 			</div>
 		{:else}
-			<span id={labelId} class="control-label">{label}</span>
+			<span id={labelId} class={['control-label', disabledLabelClasses(disabled)]}>{label}</span>
 		{/if}
 	{/if}
 	<!-- Equal grid columns keep every axis the same width, whatever `details` holds. -->
@@ -173,6 +175,7 @@ shows a value that differs across a selection.
 					suffix={axes?.[axis]?.suffix ?? suffix}
 					state={axes?.[axis]?.state ?? state}
 					placeholder={axes?.[axis]?.placeholder}
+					clearable={axes?.[axis]?.clearable}
 					{disabled}
 					class="min-w-0"
 					trailing={trailingContent ? axisTrailing : undefined}

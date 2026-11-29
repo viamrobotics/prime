@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 
-import '../../../../test/tailwind.css';
+import { colorOf, textColor } from '../../../../test/computed-style.ts';
 import BoundCollapsible from './fixtures/BoundCollapsible.svelte';
 import ClassCollapsible from './fixtures/ClassCollapsible.svelte';
 import ControlledCollapsible from './fixtures/ControlledCollapsible.svelte';
@@ -88,6 +88,22 @@ describe('Collapsible', () => {
 		expect(trigger(container).disabled).toBe(true);
 		await userEvent.click(trigger(container), { force: true }).catch(() => {});
 		expect(region()).toBeNull();
+	});
+
+	it('draws a disabled trigger and its chevron disabled, and an enabled one not', () => {
+		const disabled = render(BoundCollapsible, { props: { disabled: true } });
+		const disabledTrigger = trigger(disabled.container);
+		const disabledText = colorOf('text-disabled-dark', 'color');
+
+		expect(getComputedStyle(disabledTrigger).cursor).toBe('not-allowed');
+		expect(textColor(disabledTrigger)).toBe(disabledText);
+		expect(textColor(chevron(disabled.container))).toBe(disabledText);
+
+		const enabled = render(BoundCollapsible);
+
+		expect(getComputedStyle(trigger(enabled.container)).cursor).not.toBe('not-allowed');
+		expect(textColor(trigger(enabled.container))).not.toBe(disabledText);
+		expect(textColor(chevron(enabled.container))).not.toBe(disabledText);
 	});
 
 	it('turns the default chevron when open', async () => {

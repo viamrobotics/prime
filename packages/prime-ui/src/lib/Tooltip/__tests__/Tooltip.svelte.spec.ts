@@ -78,8 +78,8 @@ describe('Tooltip', () => {
 		await expect.poll(tooltip).toBeNull();
 	});
 
-	it('the pointer moving onto the content keeps it open when interactive', async () => {
-		const { container } = render(BoundTooltip, { props: { openDelay: 0, interactive: true } });
+	it('the pointer moving onto the content keeps it open by default', async () => {
+		const { container } = render(BoundTooltip, { props: { openDelay: 0 } });
 		await userEvent.hover(button(container));
 		await expect.poll(tooltip).not.toBeNull();
 
@@ -87,6 +87,16 @@ describe('Tooltip', () => {
 		await settle();
 
 		expect(tooltip(), 'still open under the pointer').not.toBeNull();
+	});
+
+	it('the pointer leaving the trigger closes it when not interactive', async () => {
+		const { container } = render(BoundTooltip, { props: { openDelay: 0, interactive: false } });
+		await userEvent.hover(button(container));
+		await expect.poll(tooltip).not.toBeNull();
+
+		await userEvent.unhover(button(container));
+
+		await expect.poll(tooltip).toBeNull();
 	});
 
 	it('does not open while disabled', async () => {

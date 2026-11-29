@@ -3,12 +3,14 @@
 A compact number field for tool panels: a native `<input type="number">` that steps by keyboard and,
 when it has a visible `label`, scrubs by dragging that label sideways. A scrub writes `value` on
 every pointer move, so a function binding sees each intermediate value and can throttle or veto.
-ArrowUp and ArrowDown step by `step`, and a scrub moves `step` per pixel. Hold Shift for 10 times
-that and Alt for a tenth. Both clamp to `min` and `max`, while typing stays unclamped. Up and down
-buttons at the frame's right edge step one `step` on a pointer press, with no modifier, and
-repeat while held. While the input has focus it shows what was typed: every typed number is written,
-so a function binding may clamp or reject it without rewriting the field mid-entry, and an empty
-field writes nothing. On blur the field shows `value` again.
+ArrowUp and ArrowDown step by `step`, and a scrub moves `step` per pixel. A value off the step grid
+snaps to the next point on it in that direction, so 7.5 at step 1 goes to 8 or 7, as the stepper
+buttons do. Hold Shift for 10 times that and Alt for a tenth. Both clamp to `min` and `max`, while
+typing stays unclamped. Up and down buttons at the frame's right edge step one `step` on a pointer
+press, with no modifier, and repeat while held. While the input has focus it shows what was typed:
+every typed number is written, so a function binding may clamp or reject it without rewriting the
+field mid-entry, and an empty field writes nothing unless `clearable` is set. On blur the field
+shows `value` again.
 
 ```svelte
 <NumberField label="Speed" min={0} max={10} step={0.1} bind:value />
@@ -24,17 +26,31 @@ field writes nothing. On blur the field shows `value` again.
 	import ControlLabel from '../Hint/ControlLabel.svelte';
 	import { hintIdFor, joinDescribedBy } from '../Hint/described-by.ts';
 	import Hint from '../Hint/Hint.svelte';
-	import { type Bounds, clamp, settle, startingValue, stepMultiplier } from './number-step.ts';
+	import {
+		type Bounds,
+		clamp,
+		settle,
+		startingValue,
+		stepMultiplier,
+		stepTarget
+	} from './number-step.ts';
 
 	interface Props extends Omit<
 		HTMLInputAttributes,
 		'value' | 'min' | 'max' | 'step' | 'type' | 'children' | 'class'
 	> {
 		/**
-		 * Current value. `undefined` renders an empty field. Typing writes each number, never
-		 * `undefined`, and the field shows `value` again on blur.
+		 * Current value. `undefined` renders an empty field. Typing writes each number, and writes
+		 * `undefined` only when `clearable` is set. The field shows `value` again on blur.
 		 */
 		value?: number;
+
+		/**
+		 * Write `undefined` when the user empties the field, so a bound `number | undefined` can mean
+		 * unset. A partial number such as a lone `-` is not empty and writes nothing. Leave it off for
+		 * a bound `number`, which never receives `undefined`. @default false
+		 */
+		clearable?: boolean;
 
 		/**
 		 * Visible label, rendered before the input. Dragging it sideways scrubs the value. Without
@@ -93,6 +109,7 @@ field writes nothing. On blur the field shows `value` again.
 
 	let {
 		value = $bindable(),
+		clearable = false,
 		label,
 		hint,
 		suffix,
@@ -107,6 +124,7 @@ field writes nothing. On blur the field shows `value` again.
 		disabled,
 		readonly,
 		onkeydown,
+		oninput,
 		onfocus,
 		onblur,
 		'aria-describedby': ariaDescribedby,
@@ -128,6 +146,9 @@ field writes nothing. On blur the field shows `value` again.
 	} as const;
 
 	const INPUT_CLASS = 'min-w-0 flex-1';
+
+	const SCRUB_CLASSES =
+		'cursor-ew-resize touch-none select-none in-disabled:cursor-auto in-disabled:touch-auto in-disabled:select-auto';
 
 	const SCRUB_THRESHOLD_PX = 4;
 	const STEP_KEYS: Record<string, number> = { ArrowUp: 1, ArrowDown: -1 };
@@ -170,6 +191,15 @@ field writes nothing. On blur the field shows `value` again.
 		if (next !== undefined && next !== value) value = next;
 	}
 
+	function handleInput(event: Event & { currentTarget: EventTarget & HTMLInputElement }) {
+		oninput?.(event);
+		const input = event.currentTarget;
+		// A lone `-` or `1e` reads as an empty value too, and the user is still typing.
+		if (clearable && input.value === '' && !input.validity.badInput && value !== undefined) {
+			value = undefined;
+		}
+	}
+
 	function handleFocus(event: FocusEvent & { currentTarget: HTMLInputElement }) {
 		isFocused = true;
 		draft = undefined;
@@ -186,7 +216,7 @@ field writes nothing. On blur the field shows `value` again.
 		if (isLocked) return;
 		const multiplier = stepMultiplier(modifiers);
 		const base = startingValue(shown, bounds);
-		write(settle(base + direction * step * multiplier, step, multiplier, bounds));
+		write(settle(stepTarget(base, direction, step, multiplier, bounds), step, multiplier, bounds));
 	}
 
 	function handleKeydown(event: KeyboardEvent & { currentTarget: HTMLInputElement }) {
@@ -254,7 +284,7 @@ field writes nothing. On blur the field shows `value` again.
 		{label}
 		hint={labelPlacement === 'outside' ? hint : undefined}
 		disabled={Boolean(disabled)}
-		class={[placementClasses.label, !isLocked && 'cursor-ew-resize touch-none select-none']}
+		class={[placementClasses.label, !isLocked && SCRUB_CLASSES]}
 		onpointerdown={handleLabelPointerdown}
 	/>
 	<Input.Group class={placementClasses.group}>
@@ -270,6 +300,7 @@ field writes nothing. On blur the field shows `value` again.
 			aria-describedby={describedBy}
 			bind:value={() => shown, writeTyped}
 			onkeydown={handleKeydown}
+			oninput={handleInput}
 			onfocus={handleFocus}
 			onblur={handleBlur}
 			class={INPUT_CLASS}

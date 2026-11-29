@@ -4,20 +4,23 @@ const TOGGLE_BUTTONS_KEY = Symbol('ToggleButtons');
 
 interface ToggleButtonsContext {
 	readonly hasEnabledSelection: boolean;
-	reportSelected: (disabled: boolean) => void;
+	/** Registers the item that is on. Returns the function that unregisters it. */
+	reportSelected: (disabled: boolean) => () => void;
 }
 
-export const provideToggleButtons = (options: {
-	hasSelection: () => boolean;
-}): ToggleButtonsContext => {
-	let selectedDisabled = $state(false);
+export const provideToggleButtons = (): ToggleButtonsContext => {
+	let selected = $state.raw<{ disabled: boolean }>();
 
 	return setContext<ToggleButtonsContext>(TOGGLE_BUTTONS_KEY, {
 		get hasEnabledSelection() {
-			return options.hasSelection() && !selectedDisabled;
+			return selected !== undefined && !selected.disabled;
 		},
 		reportSelected: (disabled) => {
-			selectedDisabled = disabled;
+			const entry = { disabled };
+			selected = entry;
+			return () => {
+				if (selected === entry) selected = undefined;
+			};
 		}
 	});
 };

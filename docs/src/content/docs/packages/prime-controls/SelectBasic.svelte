@@ -12,7 +12,7 @@
 
 <div class="not-content flex w-64 flex-col gap-3">
   <Panel aria-label="Camera">
-    <Select items={modes} bind:value={mode} aria-label="Mode" placeholder="Pick a mode" />
+    <Select items={modes} bind:value={mode} label="Mode" placeholder="Pick a mode" />
   </Panel>
   <p class="text-sm text-subtle-2">mode: <code>{mode}</code></p>
 </div>

@@ -40,6 +40,31 @@ export function settle(amount: number, step: number, multiplier: number, bounds:
 	return clamp(Math.round(amount * factor) / factor, bounds);
 }
 
+// The step grid starts at `min`, as the browser's own `stepUp()` has it. A value already on the grid
+// moves one `unit`, and an off-grid value snaps to its neighbor in the direction of travel.
+function nextOnGrid(from: number, direction: number, unit: number, origin: number) {
+	const position = (from - origin) / unit;
+	const nearest = Math.round(position);
+	if (Math.abs(position - nearest) < DECIMAL_TOLERANCE)
+		return origin + (nearest + direction) * unit;
+	return origin + (direction > 0 ? Math.ceil(position) : Math.floor(position)) * unit;
+}
+
+// Where a key press from `from` lands before `settle` rounds it. It matches the stepper buttons, so
+// 7.5 at step 1 goes to 8 or 7. A Shift press adds the rest of its larger reach after the snap, and
+// an Alt press snaps to the finer grid it moves on.
+export function stepTarget(
+	from: number,
+	direction: number,
+	step: number,
+	multiplier: number,
+	{ min }: Bounds
+) {
+	const unit = step * Math.min(multiplier, 1);
+	const reach = step * multiplier;
+	return nextOnGrid(from, direction, unit, min ?? 0) + direction * (reach - unit);
+}
+
 export function startingValue(value: number | undefined, bounds: Bounds) {
 	return value ?? clamp(bounds.min ?? 0, bounds);
 }
