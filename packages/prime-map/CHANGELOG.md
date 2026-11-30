@@ -1,5 +1,22 @@
 # @viamrobotics/prime-map
 
+## 0.2.0
+### Minor Changes
+
+- 02cf9bf: `CenterControls` takes `readonly` and `aria-describedby`. `LngLatInput` forwards `aria-describedby` to both fields.
+
+### Patch Changes
+
+- Updated dependencies [02cf9bf]
+- Updated dependencies [02cf9bf]
+- Updated dependencies [02cf9bf]
+- Updated dependencies [02cf9bf]
+- Updated dependencies [02cf9bf]
+- Updated dependencies [02cf9bf]
+  - @viamrobotics/prime-ui@0.9.0
+  - @viamrobotics/prime-controls@0.9.0
+  - @viamrobotics/tailwind-config@1.13.1
+
 ## 0.1.1
 ### Patch Changes
 

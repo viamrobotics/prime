@@ -1,5 +1,20 @@
 # @viamrobotics/prime-controls
 
+## 0.9.0
+### Minor Changes
+
+- 02cf9bf: `Slider` takes `aria-disabled` and `aria-describedby`. Held back, it keeps focus and ignores keys, drags, and track clicks.
+- 02cf9bf: Childless `Select` and `MultiSelect` forward `aria-disabled` and `aria-describedby` to the trigger, after the hint id.
+
+### Patch Changes
+
+- 02cf9bf: `Checkbox` dims its box and label while `aria-disabled="true"`.
+- Updated dependencies [02cf9bf]
+- Updated dependencies [02cf9bf]
+- Updated dependencies [02cf9bf]
+  - @viamrobotics/prime-ui@0.9.0
+  - @viamrobotics/tailwind-config@1.13.1
+
 ## 0.8.0
 ### Minor Changes
 

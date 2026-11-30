@@ -1,5 +1,16 @@
 # @viamrobotics/prime-ui
 
+## 0.9.0
+### Minor Changes
+
+- 02cf9bf: `Select.Trigger` and `MultiSelect` honor `aria-disabled="true"`: they stay focusable and ignore every opening click and key.
+
+### Patch Changes
+
+- 02cf9bf: `Checkbox` honors `aria-disabled="true"`: stays focusable, ignores click, Enter, and Space, and draws the disabled icon color.
+- Updated dependencies [02cf9bf]
+  - @viamrobotics/tailwind-config@1.13.1
+
 ## 0.8.0
 ### Minor Changes
 
