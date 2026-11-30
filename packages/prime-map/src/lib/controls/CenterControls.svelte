@@ -23,9 +23,13 @@ to them on the next mount.
 	interface Props {
 		/** The `localStorage` key the view persists under. Without one, nothing persists. */
 		storageKey?: string;
+		/** Whether both fields are read-only. @default false */
+		readonly?: boolean;
+		/** The id of the element that describes the fields, such as the reason they are held back. */
+		'aria-describedby'?: string;
 	}
 
-	const { storageKey }: Props = $props();
+	const { storageKey, readonly = false, 'aria-describedby': describedby }: Props = $props();
 
 	const context = useMapLibre();
 
@@ -50,4 +54,10 @@ to them on the next mount.
 	});
 </script>
 
-<LngLatInput lng={context.center.lng} lat={context.center.lat} oninput={handleInput} />
+<LngLatInput
+	lng={context.center.lng}
+	lat={context.center.lat}
+	{readonly}
+	aria-describedby={describedby}
+	oninput={handleInput}
+/>

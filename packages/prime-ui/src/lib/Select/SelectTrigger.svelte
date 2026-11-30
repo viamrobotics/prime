@@ -51,6 +51,10 @@ A trailing chevron is rendered by default. Pass an `indicator` snippet to replac
 		class: extraClasses,
 		indicator,
 		children,
+		onpointerdown,
+		onpointerup,
+		onclick,
+		onkeydown,
 		...restProps
 	}: Props = $props();
 
@@ -62,6 +66,30 @@ A trailing chevron is rendered by default. Pass an `indicator` snippet to replac
 	$effect(() => {
 		if (element) warnIfUnnamed(element, 'Select.Trigger');
 	});
+
+	// `aria-disabled` keeps the trigger focusable, so bits-ui does not hold it back as it does
+	// `disabled`. bits-ui runs the caller's handlers first and skips its own once one calls
+	// `preventDefault`, so blocking here stops opening and typeahead.
+	const isAriaDisabled = $derived(
+		restProps['aria-disabled'] === true || restProps['aria-disabled'] === 'true'
+	);
+	const OPENING_KEYS = new Set([
+		'Enter',
+		' ',
+		'ArrowUp',
+		'ArrowDown',
+		'Home',
+		'End',
+		'PageUp',
+		'PageDown'
+	]);
+
+	// The keys bits-ui opens or selects on, and a lone printable character, which is typeahead.
+	// Escape, Tab, F-keys, and Ctrl, Meta, or Alt shortcuts pass through.
+	const opensOrSelects = (event: KeyboardEvent) => {
+		if (OPENING_KEYS.has(event.key)) return true;
+		return event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey;
+	};
 	const currentState = $derived(stateProp ?? field?.state ?? FieldStates.None);
 </script>
 
@@ -77,6 +105,25 @@ A trailing chevron is rendered by default. Pass an `indicator` snippet to replac
 		'flex input items-center justify-between gap-2 data-[state=open]:border-gray-9',
 		extraClasses
 	]}
+	onpointerdown={(event) => {
+		if (isAriaDisabled) {
+			// preventDefault drops the compatibility mousedown that would focus the trigger.
+			event.preventDefault();
+			element?.focus();
+		} else onpointerdown?.(event);
+	}}
+	onpointerup={(event) => {
+		if (isAriaDisabled) event.preventDefault();
+		else onpointerup?.(event);
+	}}
+	onclick={(event) => {
+		if (isAriaDisabled) event.preventDefault();
+		else onclick?.(event);
+	}}
+	onkeydown={(event) => {
+		if (isAriaDisabled && opensOrSelects(event)) event.preventDefault();
+		else onkeydown?.(event);
+	}}
 	{...restProps}
 >
 	{@render children?.()}

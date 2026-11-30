@@ -20,6 +20,8 @@ runs from -90 to 90, and the keys and the scrub clamp to it. Longitude has no bo
 		label?: string;
 		/** Whether both fields are read-only. @default false */
 		readonly?: boolean;
+		/** The id of the element that describes both fields. */
+		'aria-describedby'?: string;
 		/** The longitude value. */
 		lng?: number;
 		/** The latitude value. */
@@ -33,7 +35,15 @@ runs from -90 to 90, and the keys and the scrub clamp to it. Longitude has no bo
 		oninput: (lngLat: LngLat) => void;
 	}
 
-	const { label, readonly = false, lng, lat, oninput, children }: Props = $props();
+	const {
+		label,
+		readonly = false,
+		'aria-describedby': describedby,
+		lng,
+		lat,
+		oninput,
+		children
+	}: Props = $props();
 
 	const MIN_LAT = -90;
 	const MAX_LAT = 90;
@@ -60,6 +70,7 @@ runs from -90 to 90, and the keys and the scrub clamp to it. Longitude has no bo
 		step={1}
 		class="min-w-0 flex-1"
 		{readonly}
+		aria-describedby={describedby}
 		bind:value={() => lat, setLat}
 	/>
 	<NumberField
@@ -68,6 +79,7 @@ runs from -90 to 90, and the keys and the scrub clamp to it. Longitude has no bo
 		step={1}
 		class="min-w-0 flex-1"
 		{readonly}
+		aria-describedby={describedby}
 		bind:value={() => lng, setLng}
 	/>
 	{@render children?.()}

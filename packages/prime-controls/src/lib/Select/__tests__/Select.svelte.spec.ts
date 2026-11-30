@@ -6,6 +6,7 @@ import '../../../../test/tailwind.css';
 import { Select } from '../select.ts';
 import BoundSelect from './fixtures/BoundSelect.svelte';
 import ChildlessSelect from './fixtures/ChildlessSelect.svelte';
+import HeldBackChildlessSelect from './fixtures/HeldBackChildlessSelect.svelte';
 import CustomItemSelect from './fixtures/CustomItemSelect.svelte';
 import GroupedSelect from './fixtures/GroupedSelect.svelte';
 import HintedSelect from './fixtures/HintedSelect.svelte';
@@ -383,5 +384,18 @@ describe('Select width', () => {
 		render(Select, { props: { items, 'aria-label': 'Mode', class: 'min-w-0 flex-1' } });
 
 		await expect.element(trigger()).toHaveClass('min-w-0', 'flex-1');
+	});
+});
+
+describe('Select held back', () => {
+	it('a childless Select puts aria-disabled and the joined aria-describedby on the trigger', async () => {
+		render(HeldBackChildlessSelect);
+
+		const held = page.getByRole('combobox', { name: 'Mode' });
+		await expect.element(held).toHaveAttribute('aria-disabled', 'true');
+		const ids = held.element().getAttribute('aria-describedby')?.split(' ');
+		expect(ids).toHaveLength(2);
+		expect(ids).toContain('busy-reason');
+		expect(ids?.some((id) => id.endsWith('-hint'))).toBe(true);
 	});
 });

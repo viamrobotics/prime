@@ -141,6 +141,37 @@ describe('CenterControls', () => {
 		expect(map.getCenter().lat).toBeCloseTo(20);
 	});
 
+	it('readonly CenterControls keeps both fields focusable and moves the map on neither typing nor a step', async () => {
+		const { map } = await renderMap({ parts: ['center'], readonly: true });
+		const lat = page.getByRole('spinbutton', { name: 'Lat' });
+		const lng = page.getByRole('spinbutton', { name: 'Lng' });
+
+		await userEvent.click(lat);
+		await expect.element(lat).toHaveFocus();
+		await userEvent.keyboard('5');
+		await userEvent.keyboard('{ArrowUp}');
+		await userEvent.click(lng);
+		await expect.element(lng).toHaveFocus();
+		await userEvent.keyboard('5');
+		await userEvent.keyboard('{ArrowUp}');
+
+		expect(map.getCenter().lat).toBeCloseTo(0);
+		expect(map.getCenter().lng).toBeCloseTo(0);
+		await expect.element(lat).toHaveAttribute('readonly');
+		await expect.element(lng).toHaveAttribute('readonly');
+	});
+
+	it('names aria-describedby on both CenterControls fields', async () => {
+		await renderMap({ parts: ['center'], 'aria-describedby': 'why-held' });
+
+		await expect
+			.element(page.getByRole('spinbutton', { name: 'Lat' }))
+			.toHaveAttribute('aria-describedby', expect.stringContaining('why-held'));
+		await expect
+			.element(page.getByRole('spinbutton', { name: 'Lng' }))
+			.toHaveAttribute('aria-describedby', expect.stringContaining('why-held'));
+	});
+
 	it('saves the view under storageKey on move and restores it on the next mount', async () => {
 		const first = await renderMap({ parts: ['center'], storageKey: STORAGE_KEY });
 		first.map.jumpTo({ center: [3, 4], zoom: 6 });

@@ -8,7 +8,7 @@ Render it inside a root that has called `provideSelectItems`.
 	import type { ChildlessSelectProps } from './select-props.ts';
 
 	import ControlLabel from '../Hint/ControlLabel.svelte';
-	import { hintIdFor } from '../Hint/described-by.ts';
+	import { hintIdFor, joinDescribedBy } from '../Hint/described-by.ts';
 	import Hint from '../Hint/Hint.svelte';
 	import SelectContent from './SelectContent.svelte';
 	import SelectItems from './SelectItems.svelte';
@@ -18,13 +18,19 @@ Render it inside a root that has called `provideSelectItems`.
 
 	interface Props extends Omit<
 		ChildlessSelectProps,
-		'children' | 'aria-label' | 'aria-labelledby'
+		'children' | 'aria-label' | 'aria-labelledby' | 'aria-disabled' | 'aria-describedby'
 	> {
 		/** Accessible name for the trigger when there is no visible `label`. */
 		ariaLabel?: string;
 
 		/** Id of the element that names the trigger. */
 		ariaLabelledby?: string;
+
+		/** Holds the trigger back while it stays focusable. */
+		ariaDisabled?: ChildlessSelectProps['aria-disabled'];
+
+		/** Ids that describe the trigger, listed after the hint's. */
+		ariaDescribedby?: string;
 
 		/** Disable the label's hint button. */
 		disabled?: boolean;
@@ -36,6 +42,8 @@ Render it inside a root that has called `provideSelectItems`.
 		hint,
 		ariaLabel,
 		ariaLabelledby,
+		ariaDisabled,
+		ariaDescribedby,
 		disabled,
 		class: triggerClasses
 	}: Props = $props();
@@ -43,10 +51,11 @@ Render it inside a root that has called `provideSelectItems`.
 	const generatedId = $props.id();
 	const triggerId = $derived(label ? generatedId : undefined);
 	const hintedName = $derived(hint ? ariaLabel : undefined);
-	const describedBy = $derived.by(() => {
+	const hintId = $derived.by(() => {
 		if (label && hint) return hintIdFor(generatedId);
 		return hintedName ? generatedId : undefined;
 	});
+	const describedBy = $derived(joinDescribedBy([hintId, ariaDescribedby]));
 </script>
 
 {#snippet trigger(widthClasses: string)}
@@ -56,6 +65,7 @@ Render it inside a root that has called `provideSelectItems`.
 		aria-label={ariaLabel}
 		aria-labelledby={ariaLabelledby}
 		aria-describedby={describedBy}
+		aria-disabled={ariaDisabled}
 	>
 		<SelectValue {placeholder} />
 	</SelectTrigger>

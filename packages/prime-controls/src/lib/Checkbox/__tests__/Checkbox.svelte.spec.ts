@@ -95,6 +95,28 @@ describe('Checkbox', () => {
 		);
 	});
 
+	it('dims the box and the label with aria-disabled', () => {
+		const { container } = render(BoundCheckbox, {
+			props: { label: LABEL, 'aria-disabled': 'true' }
+		});
+		const swatch = (className: string) => {
+			const probe = document.createElement('span');
+			probe.className = className;
+			document.body.append(probe);
+			const { backgroundColor, borderColor } = getComputedStyle(probe);
+			probe.remove();
+			return { backgroundColor, borderColor };
+		};
+		const expected = swatch('bg-disabled-light border-disabled-dark');
+
+		expect(getComputedStyle(box(container)).backgroundColor).toBe(expected.backgroundColor);
+		expect(getComputedStyle(box(container)).borderColor).toBe(expected.borderColor);
+		expect(getComputedStyle(container.querySelector('label')!).color).toBe(
+			colorOf('text-disabled-dark')
+		);
+		expect(getComputedStyle(container.querySelector('label')!).cursor).toBe('not-allowed');
+	});
+
 	it('requires an accessible name', () => {
 		// @ts-expect-error no label, aria-label, or aria-labelledby
 		const props: ComponentProps<typeof Checkbox> = { checked: false };

@@ -102,6 +102,16 @@ describe('Input', () => {
 		expect(borderColor(input(container))).toBe(colorOf('border-transparent', 'borderTopColor'));
 	});
 
+	it('paints the disabled fill, not the readonly one, on a readonly input with aria-disabled', () => {
+		const { container } = render(Input, {
+			props: { 'aria-label': 'Name', readonly: true, 'aria-disabled': 'true' }
+		});
+
+		expect(input(container).readOnly, 'native readonly attribute').toBe(true);
+		expect(backgroundColor(input(container))).toBe(colorOf('bg-disabled-light', 'backgroundColor'));
+		expect(getComputedStyle(input(container)).cursor).toBe('not-allowed');
+	});
+
 	it('forwards native handlers such as oninput', async () => {
 		let typed = '';
 		const { container } = render(Input, {

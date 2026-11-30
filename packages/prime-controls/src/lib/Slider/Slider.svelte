@@ -16,7 +16,7 @@ The visible `label` names both the range and the readout. Without it, pass `aria
 
 	import { type FieldState, FieldStates } from '@viamrobotics/prime-ui';
 
-	import { hintIdFor } from '../Hint/described-by.ts';
+	import { hintIdFor, joinDescribedBy } from '../Hint/described-by.ts';
 	import { disabledLabelClasses } from '../Hint/disabled-label-classes.ts';
 	import Hint from '../Hint/Hint.svelte';
 	import NumberField from '../NumberField/NumberField.svelte';
@@ -24,7 +24,7 @@ The visible `label` names both the range and the readout. Without it, pass `aria
 
 	interface Props extends Omit<
 		HTMLAttributes<HTMLDivElement>,
-		'class' | 'children' | 'aria-label' | 'aria-labelledby' | 'aria-describedby'
+		'class' | 'children' | 'aria-label' | 'aria-labelledby'
 	> {
 		/** Current value. */
 		value: number;
@@ -43,6 +43,19 @@ The visible `label` names both the range and the readout. Without it, pass `aria
 
 		/** Id of the element that names the range and the readout when there is no visible `label`. */
 		'aria-labelledby'?: string;
+
+		/**
+		 * Ids of elements that describe the range and the readout, such as the reason the control is
+		 * held back. Joined with the hint's id.
+		 */
+		'aria-describedby'?: string;
+
+		/**
+		 * Hold the range and the readout back while they stay focusable and in the tab order. A key,
+		 * a drag, or a track click writes nothing, and the readout is `readonly`. Unlike `disabled`,
+		 * it keeps the tooltip and the described-by reason reachable.
+		 */
+		'aria-disabled'?: boolean | 'true' | 'false';
 
 		/** The range's lowest value. @default 0 */
 		min?: number;
@@ -82,6 +95,8 @@ The visible `label` names both the range and the readout. Without it, pass `aria
 		hint,
 		'aria-label': ariaLabel,
 		'aria-labelledby': ariaLabelledby,
+		'aria-describedby': ariaDescribedby,
+		'aria-disabled': ariaDisabled,
 		min = 0,
 		max = 100,
 		step = 1,
@@ -102,7 +117,32 @@ The visible `label` names both the range and the readout. Without it, pass `aria
 	const readoutStyle = $derived(
 		`box-sizing: content-box; width: calc(${longestValueLength(min, max, step)}ch + ${READOUT_CARET_ROOM_PX}px)`
 	);
-	const describedBy = $derived(label && hint ? hintId : undefined);
+	const describedBy = $derived(
+		joinDescribedBy([ariaDescribedby, label && hint ? hintId : undefined])
+	);
+	const heldBack = $derived(ariaDisabled === true || ariaDisabled === 'true');
+	const LOCKED_KEYS = new Set([
+		'ArrowUp',
+		'ArrowDown',
+		'ArrowLeft',
+		'ArrowRight',
+		'Home',
+		'End',
+		'PageUp',
+		'PageDown'
+	]);
+
+	function holdKeys(event: KeyboardEvent) {
+		if (heldBack && LOCKED_KEYS.has(event.key)) event.preventDefault();
+	}
+
+	// A drag or a track click writes `value` on every input event. The range shows `value` again
+	// after each one, so a held-back or vetoed move snaps back.
+	function writeFromRange(event: Event & { currentTarget: HTMLInputElement }) {
+		const range = event.currentTarget;
+		if (!heldBack) value = range.valueAsNumber;
+		range.value = String(value);
+	}
 	const readoutName = $derived.by(() => {
 		const name = label ?? ariaLabel;
 		if (name) return { 'aria-label': name };
@@ -113,7 +153,7 @@ The visible `label` names both the range and the readout. Without it, pass `aria
 
 <div {...restProps} class={['flex items-center gap-2', extraClasses]}>
 	{#if label}
-		<label for={id} class={['shrink-0 control-label', disabledLabelClasses(disabled)]}
+		<label for={id} class={['shrink-0 control-label', disabledLabelClasses(disabled || heldBack)]}
 			>{label}</label
 		>
 	{/if}
@@ -131,6 +171,10 @@ The visible `label` names both the range and the readout. Without it, pass `aria
 		{max}
 		{step}
 		{disabled}
+		aria-disabled={heldBack || undefined}
+		{value}
+		oninput={writeFromRange}
+		onkeydown={holdKeys}
 		class={[
 			'min-h-6 min-w-0 flex-1 cursor-pointer appearance-none bg-transparent',
 			'slider-thumb-gray-7 slider-track-gray-3 aria-invalid:slider-track-danger-dark',
@@ -138,9 +182,9 @@ The visible `label` names both the range and the readout. Without it, pass `aria
 			'slider-thumb-h-3 slider-thumb-w-3 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-webkit-slider-thumb]:-mt-1 [&::-webkit-slider-thumb]:rounded-full',
 			'[&::-webkit-slider-thumb]:appearance-none',
 			'focus-ring',
-			'disabled:cursor-not-allowed disabled:slider-thumb-disabled-dark disabled:slider-track-disabled-light'
+			'disabled:cursor-not-allowed disabled:slider-thumb-disabled-dark disabled:slider-track-disabled-light',
+			'aria-disabled:cursor-not-allowed aria-disabled:slider-thumb-disabled-dark aria-disabled:slider-track-disabled-light'
 		]}
-		bind:value
 	/>
 	<NumberField
 		{...readoutName}
@@ -152,6 +196,8 @@ The visible `label` names both the range and the readout. Without it, pass `aria
 		{trailing}
 		{state}
 		{disabled}
+		aria-disabled={heldBack || undefined}
+		readonly={heldBack}
 		style={readoutStyle}
 		class="min-w-16 shrink-0"
 		bind:value={
