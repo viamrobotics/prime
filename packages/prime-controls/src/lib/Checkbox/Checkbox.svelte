@@ -18,6 +18,7 @@ keeps the bits-ui behavior and `aria-checked` true, false, or mixed.
 
 	import ControlLabel from '../Hint/ControlLabel.svelte';
 	import { hintIdFor, joinDescribedBy } from '../Hint/described-by.ts';
+	import { disabledLabelClasses } from '../Hint/disabled-label-classes.ts';
 
 	interface Props extends Omit<
 		ComponentProps<typeof PrimeCheckbox>,
@@ -66,6 +67,12 @@ keeps the bits-ui behavior and `aria-checked` true, false, or mixed.
 
 	const generatedId = $props.id();
 	const id = $derived(providedId ?? generatedId);
+	// `aria-disabled` keeps the box focusable but held back, so the label dims with it.
+	const isHeldBack = $derived(
+		Boolean(disabled) ||
+			restProps['aria-disabled'] === true ||
+			restProps['aria-disabled'] === 'true'
+	);
 	const hintId = $derived(hintIdFor(id));
 	const describedBy = $derived(joinDescribedBy([ariaDescribedby, label && hint && hintId]));
 </script>
@@ -88,10 +95,10 @@ keeps the bits-ui behavior and `aria-checked` true, false, or mixed.
 				class={[
 					'flex size-3.5 items-center justify-center rounded-sm border text-white',
 					isFilled
-						? 'border-gray-9 bg-gray-9 group-disabled/box:bg-disabled-dark'
-						: 'border-gray-7 bg-white group-hover/row:border-gray-9 group-disabled/box:bg-disabled-light',
+						? 'border-gray-9 bg-gray-9 group-disabled/box:bg-disabled-dark group-aria-disabled/box:bg-disabled-dark'
+						: 'border-gray-7 bg-white group-hover/row:border-gray-9 group-disabled/box:bg-disabled-light group-aria-disabled/box:bg-disabled-light',
 					state === 'warn' && 'border-warning-dark',
-					'group-disabled/box:border-disabled-dark group-aria-invalid/box:border-danger-dark'
+					'group-disabled/box:border-disabled-dark group-aria-disabled/box:border-disabled-dark group-aria-invalid/box:border-danger-dark'
 				]}
 			>
 				{#if isIndeterminate}
@@ -107,6 +114,6 @@ keeps the bits-ui behavior and `aria-checked` true, false, or mixed.
 		{label}
 		{hint}
 		disabled={Boolean(disabled)}
-		class={disabled ? 'cursor-not-allowed' : 'cursor-pointer'}
+		class={[isHeldBack ? 'cursor-not-allowed' : 'cursor-pointer', disabledLabelClasses(isHeldBack)]}
 	/>
 </div>

@@ -6,6 +6,7 @@ import '../../../../test/tailwind.css';
 import { MultiSelect } from '../multi-select.ts';
 import BoundMultiSelect from './fixtures/BoundMultiSelect.svelte';
 import ChildlessMultiSelect from './fixtures/ChildlessMultiSelect.svelte';
+import HeldBackChildlessMultiSelect from './fixtures/HeldBackChildlessMultiSelect.svelte';
 
 const MIN_ROW_HEIGHT_PX = 24;
 const MAX_ROW_HEIGHT_PX = 28;
@@ -205,5 +206,18 @@ describe('MultiSelect', () => {
 
 			expect(document.querySelector('label.control-label')).toBeNull();
 		});
+	});
+});
+
+describe('MultiSelect held back', () => {
+	it('a childless MultiSelect puts aria-disabled and the joined aria-describedby on the trigger', async () => {
+		render(HeldBackChildlessMultiSelect);
+
+		const held = page.getByRole('combobox', { name: 'Modes' });
+		await expect.element(held).toHaveAttribute('aria-disabled', 'true');
+		const ids = held.element().getAttribute('aria-describedby')?.split(' ');
+		expect(ids).toHaveLength(2);
+		expect(ids).toContain('busy-reason');
+		expect(ids?.some((id) => id.endsWith('-hint'))).toBe(true);
 	});
 });

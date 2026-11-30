@@ -55,6 +55,8 @@ its container's width, and `class` lands on the trigger:
 		disabled,
 		'aria-label': ariaLabel,
 		'aria-labelledby': ariaLabelledby,
+		'aria-disabled': ariaDisabled,
+		'aria-describedby': ariaDescribedby,
 		class: triggerClasses,
 		...restProps
 	}: Props = $props();
@@ -73,6 +75,8 @@ its container's width, and `class` lands on the trigger:
 			{ariaLabel}
 			{ariaLabelledby}
 			{disabled}
+			{ariaDisabled}
+			{ariaDescribedby}
 			class={triggerClasses}
 		/>
 	{/if}

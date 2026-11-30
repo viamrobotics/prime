@@ -56,6 +56,9 @@ Built on [bits-ui `Checkbox`](https://bits-ui.com/docs/components/checkbox).
 		'aria-labelledby': ariaLabelledBy,
 		class: extraClasses,
 		children,
+		onclick,
+		onkeydown,
+		onkeyup,
 		...restProps
 	}: Props = $props();
 
@@ -70,6 +73,11 @@ Built on [bits-ui `Checkbox`](https://bits-ui.com/docs/components/checkbox).
 	});
 
 	const isDisabled = $derived(disabled ?? field?.disabled ?? false);
+	// `aria-disabled` keeps the box focusable, so bits-ui does not hold it back as it does `disabled`.
+	const isAriaDisabled = $derived(
+		restProps['aria-disabled'] === true || restProps['aria-disabled'] === 'true'
+	);
+	const isHeldBack = $derived(isDisabled || isAriaDisabled);
 	const isRequired = $derived(required ?? field?.required ?? false);
 
 	const currentState = $derived(stateProp ?? field?.state ?? FieldStates.None);
@@ -91,7 +99,7 @@ Built on [bits-ui `Checkbox`](https://bits-ui.com/docs/components/checkbox).
 	id={id ?? field?.controlId ?? uid}
 	class={[
 		'rounded-sm focus-ring',
-		isDisabled ? 'cursor-not-allowed' : 'cursor-pointer',
+		isHeldBack ? 'cursor-not-allowed' : 'cursor-pointer',
 		extraClasses
 	]}
 	disabled={isDisabled}
@@ -100,6 +108,18 @@ Built on [bits-ui `Checkbox`](https://bits-ui.com/docs/components/checkbox).
 	aria-describedby={describedBy ?? field?.describedBy}
 	aria-label={name['aria-label']}
 	aria-labelledby={name['aria-labelledby']}
+	onclick={(event) => {
+		if (isAriaDisabled) event.preventDefault();
+		else onclick?.(event);
+	}}
+	onkeydown={(event) => {
+		if (isAriaDisabled && (event.key === 'Enter' || event.key === ' ')) event.preventDefault();
+		else onkeydown?.(event);
+	}}
+	onkeyup={(event) => {
+		if (isAriaDisabled && event.key === ' ') event.preventDefault();
+		else onkeyup?.(event);
+	}}
 	{...restProps}
 >
 	{#if children}
@@ -108,10 +128,10 @@ Built on [bits-ui `Checkbox`](https://bits-ui.com/docs/components/checkbox).
 		<Icon
 			icon={boxIcon}
 			class={{
-				'text-disabled-dark': isDisabled,
-				'text-danger-dark': !isDisabled && isError,
-				'text-default': !isDisabled && !isError && (isChecked || isIndeterminate),
-				'text-subtle-2': !isDisabled && !isError && !isChecked && !isIndeterminate
+				'text-disabled-dark': isHeldBack,
+				'text-danger-dark': !isHeldBack && isError,
+				'text-default': !isHeldBack && !isError && (isChecked || isIndeterminate),
+				'text-subtle-2': !isHeldBack && !isError && !isChecked && !isIndeterminate
 			}}
 		/>
 	{/if}

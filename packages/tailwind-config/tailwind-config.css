@@ -322,7 +322,7 @@
 }
 
 /*
- * Bordered field frame. Reads `:disabled`, `[data-disabled]`, `[readonly]`, `[data-readonly]`,
+ * Bordered field frame. Reads `:disabled`, `[data-disabled]`, `[aria-disabled="true"]`, `[readonly]`, `[data-readonly]`,
  * `[aria-invalid="true"]`, and `[data-field-state="warn"]`, on itself or on a child `<input>`.
  * Later rules win ties: disabled and readonly beat invalid and warn, and every state beats hover.
  * It clears `box-shadow`, so a form reset that rings a focused input, such as `@tailwindcss/forms`,
@@ -349,7 +349,13 @@
     border-color: transparent;
     background-color: var(--color-gray-1);
   }
-  &:is(:disabled, [data-disabled], :has(> input:disabled)) {
+  &:is(
+    :disabled,
+    [data-disabled],
+    [aria-disabled="true"],
+    :has(> input:disabled),
+    :has(> input[aria-disabled="true"])
+  ) {
     cursor: not-allowed;
     border-color: transparent;
     background-color: var(--color-disabled-light);

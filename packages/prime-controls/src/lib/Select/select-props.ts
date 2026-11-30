@@ -1,5 +1,5 @@
 import type { Snippet } from 'svelte';
-import type { ClassValue } from 'svelte/elements';
+import type { Booleanish, ClassValue } from 'svelte/elements';
 
 import type { AccessibleName as PrimeAccessibleName } from '@viamrobotics/prime-ui';
 
@@ -12,6 +12,8 @@ export interface ComposedSelectProps {
 	hint?: never;
 	'aria-label'?: never;
 	'aria-labelledby'?: never;
+	'aria-disabled'?: never;
+	'aria-describedby'?: never;
 	class?: never;
 }
 
@@ -40,6 +42,15 @@ export interface ChildlessSelectProps {
 	 * `aria-label`, so it needs one. Only without `children`.
 	 */
 	hint?: string;
+
+	/**
+	 * Holds the trigger back while it stays focusable: it opens on no click or key. Pair it with
+	 * `aria-describedby` to say why. Only without `children`.
+	 */
+	'aria-disabled'?: Booleanish;
+
+	/** Ids of elements that describe the trigger, listed after the hint's. Only without `children`. */
+	'aria-describedby'?: string;
 
 	/** Classes for the trigger, which fills its container's width. Only without `children`. */
 	class?: ClassValue;

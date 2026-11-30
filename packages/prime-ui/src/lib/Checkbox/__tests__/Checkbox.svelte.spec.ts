@@ -146,4 +146,23 @@ describe('Checkbox', () => {
 			expect(owner(container)).toBe(result);
 		}
 	);
+
+	it('with aria-disabled, keeps focus and toggles on neither click nor Space', async () => {
+		const { container } = render(Checkbox, {
+			props: { 'aria-label': 'Accept', 'aria-disabled': 'true' }
+		});
+		box(container).focus();
+
+		await userEvent.keyboard(' ');
+
+		expect(document.activeElement, 'focus stays on the box').toBe(box(container));
+		expect(box(container).getAttribute('aria-checked'), 'after Space').toBe('false');
+
+		// Playwright refuses to click an aria-disabled element, so dispatch the click directly.
+		box(container).click();
+
+		expect(box(container).getAttribute('aria-checked'), 'after click').toBe('false');
+		expect(box(container).disabled, 'not natively disabled').toBe(false);
+		expect(textColor(container.querySelector('svg')!)).toBe(colorOf('text-disabled-dark', 'color'));
+	});
 });

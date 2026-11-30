@@ -21,6 +21,8 @@
 		following?: boolean;
 		storageKey?: string;
 		showZoom?: boolean;
+		readonly?: boolean;
+		'aria-describedby'?: string;
 	}
 
 	let {
@@ -30,13 +32,15 @@
 		lat,
 		following = $bindable(false),
 		storageKey,
-		showZoom
+		showZoom,
+		readonly,
+		'aria-describedby': describedby
 	}: Props = $props();
 </script>
 
 <MapFrame center={new LngLat(0, 0)} zoom={4} {onCreate}>
 	{#if parts.includes('center')}
-		<CenterControls {storageKey} />
+		<CenterControls {storageKey} {readonly} aria-describedby={describedby} />
 	{/if}
 	{#if parts.includes('follow')}
 		<FollowControls {lng} {lat} bind:following />

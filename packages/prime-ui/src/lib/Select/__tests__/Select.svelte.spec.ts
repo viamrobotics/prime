@@ -5,6 +5,7 @@ import { userEvent } from 'vitest/browser';
 import { borderColor, colorOf } from '../../../../test/computed-style.ts';
 import BoundSelect from './fixtures/BoundSelect.svelte';
 import ControlledSelect from './fixtures/ControlledSelect.svelte';
+import HeldBackSelect from './fixtures/HeldBackSelect.svelte';
 import IndicatorSelect from './fixtures/IndicatorSelect.svelte';
 import UndefinedSelect from './fixtures/UndefinedSelect.svelte';
 
@@ -245,5 +246,83 @@ describe('Select', () => {
 		const { container } = render(BoundSelect, { props: { state } });
 
 		expect(trigger(container).getAttribute('aria-invalid')).toBe(expected);
+	});
+});
+
+describe('Select held back with aria-disabled', () => {
+	it('with aria-disabled, keeps focus and opens on neither click, Enter, Space, ArrowDown, nor a typed letter', async () => {
+		const { container } = render(HeldBackSelect);
+		const before = owner(container);
+		trigger(container).focus();
+
+		// Playwright refuses to click an aria-disabled element, so dispatch the press directly.
+		for (const type of ['pointerdown', 'pointerup', 'click']) {
+			trigger(container).dispatchEvent(
+				new PointerEvent(type, { bubbles: true, cancelable: true, button: 0, pointerType: 'mouse' })
+			);
+		}
+		expect(listbox(), 'a press opened the list').toBeNull();
+		for (const key of ['{Enter}', '{ }', '{ArrowDown}', 'm']) {
+			await userEvent.keyboard(key);
+			expect(listbox(), `${key} opened the list`).toBeNull();
+		}
+
+		expect(trigger(container)).toBe(document.activeElement);
+		expect(trigger(container).getAttribute('aria-expanded')).toBe('false');
+		expect(owner(container)).toBe(before);
+	});
+
+	it('with aria-disabled, blocks the opening keys and lets Escape and shortcuts through', () => {
+		const { container } = render(HeldBackSelect);
+		const keydown = (init: KeyboardEventInit) => {
+			const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
+			trigger(container).dispatchEvent(event);
+			return event.defaultPrevented;
+		};
+
+		for (const key of [
+			'Enter',
+			' ',
+			'ArrowUp',
+			'ArrowDown',
+			'Home',
+			'End',
+			'PageUp',
+			'PageDown',
+			'm'
+		]) {
+			expect(keydown({ key }), `${key} is blocked`).toBe(true);
+		}
+		for (const init of [
+			{ key: 'Escape' },
+			{ key: 'Tab' },
+			{ key: 'F5' },
+			{ key: 'r', ctrlKey: true },
+			{ key: 'c', metaKey: true },
+			{ key: 'l', altKey: true }
+		]) {
+			expect(keydown(init), `${JSON.stringify(init)} passes through`).toBe(false);
+		}
+	});
+
+	it('with aria-disabled, a pointer press leaves the trigger focused and the list closed', () => {
+		const { container } = render(HeldBackSelect);
+		const outside = document.createElement('input');
+		outside.setAttribute('aria-label', 'Outside');
+		document.body.append(outside);
+		outside.focus();
+
+		trigger(container).dispatchEvent(
+			new PointerEvent('pointerdown', {
+				bubbles: true,
+				cancelable: true,
+				button: 0,
+				pointerType: 'mouse'
+			})
+		);
+
+		expect(trigger(container)).toBe(document.activeElement);
+		expect(listbox(), 'the press opened the list').toBeNull();
+		outside.remove();
 	});
 });

@@ -76,7 +76,7 @@ async function drag(container: Element, fractions: number[]) {
 	await commands.mouseUp();
 }
 
-type ControlledOptions = Pick<ComponentProps<typeof Slider>, 'disabled'> & {
+type ControlledOptions = Pick<ComponentProps<typeof Slider>, 'disabled' | 'aria-disabled'> & {
 	initial?: number;
 	shouldAccept?: boolean;
 };
@@ -284,6 +284,60 @@ describe('Slider', () => {
 
 		expect(values()).toEqual([]);
 		expect(owner(container)).toBe('30');
+	});
+
+	it('with aria-disabled, keeps focus and writes nothing on an arrow key or a track click', async () => {
+		const { container, values } = renderControlled(ControlledSlider, {
+			initial: 30,
+			shouldAccept: true,
+			'aria-disabled': true
+		});
+
+		expect(range(container).disabled, 'range is not natively disabled').toBe(false);
+		expect(range(container)).toHaveAttribute('aria-disabled', 'true');
+		expect(readout(container)).toHaveAttribute('aria-disabled', 'true');
+		expect(readout(container), 'readout is readonly').toHaveAttribute('readonly');
+
+		range(container).focus();
+		expect(range(container), 'range keeps focus').toHaveFocus();
+		await userEvent.keyboard(
+			'{ArrowRight}{ArrowLeft}{ArrowUp}{ArrowDown}{Home}{End}{PageUp}{PageDown}'
+		);
+		await drag(container, FRACTIONS);
+		await commands.mouseMove('input[type=range]', { x: 100, y: MIDDLE });
+		await commands.mouseDown();
+		await commands.mouseUp();
+
+		expect(values()).toEqual([]);
+		expect([range(container).value, readout(container).value, owner(container)]).toEqual([
+			'30',
+			'30',
+			'30'
+		]);
+		expect(range(container), 'range still has focus').toHaveFocus();
+	});
+
+	it('names aria-describedby on the range and the readout', async () => {
+		const { container } = render(Slider, {
+			props: {
+				label: 'Opacity',
+				hint: 'Shown beside the label',
+				'aria-describedby': 'why',
+				value: 5
+			}
+		});
+		const reason = document.createElement('span');
+		reason.id = 'why';
+		reason.textContent = 'Busy';
+		container.append(reason);
+
+		for (const field of [range(container), readout(container)]) {
+			const ids = field.getAttribute('aria-describedby')?.split(' ');
+			expect(ids).toContain('why');
+			expect(ids).toHaveLength(2);
+		}
+		await expect.element(range(container)).toHaveAccessibleDescription(/Busy/);
+		await expect.element(readout(container)).toHaveAccessibleDescription(/Busy/);
 	});
 
 	it('requires an accessible name', () => {
