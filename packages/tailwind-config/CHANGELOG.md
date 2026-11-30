@@ -1,5 +1,10 @@
 # @viamrobotics/tailwind-config
 
+## 1.13.1
+### Patch Changes
+
+- 02cf9bf: The `input` utility gives `aria-disabled="true"` fields, and frames around them, the disabled fill.
+
 ## 1.13.0
 ### Minor Changes
 
