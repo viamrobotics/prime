@@ -56,7 +56,7 @@ A dense container for a tool panel's controls, with an optional visible `title`.
 	aria-labelledby={title ? titleId : ariaLabelledby}
 	aria-label={title ? undefined : ariaLabel}
 	class={[
-		'flex flex-col gap-1 rounded-sm border border-light bg-light p-2 text-default',
+		'field-grid gap-y-1 rounded-sm border border-light bg-light p-2 text-default',
 		extraClasses
 	]}
 >

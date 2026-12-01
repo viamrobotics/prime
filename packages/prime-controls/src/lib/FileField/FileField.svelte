@@ -80,7 +80,7 @@ to fit, and a button that clears them. A cleared field is an empty array.
 	const describedBy = $derived(joinDescribedBy([ariaDescribedby, label && hint && hintId]));
 </script>
 
-<div class={['flex items-center gap-2', extraClasses]}>
+<div class={['field-row', extraClasses]}>
 	<ControlLabel for={id} {label} {hint} disabled={Boolean(disabled)} />
 	<FileInput
 		{...restProps}

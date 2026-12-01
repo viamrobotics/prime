@@ -9,7 +9,7 @@ import FileField from '../FileField.svelte';
 import BoundFileField from './fixtures/BoundFileField.svelte';
 
 const input = (container: Element) => container.querySelector('input')!;
-const row = (container: Element) => container.querySelector('label')!.parentElement!;
+const row = (container: Element) => container.querySelector('.field-row')!;
 const shown = (container: Element) =>
 	input(container).parentElement!.querySelector('span:not([aria-hidden])')!;
 const owner = (container: Element) => container.querySelector('[data-testid="owner"]')?.textContent;

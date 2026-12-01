@@ -1,0 +1,96 @@
+import { describe, expect, it } from 'vitest';
+import { render } from 'vitest-browser-svelte';
+import { page } from 'vitest/browser';
+
+import '../../../test/tailwind.css';
+import FieldGridStack from './fixtures/FieldGridStack.svelte';
+import PanelStack from './fixtures/PanelStack.svelte';
+
+const GRID_WIDTH = 400;
+const COLUMN_GAP = 8;
+
+const leftOf = (element: Element) => element.getBoundingClientRect().left;
+const frame = (name: string) =>
+	page.getByRole('spinbutton', { name, exact: true }).element().parentElement!;
+
+const controlLefts = () => ({
+	RPM: leftOf(frame('RPM')),
+	Power: leftOf(page.getByRole('slider', { name: 'Power' }).element()),
+	Note: leftOf(page.getByRole('textbox').element()),
+	Mode: leftOf(page.getByRole('radiogroup', { name: 'Mode' }).element()),
+	Unnamed: leftOf(frame('Unnamed'))
+});
+
+describe('field-grid', () => {
+	it('starts every control at the right edge of the widest label', async () => {
+		render(FieldGridStack, { props: { longLabel: 'Revolutions per minute' } });
+		await document.fonts.ready;
+
+		const lefts = controlLefts();
+		const labelRight = page
+			.getByText('Revolutions per minute')
+			.element()
+			.getBoundingClientRect().right;
+
+		expect(new Set(Object.values(lefts)), JSON.stringify(lefts)).toEqual(new Set([lefts.RPM]));
+		expect(lefts.RPM, 'the 8 px column gap after the widest label').toBeCloseTo(
+			labelRight + COLUMN_GAP,
+			0
+		);
+	});
+
+	it('caps the label column at 40% of the grid and wraps a longer label', async () => {
+		render(FieldGridStack, {
+			props: { longLabel: 'A label far too long to sit on one line beside its text field' }
+		});
+		await document.fonts.ready;
+
+		const grid = page.getByTestId('grid').element().getBoundingClientRect();
+		const label = page
+			.getByText(/^A label far too long/u)
+			.element()
+			.getBoundingClientRect();
+
+		expect(leftOf(frame('RPM')) - grid.left, 'the 40% label column plus the 8 px gap').toBeCloseTo(
+			GRID_WIDTH * 0.4 + COLUMN_GAP,
+			0
+		);
+		expect(label.height, 'the long label wraps onto more than one 16 px line').toBeGreaterThan(16);
+	});
+
+	it("keeps a slider's readout in the control column, on the slider's row", async () => {
+		render(FieldGridStack, { props: { longLabel: 'Note' } });
+		await document.fonts.ready;
+
+		const range = page.getByRole('slider', { name: 'Power' }).element().getBoundingClientRect();
+		const readout = frame('Power').getBoundingClientRect();
+
+		expect(readout.left, 'the readout follows the range').toBeGreaterThan(range.right);
+		expect(readout.top, 'the readout sits on the range row').toBeLessThan(range.bottom);
+	});
+
+	it('spans a child that is not a field row across both columns', async () => {
+		render(FieldGridStack, { props: { longLabel: 'Note' } });
+		await document.fonts.ready;
+
+		const grid = page.getByTestId('grid').element().getBoundingClientRect();
+		const note = page.getByText('A note that spans the grid').element().getBoundingClientRect();
+
+		expect(note.left).toBe(grid.left);
+		expect(note.width).toBe(GRID_WIDTH);
+	});
+
+	it('lines up the fields a Panel stacks', async () => {
+		render(PanelStack);
+		await document.fonts.ready;
+
+		expect(leftOf(frame('RPM'))).toBe(leftOf(page.getByRole('textbox').element()));
+	});
+
+	it('lines up the fields a Folder stacks', async () => {
+		render(PanelStack);
+		await document.fonts.ready;
+
+		expect(leftOf(frame('Gain'))).toBe(leftOf(frame('Zero offset')));
+	});
+});

@@ -79,14 +79,14 @@ A row of mutually exclusive buttons at a tool panel's scale, one of which is sel
 	const hintId = hintIdFor(labelId);
 </script>
 
-<div {...restProps} class={['flex items-center gap-2', extraClasses]}>
+<div {...restProps} class={['field-row', extraClasses]}>
 	{#if label}
-		<span id={labelId} class={['shrink-0 control-label', disabledLabelClasses(disabled)]}
-			>{label}</span
-		>
-	{/if}
-	{#if label && hint}
-		<Hint {label} {hint} descriptionId={hintId} {disabled} />
+		<span class="flex min-w-0 shrink-0 items-center gap-2">
+			<span id={labelId} class={['control-label', disabledLabelClasses(disabled)]}>{label}</span>
+			{#if hint}
+				<Hint {label} {hint} descriptionId={hintId} {disabled} />
+			{/if}
+		</span>
 	{/if}
 	<ToggleButtons
 		bind:value

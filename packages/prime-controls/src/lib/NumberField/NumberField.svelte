@@ -133,7 +133,7 @@ shows `value` again.
 
 	const PLACEMENT_CLASSES = {
 		outside: {
-			root: 'flex items-center gap-2',
+			root: 'field-row',
 			label: '',
 			group: 'min-w-0 flex-1 input-compact'
 		},

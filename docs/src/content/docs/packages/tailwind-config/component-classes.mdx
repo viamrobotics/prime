@@ -880,7 +880,7 @@ The parts of a month grid. `calendar-nav` is a previous or next month button, `c
 </table>`}
 />
 
-`calendar-day-range` is worn with `calendar-day` in a range calendar and replaces its selected fill. The two ends fill `gray-9` under white text. A selected or highlighted day between them takes a light fill, keeps its text color, and draws an inset 2px `--color-link` box-shadow. It is a shadow and not an outline, so a focused middle day still shows the `focus-ring` outline.
+`calendar-day-range` is worn with `calendar-day` in a range calendar and replaces its selected fill. The two ends fill `gray-9` under white text. A selected or highlighted day between them takes a light fill and keeps its text color.
 
 <div class="not-content rounded-sm border border-light p-4">
   <table aria-label="March 2026">
@@ -1091,6 +1091,45 @@ The `slider-*` classes style the track and thumb of a native `<input type="range
 </div>
 
 <Code lang="html" code={`<span class="control-label">Velocity</span>`} />
+
+## field-grid and field-row
+
+`field-row` puts a label beside its control. Alone it is a flex row with an 8px gap. Inside a `field-grid`, every row shares one label column, as wide as the widest label up to 40% of the grid, and the controls start at one edge. A row's first child is its label and its last child sits in the control column, so a row with no label still lines up. A child of the grid that is not a `field-row` spans both columns. A label wider than its column shrinks only when it has `min-w-0`. The gap between rows is yours to set. Let the grid fill its container's width, because a grid sized to its content widens as if no label wraps.
+
+The prime-controls fields render a `field-row`, and their `Panel` and `Folder` are a `field-grid`, so native rows like these line up with them.
+
+<div class="not-content field-grid max-w-80 gap-y-1 rounded-sm border border-light p-4">
+  <div class="field-row">
+    <span class="control-label">Power</span>
+    <span class="readout">0.5</span>
+  </div>
+  <div class="field-row">
+    <span class="control-label">Measured position</span>
+    <span class="readout">
+      <span class="readout-value">312.40</span>
+      <span class="readout-suffix">mm</span>
+    </span>
+  </div>
+  <p class="text-xs text-subtle-2">A note under the rows spans both columns.</p>
+</div>
+
+<Code
+  lang="html"
+  code={`<div class="field-grid gap-y-1">
+  <div class="field-row">
+    <span class="control-label">Power</span>
+    <span class="readout">0.5</span>
+  </div>
+  <div class="field-row">
+    <span class="control-label">Measured position</span>
+    <span class="readout">
+      <span class="readout-value">312.40</span>
+      <span class="readout-suffix">mm</span>
+    </span>
+  </div>
+  <p class="text-xs text-subtle-2">A note under the rows spans both columns.</p>
+</div>`}
+/>
 
 ## toast-stack-item
 
