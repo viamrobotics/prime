@@ -1,5 +1,14 @@
 # @viamrobotics/tailwind-config
 
+## 1.14.0
+### Minor Changes
+
+- d810518: Add `field-grid` and `field-row` classes that line up stacked labeled fields on one label column.
+
+### Patch Changes
+
+- d810518: Drop the blue ring from the days between the ends of a `calendar-day-range` selection, leaving the light fill.
+
 ## 1.13.1
 ### Patch Changes
 

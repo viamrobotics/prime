@@ -1,5 +1,17 @@
 # @viamrobotics/prime-controls
 
+## 0.10.0
+### Minor Changes
+
+- d810518: Line up labeled fields in `Panel`, `Folder`, and any `field-grid` (needs the tailwind-config release that adds `field-grid`).
+- d810518: Move the `Folder` chevron before its title, pointing right while closed and down while open.
+
+### Patch Changes
+
+- Updated dependencies [d810518]
+- Updated dependencies [d810518]
+  - @viamrobotics/tailwind-config@1.14.0
+
 ## 0.9.0
 ### Minor Changes
 
