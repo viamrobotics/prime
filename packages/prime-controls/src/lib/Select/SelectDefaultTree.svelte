@@ -71,7 +71,7 @@ Render it inside a root that has called `provideSelectItems`.
 	</SelectTrigger>
 {/snippet}
 {#if label}
-	<div class="flex w-full items-center gap-2">
+	<div class="field-row w-full">
 		<ControlLabel for={generatedId} {label} {hint} {disabled} />
 		{@render trigger('min-w-0 flex-1')}
 	</div>

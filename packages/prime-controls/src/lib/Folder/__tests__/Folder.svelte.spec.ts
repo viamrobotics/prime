@@ -119,7 +119,7 @@ describe('Folder summary', () => {
 		await expect.element(summarized()).toBeVisible();
 	});
 
-	it('puts the summary between the title and the chevron', async () => {
+	it('draws the chevron before the title and the summary after it', async () => {
 		render(BoundFolder, { props: { summary: 'Set' } });
 		await expect.element(summarized()).toBeVisible();
 
@@ -127,15 +127,15 @@ describe('Folder summary', () => {
 		const summary = page.getByText('Set', { exact: true }).element().getBoundingClientRect();
 		const icon = chevron().getBoundingClientRect();
 
+		expect(icon.right, 'the chevron ends before the title').toBeLessThanOrEqual(title.left);
 		expect(summary.left, 'the summary starts after the title').toBeGreaterThan(title.right);
-		expect(icon.left, 'the chevron starts after the summary').toBeGreaterThanOrEqual(summary.right);
 	});
 
-	it('rotates the chevron half a turn while the folder is open', async () => {
+	it('turns the chevron a quarter turn down while the folder is open', async () => {
 		render(BoundFolder, { props: { summary: 'Set' } });
 		await expect.element(summarized()).toHaveAttribute('aria-expanded', 'true');
 
-		expect(getComputedStyle(chevron()).rotate).toBe('180deg');
+		expect(getComputedStyle(chevron()).rotate).toBe('90deg');
 	});
 
 	it('returns the chevron to rest when the folder closes', async () => {
@@ -182,7 +182,7 @@ describe('Folder root and indicator', () => {
 		await expect.element(indicator).toHaveTextContent('Show');
 	});
 
-	it('keeps the summary and draws the indicator after it in place of the chevron', async () => {
+	it('draws the indicator before the title in place of the chevron and keeps the summary', async () => {
 		render(IndicatorFolder, { props: { summary: 'Set' } });
 
 		const indicator = page.getByTestId('indicator');
@@ -192,6 +192,11 @@ describe('Folder root and indicator', () => {
 		const button = page.getByRole('button', { name: /^Lighting\s*Set/ }).element();
 
 		expect(button.querySelector('svg'), 'no default chevron').toBeNull();
-		expect(indicator.element().getBoundingClientRect().left).toBeGreaterThanOrEqual(summary.right);
+		expect(indicator.element().getBoundingClientRect().right).toBeLessThanOrEqual(
+			page.getByText('Lighting', { exact: true }).element().getBoundingClientRect().left
+		);
+		expect(summary.left, 'the summary keeps its place after the title').toBeGreaterThan(
+			page.getByText('Lighting', { exact: true }).element().getBoundingClientRect().right
+		);
 	});
 });

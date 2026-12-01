@@ -29,6 +29,8 @@ import PanelTitle from "./PanelTitle.svelte"
 import panelTitleSource from "./PanelTitle.svelte?raw"
 import FolderIndicator from "./FolderIndicator.svelte"
 import folderIndicatorSource from "./FolderIndicator.svelte?raw"
+import FieldGrid from "./FieldGrid.svelte"
+import fieldGridSource from "./FieldGrid.svelte?raw"
 import FolderOpen from "./FolderOpen.svelte"
 import folderOpenSource from "./FolderOpen.svelte?raw"
 import TabsModes from "./TabsModes.svelte"
@@ -317,13 +319,15 @@ Every control takes `disabled`. `NumberField` and `TextField` also take `readonl
 
 `Panel` is the dense container for a tool panel's controls, a `role="group"` with a `rounded-sm` border and tight spacing. A visible `title` names the group. Without one, pass `aria-label` or `aria-labelledby`.
 
+A panel is a tailwind-config [`field-grid`](../tailwind-config/component-classes/#field-grid-and-field-row). The labeled fields it stacks share one label column, as wide as the widest label up to 40% of the panel, so their controls start at one edge. Anything else, such as a `Point`, a `Checkbox`, or a `Folder`, spans the panel. A `Folder` lines up its own fields the same way.
+
 <Example code={panelTitleSource} title="PanelTitle.svelte">
   <PanelTitle client:visible />
 </Example>
 
 ## Folder
 
-`Folder` is a collapsible group inside a panel. Its `title` is the text of the button that opens and closes it. `bind:open` reads and sets the state. It renders open while the bound value is `undefined`, so a folder with no initial value starts open.
+`Folder` is a collapsible group inside a panel. Its `title` is the text of the button that opens and closes it, after a chevron that points right while the folder is closed and down while it is open. The title row fills on hover. `bind:open` reads and sets the state. It renders open while the bound value is `undefined`, so a folder with no initial value starts open.
 
 <Example code={folderOpenSource} title="FolderOpen.svelte">
   <FolderOpen client:visible />
@@ -331,10 +335,18 @@ Every control takes `disabled`. `NumberField` and `TextField` also take `readonl
 
 ### Indicator
 
-`indicator` is a snippet that replaces the chevron at the end of the title row, after any `summary`. It receives `{ open }`.
+`indicator` is a snippet that replaces the chevron before the title. It receives `{ open }`. A `summary` stays at the end of the title row.
 
 <Example code={folderIndicatorSource} title="FolderIndicator.svelte">
   <FolderIndicator client:visible />
+</Example>
+
+## Lining up fields outside a panel
+
+Every labeled `NumberField`, `TextField`, `FileField`, `Slider`, `ToggleButtons`, and childless `Select` or `MultiSelect` renders a tailwind-config `field-row`. Stack them as direct children of an element with the `field-grid` class to line up their controls without a `Panel`. A native `field-row`, such as a label beside a `readout`, joins the same columns.
+
+<Example code={fieldGridSource} title="FieldGrid.svelte">
+  <FieldGrid client:visible />
 </Example>
 
 ## Root attributes

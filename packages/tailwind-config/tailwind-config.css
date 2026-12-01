@@ -218,44 +218,39 @@
 
 /* Surface and border shorthands. Each reads a grayscale token, so it follows the dark theme. */
 @utility bg-extralight {
-  background-color: var(--color-gray-0);
+  @apply bg-gray-0;
 }
 
 @utility bg-light {
-  background-color: var(--color-gray-1);
+  @apply bg-gray-1;
 }
 
 @utility bg-medium {
-  background-color: var(--color-gray-2);
+  @apply bg-gray-2;
 }
 
 @utility bg-dark {
-  background-color: var(--color-gray-7);
+  @apply bg-gray-7;
 }
 
 @utility border-light {
-  border-color: var(--color-gray-3);
+  @apply border-gray-3;
 }
 
 @utility border-medium {
-  border-color: var(--color-gray-4);
+  @apply border-gray-4;
 }
 
 @utility border-dark {
-  border-color: var(--color-gray-8);
+  @apply border-gray-8;
 }
 
 @utility text-display {
-  font-family: var(--font-space-grotesk);
-  font-weight: 500;
-  font-size: 1.5rem;
-  line-height: 1.625rem;
+  @apply font-space-grotesk text-2xl/6.5 font-medium;
 }
 
 @utility text-code {
-  font-family: var(--font-roboto-mono);
-  font-size: var(--text-xs);
-  line-height: var(--text-xs--line-height);
+  @apply font-roboto-mono text-xs;
 }
 
 /*
@@ -271,10 +266,9 @@
  * forced-colors mode and never collides with a real shadow.
  */
 @utility focus-ring {
-  outline: none;
+  @apply outline-none;
   &:focus-visible {
-    outline: 2px solid var(--color-link);
-    outline-offset: 2px;
+    @apply outline-2 outline-offset-2 outline-solid outline-link;
   }
 }
 
@@ -285,7 +279,7 @@
 @utility focus-ring-inset {
   @apply focus-ring;
   &:focus-visible {
-    outline-offset: -2px;
+    @apply -outline-offset-2;
   }
 }
 
@@ -295,29 +289,54 @@
 }
 
 /*
+ * A stack of `field-row`s whose labels share one column, as wide as the widest label up to 40%
+ * of the grid. The other column takes the rest. A child that is not a `field-row` spans both
+ * columns. The gap between rows is the consumer's. The 40% cap assumes the grid fills its
+ * container's width. A grid sized to its content widens as if no label wraps.
+ */
+@utility field-grid {
+  @apply grid grid-cols-[fit-content(40%)_minmax(0,1fr)] items-center gap-x-2;
+
+  & > :not(.field-row) {
+    @apply col-span-full;
+  }
+}
+
+/*
+ * A label beside its control. Alone it is a flex row. Inside a `field-grid` it takes the grid's
+ * columns, so its first child sits in the shared label column and its last child in the other.
+ * A row with no label still puts its control in the second column. A label wider than its
+ * column shrinks only when it has `min-w-0`.
+ */
+@utility field-row {
+  @apply flex items-center gap-2;
+
+  .field-grid > & {
+    @apply col-span-full grid grid-cols-subgrid;
+  }
+
+  .field-grid > & > :last-child {
+    @apply col-start-2;
+  }
+}
+
+/*
  * The stacking styles of a toast or notification item. It reads the `--z-index`, `--x`, `--y`,
  * `--scale`, and `--opacity` variables the stack's headless machine sets on the item. Under
  * `prefers-reduced-motion: reduce` only the fade transitions, so the translate and scale jump.
  */
 @utility toast-stack-item {
-  @apply z-[var(--z-index)] opacity-[var(--opacity)] transition-[translate,scale,opacity] duration-300 will-change-[translate,opacity,scale];
-  translate: var(--x) var(--y);
-  scale: var(--scale);
-
-  @media (prefers-reduced-motion: reduce) {
-    transition-property: opacity;
-  }
+  @apply z-(--z-index) translate-x-(--x) translate-y-(--y) scale-(--scale) opacity-(--opacity) transition-[translate,scale,opacity] duration-300 will-change-[translate,opacity,scale] motion-reduce:transition-opacity;
 }
 
 /* The same ring on a frame whose focus lives on a child. Reads `:has(:focus-visible)`. */
 @utility focus-ring-within {
   &:has(:focus-visible) {
-    outline: 2px solid var(--color-link);
-    outline-offset: 2px;
+    @apply outline-2 outline-offset-2 outline-solid outline-link;
   }
   & > .focus-ring:focus-visible,
   & > .input:focus-visible {
-    outline: none;
+    @apply outline-none;
   }
 }
 
@@ -333,21 +352,20 @@
   box-shadow: none;
 
   &:hover {
-    border-color: var(--color-gray-6);
+    @apply border-gray-6;
   }
   &::placeholder,
   & ::placeholder {
-    color: var(--color-subtle-2);
+    @apply text-subtle-2;
   }
   &:is([aria-invalid="true"], :has(> input[aria-invalid="true"])) {
-    border-color: var(--color-danger-dark);
+    @apply border-danger-dark;
   }
   &:is([data-field-state="warn"], :has(> input[data-field-state="warn"])) {
-    border-color: var(--color-warning-dark);
+    @apply border-warning-dark;
   }
   &:is([readonly], [data-readonly], :has(> input[readonly])) {
-    border-color: transparent;
-    background-color: var(--color-gray-1);
+    @apply border-transparent bg-gray-1;
   }
   &:is(
     :disabled,
@@ -356,29 +374,19 @@
     :has(> input:disabled),
     :has(> input[aria-disabled="true"])
   ) {
-    cursor: not-allowed;
-    border-color: transparent;
-    background-color: var(--color-disabled-light);
-    color: var(--color-disabled-dark);
+    @apply cursor-not-allowed border-transparent bg-disabled-light text-disabled-dark;
   }
   /* A grouped input wears the group's frame and takes the group's text size, so a size class
      on the group, such as `input-compact`, reaches the input inside it. */
   & > input {
-    flex: 1;
-    min-width: 0;
-    border: 0;
+    @apply min-w-0 flex-1 border-0 bg-transparent p-0 text-[length:inherit] leading-[inherit];
     box-shadow: none;
-    background-color: transparent;
-    padding: 0;
-    font-size: inherit;
-    line-height: inherit;
   }
   /* Browsers draw the native select arrow at the box edge and ignore padding-right, so a
      single select drops it and draws a chevron from two gradients, which can read a color
      token where an SVG data URI cannot. */
   &:is(select:not([multiple])) {
-    appearance: none;
-    padding-right: calc(var(--spacing) * 7);
+    @apply appearance-none bg-no-repeat pr-7;
     background-image:
       linear-gradient(45deg, transparent 50%, var(--color-subtle-2) 50%),
       linear-gradient(135deg, var(--color-subtle-2) 50%, transparent 50%);
@@ -386,7 +394,6 @@
       right calc(var(--spacing) * 3.25) center,
       right calc(var(--spacing) * 2) center;
     background-size: calc(var(--spacing) * 1.25) calc(var(--spacing) * 1.25);
-    background-repeat: no-repeat;
   }
 }
 
@@ -451,29 +458,22 @@
   --button-medium: var(--color-gray-4);
   --button-medium-light: var(--color-gray-2);
   --button-light: var(--color-gray-1);
-  @apply inline-flex items-center justify-center gap-1.5 rounded-sm border px-3 py-1.5 text-sm whitespace-nowrap transition-hover-colors select-none focus-ring;
-  border-color: var(--button-border);
-  background-color: var(--button-light);
-  color: var(--button-text);
+  @apply inline-flex items-center justify-center gap-1.5 rounded-sm border border-(--button-border) bg-(--button-light) px-3 py-1.5 text-sm whitespace-nowrap text-(--button-text) transition-hover-colors select-none focus-ring;
 
   &:hover {
-    border-color: var(--button-medium);
-    background-color: var(--button-medium-light);
+    @apply border-(--button-medium) bg-(--button-medium-light);
   }
   &:active {
-    background-color: var(--button-medium-light);
+    @apply bg-(--button-medium-light);
   }
   &[aria-busy="true"] {
-    cursor: progress;
+    @apply cursor-progress;
   }
   & .progress-dots {
-    color: inherit;
+    @apply text-inherit;
   }
   &:is(:disabled, [aria-disabled="true"]) {
-    cursor: not-allowed;
-    border-color: var(--color-disabled-light);
-    background-color: var(--color-disabled-light);
-    color: var(--color-disabled-dark);
+    @apply cursor-not-allowed border-disabled-light bg-disabled-light text-disabled-dark;
   }
 }
 
@@ -501,31 +501,25 @@
   @apply inline-flex size-7.5 items-center justify-center rounded-sm border border-transparent text-gray-7 transition-hover-colors focus-ring;
 
   &:hover {
-    border-color: var(--button-medium);
-    background-color: var(--button-medium-light);
-    color: var(--color-gray-8);
+    @apply border-(--button-medium) bg-(--button-medium-light) text-gray-8;
   }
   &:active {
-    background-color: var(--button-medium-light);
-    color: var(--color-gray-9);
+    @apply bg-(--button-medium-light) text-gray-9;
   }
   &[aria-busy="true"] {
-    cursor: progress;
+    @apply cursor-progress;
   }
   & .progress-dots {
-    color: inherit;
+    @apply text-inherit;
   }
   &:is(:disabled, [aria-disabled="true"]) {
-    cursor: not-allowed;
-    color: var(--color-gray-4);
+    @apply cursor-not-allowed text-gray-4;
   }
 }
 
 @utility button-dark {
   &:not(:disabled, [aria-disabled="true"], .button-outline, .button-ghost) {
-    border-color: var(--button-dark);
-    background-color: var(--button-dark);
-    color: var(--color-white);
+    @apply border-(--button-dark) bg-(--button-dark) text-white;
     @supports (color: contrast-color(red)) {
       color: contrast-color(var(--button-dark));
     }
@@ -547,9 +541,7 @@
   --button-medium-light: var(--color-danger-medium-light);
   --button-light: var(--color-danger-light);
   &:not(:disabled, [aria-disabled="true"], .button-outline, .button-ghost) {
-    border-color: var(--button-dark);
-    background-color: var(--button-dark);
-    color: var(--color-white);
+    @apply border-(--button-dark) bg-(--button-dark) text-white;
     @supports (color: contrast-color(red)) {
       color: contrast-color(var(--button-dark));
     }
@@ -571,8 +563,7 @@
   --button-medium-light: var(--color-warning-medium-light);
   --button-light: var(--color-warning-light);
   &:not(:disabled, [aria-disabled="true"], .button-outline, .button-ghost) {
-    border-color: var(--button-dark);
-    background-color: var(--color-warning-bright);
+    @apply border-(--button-dark) bg-warning-bright;
     color: black;
     @supports (color: contrast-color(red)) {
       color: contrast-color(var(--color-warning-bright));
@@ -599,9 +590,7 @@
   --button-medium-light: var(--color-success-medium-light);
   --button-light: var(--color-success-light);
   &:not(:disabled, [aria-disabled="true"], .button-outline, .button-ghost) {
-    border-color: var(--button-dark);
-    background-color: var(--button-dark);
-    color: var(--color-white);
+    @apply border-(--button-dark) bg-(--button-dark) text-white;
     @supports (color: contrast-color(red)) {
       color: contrast-color(var(--button-dark));
     }
@@ -623,9 +612,7 @@
   --button-medium-light: var(--color-info-medium-light);
   --button-light: var(--color-info-light);
   &:not(:disabled, [aria-disabled="true"], .button-outline, .button-ghost) {
-    border-color: var(--button-dark);
-    background-color: var(--button-dark);
-    color: var(--color-white);
+    @apply border-(--button-dark) bg-(--button-dark) text-white;
     @supports (color: contrast-color(red)) {
       color: contrast-color(var(--button-dark));
     }
@@ -647,9 +634,7 @@
   --button-medium-light: var(--color-pending-medium-light);
   --button-light: var(--color-pending-light);
   &:not(:disabled, [aria-disabled="true"], .button-outline, .button-ghost) {
-    border-color: var(--button-dark);
-    background-color: var(--button-dark);
-    color: var(--color-white);
+    @apply border-(--button-dark) bg-(--button-dark) text-white;
     @supports (color: contrast-color(red)) {
       color: contrast-color(var(--button-dark));
     }
@@ -664,26 +649,21 @@
 }
 
 @utility button-outline {
-  border-color: var(--button-border);
-  background-color: var(--button-light);
-  color: var(--button-text);
+  @apply border-(--button-border) bg-(--button-light) text-(--button-text);
   &:not(:disabled, [aria-disabled="true"]):hover,
   &:not(:disabled, [aria-disabled="true"]):active {
-    border-color: var(--button-medium);
-    background-color: var(--button-medium-light);
+    @apply border-(--button-medium) bg-(--button-medium-light);
   }
 }
 
 @utility button-ghost {
-  border-color: transparent;
-  background-color: transparent;
-  color: var(--button-text);
+  @apply border-transparent bg-transparent text-(--button-text);
   &:not(:disabled, [aria-disabled="true"]):hover {
-    border-color: transparent;
+    @apply border-transparent;
     background-color: color-mix(in srgb, var(--button-dark) 8%, transparent);
   }
   &:not(:disabled, [aria-disabled="true"]):active {
-    border-color: transparent;
+    @apply border-transparent;
     background-color: color-mix(in srgb, var(--button-dark) 14%, transparent);
   }
 }
@@ -760,8 +740,7 @@
 }
 
 @utility file-tab {
-  @apply flex flex-none cursor-pointer items-center gap-1.5 border-t-2 border-r border-b border-t-transparent border-r-gray-3 border-b-gray-3 px-3 text-xs whitespace-nowrap text-subtle-1 focus-ring-inset;
-  height: calc(var(--spacing) * 8.75);
+  @apply flex flex-none cursor-pointer items-center gap-1.5 border-t-2 border-r border-b border-t-transparent border-r-gray-3 border-b-gray-3 px-3 text-xs h-8.75 whitespace-nowrap text-subtle-1 focus-ring-inset;
 
   &:where(:not([aria-selected="true"], [aria-disabled="true"]):hover) {
     @apply bg-medium text-default;
@@ -774,7 +753,7 @@
   }
   & .focus-ring:focus-visible,
   & .icon-button:focus-visible {
-    outline-offset: -2px;
+    @apply -outline-offset-2;
   }
 }
 
@@ -800,9 +779,7 @@
     @apply cursor-not-allowed text-disabled-dark;
   }
   &[data-highlighted] {
-    @apply bg-light;
-    outline: 2px solid var(--color-link);
-    outline-offset: -2px;
+    @apply bg-light outline-2 -outline-offset-2 outline-solid outline-link;
   }
 }
 
@@ -929,7 +906,6 @@
       [data-selection-end]
     ) {
     @apply bg-light;
-    box-shadow: inset 0 0 0 2px var(--color-link);
   }
   &.calendar-day:is([data-selection-start], [data-selection-end]) {
     @apply bg-gray-9 text-white;
@@ -942,33 +918,23 @@
 }
 
 @utility badge-success {
-  border-color: var(--color-success-medium);
-  background-color: var(--color-success-light);
-  color: var(--color-success-dark);
+  @apply border-success-medium bg-success-light text-success-dark;
 }
 
 @utility badge-warning {
-  border-color: var(--color-warning-medium);
-  background-color: var(--color-warning-light);
-  color: var(--color-warning-text);
+  @apply border-warning-medium bg-warning-light text-warning-text;
 }
 
 @utility badge-danger {
-  border-color: var(--color-danger-medium);
-  background-color: var(--color-danger-light);
-  color: var(--color-danger-dark);
+  @apply border-danger-medium bg-danger-light text-danger-dark;
 }
 
 @utility badge-pending {
-  border-color: var(--color-pending-medium);
-  background-color: var(--color-pending-light);
-  color: var(--color-pending-dark);
+  @apply border-pending-medium bg-pending-light text-pending-dark;
 }
 
 @utility badge-neutral {
-  border-color: var(--color-info-medium);
-  background-color: var(--color-info-light);
-  color: var(--color-info-dark);
+  @apply border-info-medium bg-info-light text-info-dark;
 }
 
 /* Tag pill. Reads `[aria-disabled="true"]` and `[aria-readonly="true"]`. */
@@ -976,11 +942,10 @@
   @apply inline-flex max-w-full items-center gap-1 rounded-sm bg-medium px-2 py-0.5 text-xs whitespace-nowrap text-default;
 
   &:is([aria-disabled="true"], [aria-readonly="true"]) {
-    background-color: var(--color-disabled-light);
-    color: var(--color-disabled-dark);
+    @apply bg-disabled-light text-disabled-dark;
   }
   &[aria-disabled="true"] {
-    cursor: not-allowed;
+    @apply cursor-not-allowed;
   }
 }
 
@@ -988,8 +953,7 @@
   @apply h-6 gap-1.5 border border-medium bg-light pr-2 pl-1.5;
 
   &:is([aria-disabled="true"], [aria-readonly="true"]) {
-    background-color: var(--color-disabled-light);
-    color: var(--color-disabled-dark);
+    @apply bg-disabled-light text-disabled-dark;
   }
 }
 
@@ -1012,8 +976,7 @@
       ):not(:disabled, [aria-disabled="true"], .button-outline, .button-ghost)
       *
   ) {
-    border-color: currentColor;
-    color: inherit;
+    @apply border-current text-inherit;
   }
 }
 
@@ -1032,7 +995,7 @@
   }
   @media (prefers-reduced-motion: reduce) {
     &::before {
-      animation: none;
+      @apply animate-none;
     }
   }
 }
@@ -1056,8 +1019,7 @@
   );
 
   &:has(> .progress-dots) {
-    border-color: transparent;
-    background-color: transparent;
+    @apply border-transparent bg-transparent;
   }
   & > .progress-dots {
     @apply text-xs;
@@ -1103,8 +1065,7 @@
  * so a modifier wins whichever utility is emitted last.
  */
 @utility banner {
-  @apply relative grid min-h-10 items-center border border-light bg-white p-1.5;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  @apply relative grid min-h-10 grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center border border-light bg-white p-1.5;
   &:not(.banner-warning) {
     --banner-glyph: var(--banner-dark);
     --banner-progress-fill: var(--banner-dark);
@@ -1118,8 +1079,7 @@
     @apply items-start py-3 pr-3 pl-4;
   }
   &:has(.banner-title) .banner-chip {
-    @apply size-8;
-    grid-row: 1 / span 4;
+    @apply row-[1/span_4] size-8;
     & > svg {
       @apply size-5;
     }
@@ -1175,15 +1135,14 @@
 
 /* The icon chip. Its direct `svg` is the glyph, or a `progress-dots` spinner in the chip's tone. */
 @utility banner-chip {
-  @apply col-start-1 row-start-1 mr-3 flex size-7 items-center justify-center;
-  background-color: var(--banner-light);
+  @apply col-start-1 row-start-1 mr-3 flex size-7 items-center justify-center bg-(--banner-light);
   color: var(--banner-glyph, var(--banner-dark));
 
   & > svg {
     @apply size-4;
   }
   & .progress-dots {
-    color: inherit;
+    @apply text-inherit;
   }
 }
 
@@ -1215,7 +1174,7 @@
 @utility banner-progress {
   @apply absolute inset-x-0 bottom-0;
   &.progress {
-    position: absolute;
+    @apply absolute;
   }
   &.progress > .progress-fill {
     background-color: var(--banner-progress-fill, var(--banner-dark));
@@ -1235,7 +1194,7 @@
     background-color: var(--progress-fill, var(--color-info-dark));
   }
   &:not([aria-valuenow]) > .progress-fill {
-    width: 40%;
+    @apply w-2/5;
     @media (prefers-reduced-motion: no-preference) {
       animation: progress-indeterminate 1.5s ease-in-out infinite;
     }
@@ -1483,14 +1442,10 @@
 
 @utility slider-thumb-border {
   &::-webkit-slider-thumb {
-    border-style: solid;
-    border-color: var(--color-gray-3);
-    border-radius: 9999px;
+    @apply rounded-full border-solid border-gray-3;
   }
   &::-moz-range-thumb {
-    border-style: solid;
-    border-color: var(--color-gray-3);
-    border-radius: 9999px;
+    @apply rounded-full border-solid border-gray-3;
   }
 }
 

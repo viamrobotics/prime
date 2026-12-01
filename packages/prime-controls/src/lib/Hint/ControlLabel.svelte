@@ -1,8 +1,9 @@
 <!--
 @component
 The visible label of a labeled control, wearing `control-label`, followed by its `Hint` button
-when both `label` and `hint` are set. Renders nothing without a `label`. A `disabled` control and a
-control inside a disabled `fieldset` both dim the label.
+when both `label` and `hint` are set. Both sit in one cell, the label column of a `field-grid`,
+where a label wider than the column wraps. Renders nothing without a `label`. A `disabled` control
+and a control inside a disabled `fieldset` both dim the label.
 
 ```svelte
 <ControlLabel for={id} label="Speed" hint="Fraction of full power" />
@@ -43,18 +44,20 @@ control inside a disabled `fieldset` both dim the label.
 </script>
 
 {#if label}
-	<label
-		{...restProps}
-		for={controlId}
-		class={[
-			'flex min-h-6 min-w-6 shrink-0 items-center control-label',
-			disabledLabelClasses(disabled),
-			extraClasses
-		]}
-	>
-		{label}
-	</label>
-{/if}
-{#if label && hint}
-	<Hint {label} {hint} descriptionId={hintIdFor(controlId)} {disabled} />
+	<span class="flex min-w-0 shrink-0 items-center gap-2">
+		<label
+			{...restProps}
+			for={controlId}
+			class={[
+				'flex min-h-6 min-w-6 items-center control-label',
+				disabledLabelClasses(disabled),
+				extraClasses
+			]}
+		>
+			{label}
+		</label>
+		{#if hint}
+			<Hint {label} {hint} descriptionId={hintIdFor(controlId)} {disabled} />
+		{/if}
+	</span>
 {/if}

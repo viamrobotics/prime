@@ -192,7 +192,7 @@ describe('ToggleButtons root and naming', () => {
 	it('draws the label at 12 px in the subtle-1 text color', () => {
 		const { container } = render(ToggleButtons, { props: { label: 'Space', items } });
 
-		const style = getComputedStyle(container.querySelector('span')!);
+		const style = getComputedStyle(container.querySelector('.control-label')!);
 
 		expect(style.fontSize).toBe('12px');
 		expect(style.color).toBe(probeStyle('text-subtle-1', (probe) => probe.color));

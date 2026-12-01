@@ -36,7 +36,9 @@ describe('Checkbox', () => {
 
 		expect(getComputedStyle(label).fontSize).toBe('12px');
 		expect(getComputedStyle(label).color).toBe(colorOf('text-subtle-1'));
-		expect(container.querySelector('[role="checkbox"]')?.nextElementSibling).toBe(label);
+		expect(container.querySelector('[role="checkbox"]')?.nextElementSibling).toBe(
+			label.parentElement
+		);
 	});
 
 	it('draws a 14 px box', () => {

@@ -61,7 +61,7 @@ A cleared field is the empty string.
 	const describedBy = $derived(joinDescribedBy([ariaDescribedby, label && hint && hintId]));
 </script>
 
-<div class={['flex items-center gap-2', extraClasses]}>
+<div class={['field-row', extraClasses]}>
 	<ControlLabel for={id} {label} {hint} disabled={Boolean(disabled)} />
 	<Input
 		{...restProps}

@@ -151,60 +151,65 @@ The visible `label` names both the range and the readout. Without it, pass `aria
 	});
 </script>
 
-<div {...restProps} class={['flex items-center gap-2', extraClasses]}>
+<div {...restProps} class={['field-row', extraClasses]}>
 	{#if label}
-		<label for={id} class={['shrink-0 control-label', disabledLabelClasses(disabled || heldBack)]}
-			>{label}</label
-		>
+		<span class="flex min-w-0 shrink-0 items-center gap-2">
+			<label for={id} class={['control-label', disabledLabelClasses(disabled || heldBack)]}
+				>{label}</label
+			>
+			{#if hint}
+				<Hint {label} {hint} descriptionId={hintId} {disabled} />
+			{/if}
+		</span>
 	{/if}
-	{#if label && hint}
-		<Hint {label} {hint} descriptionId={hintId} {disabled} />
-	{/if}
-	<input
-		{id}
-		type="range"
-		aria-label={label ? undefined : ariaLabel}
-		aria-labelledby={label ? undefined : ariaLabelledby}
-		aria-describedby={describedBy}
-		aria-invalid={state === FieldStates.Error || undefined}
-		{min}
-		{max}
-		{step}
-		{disabled}
-		aria-disabled={heldBack || undefined}
-		{value}
-		oninput={writeFromRange}
-		onkeydown={holdKeys}
-		class={[
-			'min-h-6 min-w-0 flex-1 cursor-pointer appearance-none bg-transparent',
-			'slider-thumb-gray-7 slider-track-gray-3 aria-invalid:slider-track-danger-dark',
-			'[&::-moz-range-track]:h-1 [&::-moz-range-track]:rounded-full [&::-webkit-slider-runnable-track]:h-1 [&::-webkit-slider-runnable-track]:rounded-full',
-			'slider-thumb-h-3 slider-thumb-w-3 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-webkit-slider-thumb]:-mt-1 [&::-webkit-slider-thumb]:rounded-full',
-			'[&::-webkit-slider-thumb]:appearance-none',
-			'focus-ring',
-			'disabled:cursor-not-allowed disabled:slider-thumb-disabled-dark disabled:slider-track-disabled-light',
-			'aria-disabled:cursor-not-allowed aria-disabled:slider-thumb-disabled-dark aria-disabled:slider-track-disabled-light'
-		]}
-	/>
-	<NumberField
-		{...readoutName}
-		aria-describedby={describedBy}
-		{min}
-		{max}
-		{step}
-		{suffix}
-		{trailing}
-		{state}
-		{disabled}
-		aria-disabled={heldBack || undefined}
-		readonly={heldBack}
-		style={readoutStyle}
-		class="min-w-16 shrink-0"
-		bind:value={
-			() => value,
-			(next) => {
-				if (next !== undefined) value = next;
+	<!-- The range and its readout share one cell, the control column of a `field-grid`. -->
+	<div class="flex min-w-0 flex-1 items-center gap-2">
+		<input
+			{id}
+			type="range"
+			aria-label={label ? undefined : ariaLabel}
+			aria-labelledby={label ? undefined : ariaLabelledby}
+			aria-describedby={describedBy}
+			aria-invalid={state === FieldStates.Error || undefined}
+			{min}
+			{max}
+			{step}
+			{disabled}
+			aria-disabled={heldBack || undefined}
+			{value}
+			oninput={writeFromRange}
+			onkeydown={holdKeys}
+			class={[
+				'min-h-6 min-w-0 flex-1 cursor-pointer appearance-none bg-transparent',
+				'slider-thumb-gray-7 slider-track-gray-3 aria-invalid:slider-track-danger-dark',
+				'[&::-moz-range-track]:h-1 [&::-moz-range-track]:rounded-full [&::-webkit-slider-runnable-track]:h-1 [&::-webkit-slider-runnable-track]:rounded-full',
+				'slider-thumb-h-3 slider-thumb-w-3 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-webkit-slider-thumb]:-mt-1 [&::-webkit-slider-thumb]:rounded-full',
+				'[&::-webkit-slider-thumb]:appearance-none',
+				'focus-ring',
+				'disabled:cursor-not-allowed disabled:slider-thumb-disabled-dark disabled:slider-track-disabled-light',
+				'aria-disabled:cursor-not-allowed aria-disabled:slider-thumb-disabled-dark aria-disabled:slider-track-disabled-light'
+			]}
+		/>
+		<NumberField
+			{...readoutName}
+			aria-describedby={describedBy}
+			{min}
+			{max}
+			{step}
+			{suffix}
+			{trailing}
+			{state}
+			{disabled}
+			aria-disabled={heldBack || undefined}
+			readonly={heldBack}
+			style={readoutStyle}
+			class="min-w-16 shrink-0"
+			bind:value={
+				() => value,
+				(next) => {
+					if (next !== undefined) value = next;
+				}
 			}
-		}
-	/>
+		/>
+	</div>
 </div>

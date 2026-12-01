@@ -89,6 +89,8 @@ const SHIPPED_CLASSES = [
   "calendar-day-range",
   "focus-ring-inset",
   "control-label",
+  "field-grid",
+  "field-row",
   "toast-stack-item",
 ];
 const PANEL_CLASSES = SHIPPED_CLASSES.slice(
@@ -519,7 +521,6 @@ const simpleSelectors = (compound: string): string[] => {
   return parts;
 };
 
-const OUTLINE_WIDTH_AND_STYLE = /^\d+px solid /;
 const SELECTOR_LIST_PSEUDO = /^:(is|where|not)\((.*)\)$/;
 const RELATIONAL_PSEUDO = /^:(has)\((.*)\)$/;
 const TYPE_OR_PSEUDO_ELEMENT = /^([a-z]|::)/i;
@@ -1396,7 +1397,9 @@ describe("theme stylesheets compiled through Tailwind", () => {
       (rule) => rule.selector === ".button:focus-visible",
     );
     const declarations = declarationsOf(ring!);
-    expect(declarations.get("outline")).toBe("2px solid var(--color-link)");
+    expect(declarations.get("outline-style")).toBe("solid");
+    expect(declarations.get("outline-width")).toBe("2px");
+    expect(declarations.get("outline-color")).toBe("var(--color-link)");
     expect(declarations.get("outline-offset")).toBe("2px");
   });
 
@@ -1519,7 +1522,7 @@ describe("theme stylesheets compiled through Tailwind", () => {
         resolveCustomProperties(
           cascadedDeclarations(cascade, tab, true).get(property) ?? "",
           properties,
-        ).replace(OUTLINE_WIDTH_AND_STYLE, ""),
+        ),
       );
     const focused = (tab: StyledElement): StyledElement => ({
       ...tab,
@@ -1528,7 +1531,8 @@ describe("theme stylesheets compiled through Tailwind", () => {
     const selectedFill = paintedColor(context, selected, "background-color");
     const unselectedFill = paintedColor(context, strip, "background-color");
     const topLine = painted(selected, "border-top-color");
-    const outline = (tab: StyledElement) => painted(focused(tab), "outline");
+    const outline = (tab: StyledElement) =>
+      painted(focused(tab), "outline-color");
 
     return {
       topLineOnSelected: contrastRatio(topLine, selectedFill),
@@ -1567,8 +1571,11 @@ describe("theme stylesheets compiled through Tailwind", () => {
     const tab = outlineOf(["file-tab"], element(["file-tabs"]));
 
     expect(tab).toStrictEqual({
-      outline: "2px solid var(--color-link)",
-      "outline-offset": "-2px",
+      "--tw-outline-style": "solid",
+      "outline-style": "solid",
+      "outline-width": "2px",
+      "outline-color": "var(--color-link)",
+      "outline-offset": "calc(2px * -1)",
     });
     expect(tab).toStrictEqual(outlineOf(["focus-ring-inset"]));
   });
@@ -1615,7 +1622,7 @@ describe("theme stylesheets compiled through Tailwind", () => {
         true,
       ).get("outline-offset");
 
-    expect([offset(tab), offset()]).toStrictEqual(["-2px", "2px"]);
+    expect([offset(tab), offset()]).toStrictEqual(["calc(2px * -1)", "2px"]);
   });
 
   it("draws a transparent bottom border on the selected .file-tab and gray-3 on a rest one", () => {
@@ -2866,7 +2873,11 @@ describe("theme stylesheets compiled through Tailwind", () => {
     it("declares the toast-stack-item stacking styles from the machine variables", () => {
       const declarations = unconditionalDeclarations(".toast-stack-item");
       expect(declarations.get("z-index")).toBe("var(--z-index)");
-      expect(declarations.get("translate")).toBe("var(--x) var(--y)");
+      expect(declarations.get("--tw-translate-x")).toBe("var(--x)");
+      expect(declarations.get("--tw-translate-y")).toBe("var(--y)");
+      expect(declarations.get("translate")).toBe(
+        "var(--tw-translate-x) var(--tw-translate-y)",
+      );
       expect(declarations.get("scale")).toBe("var(--scale)");
       expect(declarations.get("opacity")).toBe("var(--opacity)");
       expect(declarations.get("transition-property")).toBe(
@@ -2895,8 +2906,10 @@ describe("theme stylesheets compiled through Tailwind", () => {
         states: ["[data-highlighted]"],
       };
       const style = cascadedDeclarations(cascade, styled, true);
-      expect(style.get("outline")).toBe("2px solid var(--color-link)");
-      expect(style.get("outline-offset")).toBe("-2px");
+      expect(style.get("outline-style")).toBe("solid");
+      expect(style.get("outline-width")).toBe("2px");
+      expect(style.get("outline-color")).toBe("var(--color-link)");
+      expect(style.get("outline-offset")).toBe("calc(2px * -1)");
     });
 
     it("leaves listbox-option without justify-content", () => {
@@ -2919,21 +2932,14 @@ describe("theme stylesheets compiled through Tailwind", () => {
       ).toBe("var(--color-danger-light)");
     });
 
-    it("rings a middle range day with an inset box-shadow", () => {
+    it("fills a middle range day light with no ring", () => {
       const middle: StyledElement = {
         classes: ["calendar-day", "calendar-day-range"],
         states: ["[data-highlighted]"],
       };
-      expect(
-        cascadedDeclarations(cascade, middle, true).get("box-shadow"),
-      ).toBe("inset 0 0 0 2px var(--color-link)");
-      const end: StyledElement = {
-        classes: ["calendar-day", "calendar-day-range"],
-        states: ["[data-highlighted]", "[data-selection-start]"],
-      };
-      expect(cascadedDeclarations(cascade, end, true).has("box-shadow")).toBe(
-        false,
-      );
+      const style = cascadedDeclarations(cascade, middle, true);
+      expect(style.get("background-color")).toBe("var(--color-gray-1)");
+      expect(style.has("box-shadow"), "middle day box-shadow").toBe(false);
     });
 
     it("keeps the focus ring outline offset on a focused middle range day", () => {
@@ -2943,7 +2949,6 @@ describe("theme stylesheets compiled through Tailwind", () => {
       };
       const style = cascadedDeclarations(cascade, focused, true);
       expect(style.get("outline-offset")).toBe("2px");
-      expect(style.get("box-shadow")).toBe("inset 0 0 0 2px var(--color-link)");
     });
 
     it("draws focus-ring-inset as the focus ring at a negative offset", () => {
@@ -2952,8 +2957,10 @@ describe("theme stylesheets compiled through Tailwind", () => {
         states: ["focus-visible"],
       };
       const style = cascadedDeclarations(cascade, focused, true);
-      expect(style.get("outline")).toBe("2px solid var(--color-link)");
-      expect(style.get("outline-offset")).toBe("-2px");
+      expect(style.get("outline-style")).toBe("solid");
+      expect(style.get("outline-width")).toBe("2px");
+      expect(style.get("outline-color")).toBe("var(--color-link)");
+      expect(style.get("outline-offset")).toBe("calc(2px * -1)");
     });
 
     it("writes the ring color and width once, in focus-ring", () => {
@@ -2968,7 +2975,7 @@ describe("theme stylesheets compiled through Tailwind", () => {
         if (utility.params === "focus-ring-inset") body = utility.toString();
       });
       expect(body).toContain("@apply focus-ring");
-      expect(body).not.toContain("2px solid");
+      expect(body).not.toMatch(/outline-(2|solid|link)\b/);
     });
 
     it("sets control-label to the small subtle text", () => {
