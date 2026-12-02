@@ -128,6 +128,7 @@ shows a value that differs across a selection.
 
 	// One row holds each axis's 50 px of label padding, right padding, and stepper, six characters of
 	// value (about 42 px of 12 px Public Sans), and a 4 px gap, rounded up to a quarter rem.
+	// Each value gets half a pixel more, since Linux renders the same text a fraction of a pixel wider than macOS.
 	const ROW_FROM: Record<number, string> = {
 		1: 'grid-flow-col auto-cols-fr',
 		2: '@min-[12rem]:grid-flow-col @min-[12rem]:auto-cols-fr',
@@ -138,7 +139,7 @@ shows a value that differs across a selection.
 	const ROW_FROM_WITH_ACTION: Record<number, string> = {
 		1: 'grid-flow-col auto-cols-fr',
 		2: '@min-[15rem]:grid-flow-col @min-[15rem]:auto-cols-fr',
-		3: '@min-[22.5rem]:grid-flow-col @min-[22.5rem]:auto-cols-fr',
+		3: '@min-[22.75rem]:grid-flow-col @min-[22.75rem]:auto-cols-fr',
 		4: '@min-[30.25rem]:grid-flow-col @min-[30.25rem]:auto-cols-fr'
 	};
 	const rowFrom = $derived(actionFor ? ROW_FROM_WITH_ACTION : ROW_FROM);

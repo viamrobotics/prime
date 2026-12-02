@@ -554,8 +554,8 @@ describe('Point per axis', () => {
 
 	it.each([
 		{ width: 352, columns: 1 },
-		{ width: 359, columns: 1 },
-		{ width: 360, columns: 3 }
+		{ width: 363, columns: 1 },
+		{ width: 364, columns: 3 }
 	])(
 		'lays three axes with actions out in $columns column(s) in a $width px box',
 		({ width, columns }) => {
@@ -784,6 +784,7 @@ describe('Point row thresholds', () => {
 	const SIX_CHARACTERS = 123_456;
 	const AXIS_GAP_PX = 4;
 	const QUARTER_REM_PX = 4;
+	const FONT_RENDERING_PX = 0.5;
 	const WIDE_PX = 1000;
 	const AXIS_NAMES = ['x', 'y', 'z', 'w'] as const;
 
@@ -835,7 +836,20 @@ describe('Point row thresholds', () => {
 		const fixedRoom = column.getBoundingClientRect().width - input.getBoundingClientRect().width;
 		const value = textWidth(String(SIX_CHARACTERS), getComputedStyle(input).font);
 		const needed = count * (fixedRoom + value) + (count - 1) * AXIS_GAP_PX;
-		return { expected: Math.ceil(needed / QUARTER_REM_PX) * QUARTER_REM_PX, columnsAt };
+		return { needed, columnsAt };
+	}
+
+	const roundUpToQuarterRem = (px: number) => Math.ceil(px / QUARTER_REM_PX) * QUARTER_REM_PX;
+
+	function narrowestRowWidth(columnsAt: (width: number) => number) {
+		let stacked = 0;
+		let row = WIDE_PX;
+		while (row - stacked > 1) {
+			const middle = Math.floor((stacked + row) / 2);
+			if (columnsAt(middle) > 1) row = middle;
+			else stacked = middle;
+		}
+		return row;
 	}
 
 	it.each([
@@ -846,15 +860,18 @@ describe('Point row thresholds', () => {
 		{ count: 3, action: 'with an action', hasAction: true },
 		{ count: 4, action: 'with an action', hasAction: true }
 	])(
-		'puts $count axes $action in one row from the narrowest quarter rem that fits six characters in each',
+		'puts $count axes $action in one row from a width that fits six characters in each, at most a quarter rem past half a pixel more a value',
 		async ({ count, hasAction }) => {
 			await usePublicSans();
-			const { expected, columnsAt } = measuredRowFrom(count, hasAction);
+			const { needed, columnsAt } = measuredRowFrom(count, hasAction);
+			const widest = roundUpToQuarterRem(needed + count * FONT_RENDERING_PX);
+
+			const rowFrom = narrowestRowWidth(columnsAt);
 
 			expect(
-				[columnsAt(expected - 1), columnsAt(expected)],
-				`the measured row width, ${expected} px`
-			).toStrictEqual([1, count]);
+				{ fitsMeasuredRow: rowFrom >= needed, withinAllowance: rowFrom <= widest },
+				`one row from ${rowFrom} px, measured ${needed} px here, allowed up to ${widest} px`
+			).toStrictEqual({ fitsMeasuredRow: true, withinAllowance: true });
 		}
 	);
 
