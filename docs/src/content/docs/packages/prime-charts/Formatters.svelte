@@ -32,6 +32,6 @@
     <Chart.XAxis format={formatHour} />
     <Chart.YAxis format={formatDegrees} />
     <Chart.Line name="cell-01" points={points} />
-    <Chart.Tooltip xFormat={formatTime} yFormat={formatReading} />
+    <Chart.Tooltip formatX={formatTime} formatY={formatReading} />
   </Chart.Plot>
 </Chart>

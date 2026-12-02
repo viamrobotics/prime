@@ -1,33 +1,33 @@
 import { describe, expect, it } from 'vitest';
-import { edgeOverhang, xTickCount, yTickCount } from '../ticks.ts';
+import { computeEdgeOverhang, countXTicks, countYTicks } from '../ticks.ts';
 
 const NO_OTHER_PADDING = { left: 0, right: 0 };
 
-describe('xTickCount', () => {
+describe('countXTicks', () => {
 	it.each([
 		[800, 10],
 		[239, 2],
 		[100, 2],
 		[0, 2]
 	])('gives a width of %i px %i ticks', (width, count) => {
-		expect(xTickCount(width)).toBe(count);
+		expect(countXTicks(width)).toBe(count);
 	});
 });
 
-describe('yTickCount', () => {
+describe('countYTicks', () => {
 	it.each([
 		[400, 10],
 		[119, 2],
 		[50, 2],
 		[0, 2]
 	])('gives a height of %i px %i ticks', (height, count) => {
-		expect(yTickCount(height)).toBe(count);
+		expect(countYTicks(height)).toBe(count);
 	});
 });
 
-describe('edgeOverhang', () => {
+describe('computeEdgeOverhang', () => {
 	it('reserves half of each edge label when its tick sits on the drawing edge', () => {
-		const overhang = edgeOverhang({
+		const overhang = computeEdgeOverhang({
 			containerWidth: 1000,
 			...NO_OTHER_PADDING,
 			first: { fraction: 0, width: 40 },
@@ -38,7 +38,7 @@ describe('edgeOverhang', () => {
 	});
 
 	it('reserves nothing when the edge labels fit inside the drawing', () => {
-		const overhang = edgeOverhang({
+		const overhang = computeEdgeOverhang({
 			containerWidth: 1000,
 			...NO_OTHER_PADDING,
 			first: { fraction: 0.1, width: 40 },
@@ -49,7 +49,7 @@ describe('edgeOverhang', () => {
 	});
 
 	it('reserves nothing when the other parts already leave room for the edge labels', () => {
-		const overhang = edgeOverhang({
+		const overhang = computeEdgeOverhang({
 			containerWidth: 1000,
 			left: 50,
 			right: 50,
@@ -61,7 +61,7 @@ describe('edgeOverhang', () => {
 	});
 
 	it('solves both edges together when each side shifts the other label', () => {
-		const overhang = edgeOverhang({
+		const overhang = computeEdgeOverhang({
 			containerWidth: 100,
 			...NO_OTHER_PADDING,
 			first: { fraction: 0.25, width: 60 },
@@ -72,7 +72,7 @@ describe('edgeOverhang', () => {
 	});
 
 	it('caps the overhang at half the room the other parts leave', () => {
-		const overhang = edgeOverhang({
+		const overhang = computeEdgeOverhang({
 			containerWidth: 100,
 			...NO_OTHER_PADDING,
 			first: { fraction: 0, width: 200 },
@@ -85,7 +85,7 @@ describe('edgeOverhang', () => {
 	it('reserves only the left side for a single tick on the left edge', () => {
 		const tick = { fraction: 0, width: 40 };
 
-		const overhang = edgeOverhang({
+		const overhang = computeEdgeOverhang({
 			containerWidth: 1000,
 			...NO_OTHER_PADDING,
 			first: tick,
@@ -96,7 +96,7 @@ describe('edgeOverhang', () => {
 	});
 
 	it('reserves nothing on either side when a tick has no place', () => {
-		const overhang = edgeOverhang({
+		const overhang = computeEdgeOverhang({
 			containerWidth: 1000,
 			...NO_OTHER_PADDING,
 			first: { fraction: Number.NaN, width: 40 },

@@ -17,8 +17,8 @@
 		isLabelled?: boolean;
 		hasAxes?: boolean;
 		isTableFirst?: boolean;
-		xFormat?: (value: Date) => string;
-		yFormat?: (value: number) => string;
+		formatX?: (value: Date) => string;
+		formatY?: (value: number) => string;
 		xMin?: Date | number;
 		xMax?: Date | number;
 		tableProps?: Record<string, string>;
@@ -31,8 +31,8 @@
 		isLabelled = false,
 		hasAxes = false,
 		isTableFirst = false,
-		xFormat,
-		yFormat,
+		formatX,
+		formatY,
 		tableProps = {},
 		...bounds
 	}: Props = $props();
@@ -51,8 +51,8 @@
 				/>
 			{/each}
 			{#if hasAxes}
-				<Chart.XAxis format={xFormat} />
-				<Chart.YAxis format={yFormat} />
+				<Chart.XAxis format={formatX} />
+				<Chart.YAxis format={formatY} />
 			{/if}
 		</Chart.Plot>
 		{#if !isTableFirst}<Chart.Table {caption} class={tableClass} {...tableProps} />{/if}

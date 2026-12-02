@@ -2,6 +2,8 @@ import { createRawSnippet } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 
+import { formatUtc } from '../../../../test/time.ts';
+import { queryPlot } from '../../../../test/parts.ts';
 import '../../../../test/tailwind.css';
 import RootChart from './fixtures/RootChart.svelte';
 
@@ -9,21 +11,15 @@ const points = [
 	{ x: new Date('2026-01-01T00:00:00Z'), y: 2 },
 	{ x: new Date('2026-01-01T00:01:00Z'), y: 8 }
 ];
+
 const series = [{ name: 'Reading', points }];
 
 const WIDE_LABEL = '1,234,567.89 units';
 const LABEL_GAP = 10;
 
-const utcClock = new Intl.DateTimeFormat('en-US', {
-	timeZone: 'UTC',
-	hour: '2-digit',
-	minute: '2-digit',
-	hour12: false
-});
-const utcFormat = (value: Date) => utcClock.format(value);
-
-const emptyText = (container: Element) =>
-	container.querySelector('[data-part="empty"]')?.textContent?.trim();
+function readEmptyText(container: Element) {
+	return container.querySelector('[data-part="empty"]')?.textContent?.trim();
+}
 
 describe('Chart states', () => {
 	it('renders the root as a native figure with no role, carrying a consumer id', async () => {
@@ -38,6 +34,7 @@ describe('Chart states', () => {
 		const { container } = render(RootChart, {
 			props: { plotAttributes: { id: 'plot-1', 'data-extra': 'yes' } }
 		});
+
 		const plot = container.querySelector('[data-part="plot"]');
 
 		await expect.poll(() => plot?.id).toBe('plot-1');
@@ -46,7 +43,7 @@ describe('Chart states', () => {
 
 	it('shows "No data" with no series', async () => {
 		const { container } = render(RootChart, { props: {} });
-		await expect.poll(() => emptyText(container)).toBe('No data');
+		await expect.poll(() => readEmptyText(container)).toBe('No data');
 	});
 
 	it('renders the empty snippet in place of "No data"', async () => {
@@ -54,13 +51,14 @@ describe('Chart states', () => {
 
 		const { container } = render(RootChart, { props: { empty } });
 
-		await expect.poll(() => emptyText(container)).toBe('Nothing recorded');
+		await expect.poll(() => readEmptyText(container)).toBe('Nothing recorded');
 	});
 
 	it('is not empty when every series is hidden', async () => {
 		const { container } = render(RootChart, {
 			props: { series: [{ name: 'Reading', points, hidden: true }] }
 		});
+
 		await expect.poll(() => container.querySelector('svg')).not.toBeNull();
 
 		expect(container.querySelector('[data-part="empty"]')).toBeNull();
@@ -92,19 +90,26 @@ describe('Chart states', () => {
 				series,
 				loading: true,
 				hasAxes: true,
-				xFormat: utcFormat,
-				yFormat: () => WIDE_LABEL
+				formatX: formatUtc,
+				formatY: () => WIDE_LABEL
 			}
 		});
+
 		await expect.poll(() => container.querySelectorAll('.x-part span').length).toBeGreaterThan(1);
 		expect(container.querySelectorAll('.y-part span').length).toBeGreaterThan(1);
-		const plot = container.querySelector('[data-part="plot"]')!.getBoundingClientRect();
-		const gutter = () =>
-			Math.ceil(container.querySelector('.y-part')!.getBoundingClientRect().width) + LABEL_GAP;
-		const offset = () => container.querySelector('path')!.getBoundingClientRect().left - plot.left;
+		const plotBox = queryPlot(container).getBoundingClientRect();
+		function measureGutter() {
+			return (
+				Math.ceil(container.querySelector('.y-part')!.getBoundingClientRect().width) + LABEL_GAP
+			);
+		}
 
-		await expect.poll(() => offset() - gutter()).toBe(0);
-		expect(gutter()).toBeGreaterThan(LABEL_GAP);
+		function measureOffset() {
+			return container.querySelector('path')!.getBoundingClientRect().left - plotBox.left;
+		}
+
+		await expect.poll(() => measureOffset() - measureGutter()).toBe(0);
+		expect(measureGutter()).toBeGreaterThan(LABEL_GAP);
 	});
 
 	it('shows no overlay when not loading', async () => {
@@ -121,7 +126,7 @@ describe('Chart states', () => {
 		const { container } = render(RootChart, { props: { ...props, hasLegendBeside: true } });
 		await expect.poll(() => container.querySelector(`[data-part="${part}"]`)).not.toBeNull();
 		const overlay = container.querySelector(`[data-part="${part}"]`)!;
-		const plot = container.querySelector('[data-part="plot"]')!;
+		const plot = queryPlot(container);
 		const legend = container.querySelector('[data-part="legend"]')!;
 
 		expect(plot.contains(overlay), `${part} overlay is inside the plot`).toBe(true);
@@ -135,8 +140,9 @@ describe('Chart states', () => {
 		const { container } = render(RootChart, {
 			props: { series, loading: true, isPlotAbsolute: true }
 		});
+
 		await expect.poll(() => container.querySelector('path')).not.toBeNull();
-		const plot = container.querySelector('[data-part="plot"]')!;
+		const plot = queryPlot(container);
 		const overlay = container.querySelector('[data-part="loading"]')!;
 
 		expect(getComputedStyle(plot).position).toBe('absolute');

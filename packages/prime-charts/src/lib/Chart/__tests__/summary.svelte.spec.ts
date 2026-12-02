@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 
+import { formatUtc } from '../../../../test/time.ts';
 import '../../../../test/tailwind.css';
 import SummaryChart from './fixtures/SummaryChart.svelte';
 
@@ -24,27 +25,30 @@ const series = [
 	}
 ];
 
-const utcClock = new Intl.DateTimeFormat('en-US', {
-	timeZone: 'UTC',
-	hour: '2-digit',
-	minute: '2-digit',
-	hour12: false
-});
-const xFormat = (value: Date) => utcClock.format(value);
-const yFormat = (value: number) => `${value} u`;
+function formatY(value: number) {
+	return `${value} u`;
+}
 
-const summaryText = (container: HTMLElement) =>
-	container.querySelector('[data-part="summary"]')?.textContent;
-const figureOf = (container: HTMLElement) => container.querySelector<HTMLElement>('figure')!;
+function readSummaryText(container: HTMLElement) {
+	return container.querySelector('[data-part="summary"]')?.textContent;
+}
+
+function queryFigure(container: HTMLElement) {
+	return container.querySelector<HTMLElement>('figure')!;
+}
+
+function shiftToLocalMinutes(points: { x: Date; y: number }[]) {
+	return points.map((point, index) => ({ ...point, x: new Date(2026, 0, 1, 0, index, 0) }));
+}
 
 describe('Chart summary', () => {
 	it('describes the figure with the series and both ranges in the axis formats', async () => {
 		const { container } = render(SummaryChart, {
-			props: { series, hasAxes: true, xFormat, yFormat }
+			props: { series, hasAxes: true, formatX: formatUtc, formatY }
 		});
 
 		await expect
-			.element(figureOf(container))
+			.element(queryFigure(container))
 			.toHaveAccessibleDescription(
 				'Series: Temperature (°), Load. Time: 00:00 to 00:01. Values: 2 u to 8 u.'
 			);
@@ -53,16 +57,13 @@ describe('Chart summary', () => {
 	it('falls back to the default formats without axes', async () => {
 		const localSeries = series.map((entry) => ({
 			...entry,
-			points: entry.points.map((point, index) => ({
-				...point,
-				x: new Date(2026, 0, 1, 0, index, 0)
-			}))
+			points: shiftToLocalMinutes(entry.points)
 		}));
 
 		const { container } = render(SummaryChart, { props: { series: localSeries } });
 
 		await expect
-			.poll(() => summaryText(container)?.replace(/\s/g, ' '))
+			.poll(() => readSummaryText(container)?.replace(/\s/g, ' '))
 			.toBe(
 				'Series: Temperature (°), Load. Time: Jan 1, 2026, 12:00:00 AM to Jan 1, 2026, 12:01:00 AM. Values: 2 to 8.'
 			);
@@ -73,8 +74,8 @@ describe('Chart summary', () => {
 			props: {
 				series,
 				hasAxes: true,
-				xFormat,
-				yFormat,
+				formatX: formatUtc,
+				formatY,
 				xMin: new Date('2025-12-31T23:59:00Z'),
 				xMax: new Date('2026-01-01T00:02:00Z'),
 				yMin: 0,
@@ -83,7 +84,7 @@ describe('Chart summary', () => {
 		});
 
 		await expect
-			.poll(() => summaryText(container))
+			.poll(() => readSummaryText(container))
 			.toBe('Series: Temperature (°), Load. Time: 23:59 to 00:02. Values: 0 u to 10 u.');
 	});
 
@@ -92,19 +93,19 @@ describe('Chart summary', () => {
 			props: { series: series.map((entry) => ({ ...entry, hidden: true })) }
 		});
 
-		await expect.poll(() => summaryText(container)).toBe('Every series is hidden.');
+		await expect.poll(() => readSummaryText(container)).toBe('Every series is hidden.');
 	});
 
 	it('takes a consumer aria-describedby in place of the summary', async () => {
 		const { container } = render(SummaryChart, { props: { series, describedby: 'own' } });
 
-		await expect.element(figureOf(container)).toHaveAccessibleDescription('Own description');
+		await expect.element(queryFigure(container)).toHaveAccessibleDescription('Own description');
 	});
 
 	it('renders no summary under a consumer aria-describedby', async () => {
 		const { container } = render(SummaryChart, { props: { series, describedby: 'own' } });
 
-		await expect.element(figureOf(container)).toHaveAccessibleDescription('Own description');
+		await expect.element(queryFigure(container)).toHaveAccessibleDescription('Own description');
 
 		expect(container.querySelector('[data-part="summary"]')).toBeNull();
 	});

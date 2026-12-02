@@ -73,11 +73,6 @@ catalogs:
       specifier: 0.14.13
       version: 0.14.13
 
-patchedDependencies:
-  '@houserules/plugin-testing':
-    hash: 4691111aa9d7daaa74ec59c8b8ddb5bbc8d54d026529e53237ec3c180db34a63
-    path: patches/@houserules__plugin-testing.patch
-
 importers:
 
   .:
@@ -86,29 +81,29 @@ importers:
         specifier: ^2.31.0
         version: 2.31.0(@types/node@24.12.3)
       '@houserules/cli':
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.22.0
+        version: 0.22.0
       '@houserules/plugin-accessibility':
-        specifier: ^0.3.1
-        version: 0.3.1(@houserules/api@0.10.0)
+        specifier: ^0.3.3
+        version: 0.3.3(@houserules/api@0.12.1)
       '@houserules/plugin-changesets':
-        specifier: ^0.5.1
-        version: 0.5.1(@houserules/api@0.10.0)
+        specifier: ^0.6.2
+        version: 0.6.2(@houserules/api@0.12.1)
       '@houserules/plugin-design':
-        specifier: ^0.5.1
-        version: 0.5.1(@houserules/api@0.10.0)
+        specifier: ^0.5.2
+        version: 0.5.2(@houserules/api@0.12.1)
       '@houserules/plugin-prose':
-        specifier: ^0.2.4
-        version: 0.2.4(@houserules/api@0.10.0)
+        specifier: ^0.2.6
+        version: 0.2.6(@houserules/api@0.12.1)
       '@houserules/plugin-svelte':
-        specifier: ^0.3.0
-        version: 0.3.0(@houserules/api@0.10.0)
+        specifier: ^0.3.1
+        version: 0.3.1(@houserules/api@0.12.1)
       '@houserules/plugin-testing':
-        specifier: ^0.3.5
-        version: 0.3.5(patch_hash=4691111aa9d7daaa74ec59c8b8ddb5bbc8d54d026529e53237ec3c180db34a63)(@houserules/api@0.10.0)
+        specifier: ^0.3.8
+        version: 0.3.8(@houserules/api@0.12.1)
       '@houserules/plugin-typescript':
-        specifier: ^0.1.4
-        version: 0.1.4(@houserules/api@0.10.0)
+        specifier: ^0.1.5
+        version: 0.1.5(@houserules/api@0.12.1)
       '@tailwindcss/oxide':
         specifier: 'catalog:'
         version: 4.3.3
@@ -1522,57 +1517,57 @@ packages:
   '@fontsource-variable/space-grotesk@5.2.10':
     resolution: {integrity: sha512-yJQO/o35/hAP3CFnpdFTwQku2yzJOae2HIpBmqkOVoxhhXJaQP3g+b6Jrz7u+eI7A5ZdCIf88uMWpBJdFiGr5w==}
 
-  '@houserules/api@0.10.0':
-    resolution: {integrity: sha512-2xwZPXTdi/PNS8TSkgnyJRpbemcrwPL0csxB4tvUEjtF9mOC8qZTp2vedPMMpYRwvbpFtGj/7KPeQZDlXWadSg==}
+  '@houserules/api@0.12.1':
+    resolution: {integrity: sha512-4hai34ffXTmhkhpCTwNks/MX7x/eYKu9b78sb3lnhz4lrOml574zcT6cOJhIm3yYFUzRuAR8DdcUVJrkIsf9ww==}
     engines: {node: '>=22'}
 
-  '@houserules/cli@0.17.0':
-    resolution: {integrity: sha512-jDlQc5a9b9uetoifVUBv93covRicv0F79AybeK8/7m+VCHD5FOHYzzpRdmidmUq2UfXcaVwT9S3dMvJ6D360xg==}
+  '@houserules/cli@0.22.0':
+    resolution: {integrity: sha512-ijH2hcbMh1vqBSpYtJTna6lu1Hoklbp3roXkAOQvg88uPb9iT7diJJjuODrk7raPNr02wT8paMIfVkHvz1cFGw==}
     engines: {node: '>=22'}
     hasBin: true
 
-  '@houserules/payload@0.7.0':
-    resolution: {integrity: sha512-RgcvUvF8Pv6ASQy2i91Heww4+9/DWeoizHlXRhAc3HFwabbWnDh0Qu71jrMRodNU1VIrpm360e9/y8B9iqOpew==}
+  '@houserules/payload@0.8.2':
+    resolution: {integrity: sha512-vu9KDa17izMgPSUhPiu40j4u0dSnAo9VUwR3To7zo0P0OpO3qaSv7gWExjuP80kvmpNTJGpdvu1SlB/hpEzXzg==}
     engines: {node: '>=22'}
 
-  '@houserules/plugin-accessibility@0.3.1':
-    resolution: {integrity: sha512-K/TUZcn2TNLTwB+8IIWJu9JKxgy6tbWf/eilZzrvJAxT/AOhmEBs3dhqucQv4dRaFmVVcWNGq0/SpVRprs/sxw==}
-    engines: {node: '>=22'}
-    peerDependencies:
-      '@houserules/api': '>=0.0.0 <1.0.0'
-
-  '@houserules/plugin-changesets@0.5.1':
-    resolution: {integrity: sha512-2irHi4RR/vEvWoL6JXjUgVar+ByhpqkkLQJhOc385MJeN+vSDPgQu+Hnjv25GH5q8kuDzUtt1t/Nh4i42ehZnQ==}
+  '@houserules/plugin-accessibility@0.3.3':
+    resolution: {integrity: sha512-/aN2EkiYzBQA8ZCYliiZUdOs7B/mL69yNEVg0hGWJoHS3sP2eKQ6JCWJw9H6BvWbO+ZqZX4Zo6B+Ad9obxOxuQ==}
     engines: {node: '>=22'}
     peerDependencies:
       '@houserules/api': '>=0.0.0 <1.0.0'
 
-  '@houserules/plugin-design@0.5.1':
-    resolution: {integrity: sha512-SRaiB7SSScIInhvHdafMZz3lbpuIfIQ3LD/1rAfecwyFp/x1r/duhyghC6L25YXP24KJ673jNFuC8U7nCneuuQ==}
+  '@houserules/plugin-changesets@0.6.2':
+    resolution: {integrity: sha512-OWuIopy6RGdyqBzPLnlrXa06EcmGpotRDp2jN2U4hJ/uCXQALrAOpVTkhTiR8LuXoB6r0K8IQt4QPzZezZW+Rg==}
     engines: {node: '>=22'}
     peerDependencies:
       '@houserules/api': '>=0.0.0 <1.0.0'
 
-  '@houserules/plugin-prose@0.2.4':
-    resolution: {integrity: sha512-i8qIf4b0MExoQaNrFVZhOOb07Cc4+vaW24JaZzfhgqxjeb3jlHpaKNyzaQMJliUq16PsyqnGQ319lIMbuilDww==}
+  '@houserules/plugin-design@0.5.2':
+    resolution: {integrity: sha512-zJrEgGoBVA0pOf1f4ceZKGXHdEROTylGGs+6OVyW+UZPBMwbH308RD14eeSu6yJ/aF0VcqR/e/YBrUm87jNCwg==}
     engines: {node: '>=22'}
     peerDependencies:
       '@houserules/api': '>=0.0.0 <1.0.0'
 
-  '@houserules/plugin-svelte@0.3.0':
-    resolution: {integrity: sha512-uVKR0t909uozgd5A3g8fkSGvm9TZlVSRSPgCg9NexbF7Lo60C76PKKxGr/LgH3pXfkWWipDuhJPOPurdBwPg1Q==}
+  '@houserules/plugin-prose@0.2.6':
+    resolution: {integrity: sha512-GnCqYvIoLOBRXGe+LdJDDSWjQmfN23A6mBewpSSWd+aOM2WaIK7wGvRTkOA/NBONtt/heEAgwraOymb6k0Jrrg==}
     engines: {node: '>=22'}
     peerDependencies:
       '@houserules/api': '>=0.0.0 <1.0.0'
 
-  '@houserules/plugin-testing@0.3.5':
-    resolution: {integrity: sha512-fktA4R+2V8o2A++9/w8X1QQVhc+8QtV3DQ6nV4L9sLzVd5IzOqG+1sK+EqigQD8GYsaICNObeNbAyEfzNPYuFw==}
+  '@houserules/plugin-svelte@0.3.1':
+    resolution: {integrity: sha512-RmYVVOCPqvc+2pdq/hpvMIaexQT6GpBSBt6LHwNe3VwaXrk8+yctrOYjlDRDV3oZUGSIXJyIXnh3hEvhFwzLvQ==}
     engines: {node: '>=22'}
     peerDependencies:
       '@houserules/api': '>=0.0.0 <1.0.0'
 
-  '@houserules/plugin-typescript@0.1.4':
-    resolution: {integrity: sha512-AqiWQor4wFw7qou+FCLAMZYoiciEibU4oYqqR5xl1mabRA7gUaVvW8dKuNTn0LPsI5X/TtYzbsQt96Q9xc127A==}
+  '@houserules/plugin-testing@0.3.8':
+    resolution: {integrity: sha512-quZGLPwGyPeJzXwzlKebkVpCvIWTpQEngccVqekMSVPTUgNLU2kSd3TUqTL2h6h1aGEB4PlZrkSblszSR/gAQA==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      '@houserules/api': '>=0.0.0 <1.0.0'
+
+  '@houserules/plugin-typescript@0.1.5':
+    resolution: {integrity: sha512-9815u3B74G0evnoQJKw1oIBlQPpKk6YNgqLK+hSsPpmgWKfYExp7iH67nCZotpKwfDWHVc2vcwMj4Bir2YX4JQ==}
     engines: {node: '>=22'}
     peerDependencies:
       '@houserules/api': '>=0.0.0 <1.0.0'
@@ -4733,8 +4728,8 @@ packages:
     resolution: {integrity: sha512-yANm3Jr3GiJ1qgJlxGAVxTOIcEOk1rhQHamlXtnrCK7EHP4HeM9OGxtMg/W7HFdrVzw/ZWJKGVIJusVH85sLtw==}
     engines: {node: '>=20'}
 
-  type-fest@6.0.2:
-    resolution: {integrity: sha512-eVBdZcUsT0GbeVcuMHJG4qiZeHF7ANdJtzMtAD+r94rw7PQZ4zAK43ik+jZZ6woURQA6QIz6Kz5uv0HbMs0AQQ==}
+  type-fest@6.0.3:
+    resolution: {integrity: sha512-MOJXegkac3h+sWdVb6VY/ACclsa71z3BprNpedGV8ljIzYCo+LRWgyIkWhidKNoiNJOb6kUds1pNCyzQ2p6hJQ==}
     engines: {node: '>=22'}
 
   typescript-eslint@8.72.2:
@@ -5039,9 +5034,6 @@ packages:
   zimmerframe@1.1.4:
     resolution: {integrity: sha512-B58NGBEoc8Y9MWWCQGl/gq9xBCe4IiKM0a2x7GZdQKOW5Exr8S1W24J6OgM1njK8xCRGvAJIL/MxXHf6SkmQKQ==}
 
-  zod@4.6.5:
-    resolution: {integrity: sha512-v5l/aFXZQeai4awLbOpSoHecE9UiMrnfx75tEXLjNonXVARxQ5mOeipTjROUchszUNCqnE+hqAMujRsRHsut2Q==}
-
   zod@4.6.7:
     resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
 
@@ -5163,7 +5155,7 @@ snapshots:
   '@astrojs/sitemap@3.7.4':
     dependencies:
       sitemap: 9.0.1
-      zod: 4.6.5
+      zod: 4.6.7
 
   '@astrojs/starlight@0.42.11(astro@7.4.11(@types/node@24.12.3)(jiti@2.7.0)(yaml@2.9.1))(typescript@6.0.3)':
     dependencies:
@@ -5750,53 +5742,53 @@ snapshots:
 
   '@fontsource-variable/space-grotesk@5.2.10': {}
 
-  '@houserules/api@0.10.0':
+  '@houserules/api@0.12.1':
     dependencies:
-      '@houserules/payload': 0.7.0
-      type-fest: 6.0.2
+      '@houserules/payload': 0.8.2
+      type-fest: 6.0.3
       zod: 4.6.7
 
-  '@houserules/cli@0.17.0':
+  '@houserules/cli@0.22.0':
     dependencies:
       '@clack/prompts': 1.9.0
-      '@houserules/api': 0.10.0
-      '@houserules/payload': 0.7.0
+      '@houserules/api': 0.12.1
+      '@houserules/payload': 0.8.2
       commander: 15.1.0
       dequal: 2.0.3
       diff: 9.0.0
       picocolors: 1.1.1
       semver: 7.8.6
 
-  '@houserules/payload@0.7.0': {}
+  '@houserules/payload@0.8.2': {}
 
-  '@houserules/plugin-accessibility@0.3.1(@houserules/api@0.10.0)':
+  '@houserules/plugin-accessibility@0.3.3(@houserules/api@0.12.1)':
     dependencies:
-      '@houserules/api': 0.10.0
+      '@houserules/api': 0.12.1
       semver: 7.8.6
 
-  '@houserules/plugin-changesets@0.5.1(@houserules/api@0.10.0)':
+  '@houserules/plugin-changesets@0.6.2(@houserules/api@0.12.1)':
     dependencies:
-      '@houserules/api': 0.10.0
+      '@houserules/api': 0.12.1
 
-  '@houserules/plugin-design@0.5.1(@houserules/api@0.10.0)':
+  '@houserules/plugin-design@0.5.2(@houserules/api@0.12.1)':
     dependencies:
-      '@houserules/api': 0.10.0
+      '@houserules/api': 0.12.1
 
-  '@houserules/plugin-prose@0.2.4(@houserules/api@0.10.0)':
+  '@houserules/plugin-prose@0.2.6(@houserules/api@0.12.1)':
     dependencies:
-      '@houserules/api': 0.10.0
+      '@houserules/api': 0.12.1
 
-  '@houserules/plugin-svelte@0.3.0(@houserules/api@0.10.0)':
+  '@houserules/plugin-svelte@0.3.1(@houserules/api@0.12.1)':
     dependencies:
-      '@houserules/api': 0.10.0
+      '@houserules/api': 0.12.1
 
-  '@houserules/plugin-testing@0.3.5(patch_hash=4691111aa9d7daaa74ec59c8b8ddb5bbc8d54d026529e53237ec3c180db34a63)(@houserules/api@0.10.0)':
+  '@houserules/plugin-testing@0.3.8(@houserules/api@0.12.1)':
     dependencies:
-      '@houserules/api': 0.10.0
+      '@houserules/api': 0.12.1
 
-  '@houserules/plugin-typescript@0.1.4(@houserules/api@0.10.0)':
+  '@houserules/plugin-typescript@0.1.5(@houserules/api@0.12.1)':
     dependencies:
-      '@houserules/api': 0.10.0
+      '@houserules/api': 0.12.1
 
   '@humanfs/core@0.19.2':
     dependencies:
@@ -9108,7 +9100,7 @@ snapshots:
     dependencies:
       tagged-tag: 1.0.0
 
-  type-fest@6.0.2:
+  type-fest@6.0.3:
     dependencies:
       tagged-tag: 1.0.0
 
@@ -9307,8 +9299,6 @@ snapshots:
   yocto-queue@1.2.2: {}
 
   zimmerframe@1.1.4: {}
-
-  zod@4.6.5: {}
 
   zod@4.6.7: {}
 

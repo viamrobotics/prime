@@ -9,8 +9,8 @@
 		series?: { name: string; points: ChartPoint[]; hidden?: boolean }[];
 		yMin?: number;
 		yMax?: number;
-		xFormat?: (value: Date) => string;
-		yFormat?: (value: number) => string;
+		formatX?: (value: Date) => string;
+		formatY?: (value: number) => string;
 		hasAxes?: boolean;
 		hasYAxis?: boolean;
 		yClass?: ClassValue;
@@ -22,8 +22,8 @@
 		width = 400,
 		height = 200,
 		series = [],
-		xFormat,
-		yFormat,
+		formatX,
+		formatY,
 		hasAxes = true,
 		hasYAxis = true,
 		yClass,
@@ -41,9 +41,9 @@
 			{/each}
 			{#if hasAxes}
 				<Chart.Grid class="grid-part" />
-				<Chart.XAxis format={xFormat} class={['x-part', xClass]} />
+				<Chart.XAxis format={formatX} class={['x-part', xClass]} />
 				{#if hasYAxis}
-					<Chart.YAxis format={yFormat} class={['y-part', yClass]} />
+					<Chart.YAxis format={formatY} class={['y-part', yClass]} />
 				{/if}
 			{/if}
 		</Chart.Plot>

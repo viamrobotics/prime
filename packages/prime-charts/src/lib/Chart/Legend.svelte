@@ -4,8 +4,8 @@ One toggle button per series, with its color, name, unit and loading mark. Press
 -->
 <script lang="ts">
 	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
-	import { assertOutsidePlot, useChart } from './context.svelte.ts';
-	import { seriesLabel } from './formats.ts';
+	import { useChart } from './useChart.svelte.ts';
+	import { formatSeriesLabel } from './formats.ts';
 
 	interface Props extends HTMLAttributes<HTMLUListElement> {
 		/** Lands on the legend's list, a wrapping row of the series. */
@@ -16,7 +16,6 @@ One toggle button per series, with its color, name, unit and loading mark. Press
 
 	const loadingIdPrefix = $props.id();
 
-	assertOutsidePlot('Chart.Legend');
 	const chart = useChart('Chart.Legend');
 </script>
 
@@ -48,7 +47,7 @@ One toggle button per series, with its color, name, unit and loading mark. Press
 					style:border-color={series.color}
 					style:background-color={series.hidden ? 'transparent' : series.color}
 				></span>
-				<span>{seriesLabel(series)}</span>
+				<span>{formatSeriesLabel(series)}</span>
 				{#if series.loading}
 					<span
 						data-part="legend-loading"

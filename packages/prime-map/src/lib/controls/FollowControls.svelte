@@ -23,7 +23,7 @@ the map stops following. The checkbox is disabled until both `lng` and `lat` are
 		following?: boolean;
 	}
 
-	let { lng, lat, following = $bindable(false) }: Props = $props();
+	let { lng, lat, following = $bindable() }: Props = $props();
 
 	const context = useMapLibre();
 

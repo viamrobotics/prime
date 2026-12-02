@@ -16,17 +16,17 @@ export type Slot<TData> = PaneNode<TData> | StackNode<TData>;
 
 export interface ContainerAdapter<TKind extends ContainerKind> {
 	// In a fixed order that `index` arguments refer to.
-	children<TData>(node: ContainerOfKind<TData, TKind>): readonly LayoutNode<TData>[];
+	children: <TData>(node: ContainerOfKind<TData, TKind>) => readonly LayoutNode<TData>[];
 	// Returns `node` itself when every child is the same reference.
-	withChildren<TData>(
+	withChildren: <TData>(
 		node: ContainerOfKind<TData, TKind>,
 		children: readonly LayoutNode<TData>[]
-	): ContainerNode<TData>;
+	) => ContainerNode<TData>;
 	// A split collapses to its other child, a stack left with one pane to that pane, a float node left with no entries to its base. `undefined` when the node leaves too.
-	removeChild<TData>(
+	removeChild: <TData>(
 		node: ContainerOfKind<TData, TKind>,
 		index: number
-	): LayoutNode<TData> | undefined;
+	) => LayoutNode<TData> | undefined;
 }
 
 const ADAPTERS: { [TKind in ContainerKind]: ContainerAdapter<TKind> } = {

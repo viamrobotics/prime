@@ -7,8 +7,8 @@ The root is a native `figure` and has no layout of its own. It requires an `aria
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
-	import { provideChart } from './context.svelte.ts';
-	import { defaultTimeFormat, defaultValueFormat } from './formats.ts';
+	import { provideChart } from './useChart.svelte.ts';
+	import { formatTimeByDefault, formatValueByDefault } from './formats.ts';
 	import { summarizeFigure } from './summary.ts';
 	import type { ChartScale } from './scale.ts';
 
@@ -72,8 +72,8 @@ The root is a native `figure` and has no layout of its own. It requires an `aria
 			xMax,
 			yMin,
 			yMax,
-			formatTime: chart.axisFormats.x ?? defaultTimeFormat,
-			formatValue: chart.axisFormats.y ?? defaultValueFormat
+			formatTime: chart.axisFormatters.x ?? formatTimeByDefault,
+			formatValue: chart.axisFormatters.y ?? formatValueByDefault
 		})
 	);
 </script>

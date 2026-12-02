@@ -53,8 +53,8 @@ keeps the bits-ui behavior and `aria-checked` true, false, or mixed.
 	}
 
 	let {
-		checked = $bindable(false),
-		indeterminate = $bindable(false),
+		checked = $bindable(),
+		indeterminate = $bindable(),
 		label,
 		hint,
 		state,

@@ -26,10 +26,11 @@ competes with the host page. Children read the map through `useMapLibre`.
 
 	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
 
-	import { LngLat, Map, type MapOptions } from 'maplibre-gl';
+	import { type LngLat, Map, type MapOptions } from 'maplibre-gl';
 	import { onMount, tick, untrack, type Snippet } from 'svelte';
 
 	import { DEFAULT_MAX_ZOOM } from '../providers/default-max-zoom.ts';
+	import { DEFAULT_CENTER, DEFAULT_ZOOM } from './map-libre.ts';
 	import { MapProviders, type MapProvider } from '../providers/map-provider.ts';
 	import { SATELLITE_LAYER_ID } from '../providers/open-street-map-style.ts';
 	import { getStyleSpecification } from '../providers/style-specification.ts';
@@ -72,25 +73,31 @@ competes with the host page. Children read the map through `useMapLibre`.
 	let {
 		minPitch = 0,
 		maxPitch = 60,
-		zoom = $bindable(9),
+		zoom = $bindable(),
 		minZoom = 0,
 		maxZoom = DEFAULT_MAX_ZOOM,
 		class: className,
-		center = $bindable(new LngLat(-73.984_421, 40.771_811_6)),
+		center = $bindable(),
 		map = $bindable(),
 		options,
 		mapProvider = MapProviders.openStreet,
 		mapProviderKey,
-		satellite = $bindable(false),
+		satellite = $bindable(),
 		children,
 		layer,
 		...rest
 	}: Props = $props();
 
+	// The bindables take no fallback, so a binding may start `undefined`. Resolved before the
+	// context reads them.
+	const requestedCenter = $derived(center ?? DEFAULT_CENTER);
+	const requestedZoom = $derived(zoom ?? DEFAULT_ZOOM);
+	const isSatellite = $derived(satellite ?? false);
+
 	const context = provideMapLibre({
-		center: { get: () => center, set: (next) => (center = next) },
-		zoom: { get: () => zoom, set: (next) => (zoom = next) },
-		satellite: { get: () => satellite, set: (next) => (satellite = next) },
+		center: { get: () => requestedCenter, set: (next) => (center = next) },
+		zoom: { get: () => requestedZoom, set: (next) => (zoom = next) },
+		satellite: { get: () => isSatellite, set: (next) => (satellite = next) },
 		maxZoom: () => maxZoom,
 		mapProvider: () => mapProvider,
 		apiKey: () => mapProviderKey
@@ -159,14 +166,14 @@ competes with the host page. Children read the map through `useMapLibre`.
 	});
 
 	$effect(() => {
-		const next = zoom;
+		const next = requestedZoom;
 		if (map && next !== cameraZoom) {
 			map.setZoom(next);
 		}
 	});
 
 	$effect(() => {
-		const next = center;
+		const next = requestedCenter;
 		if (map && next !== cameraCenter) {
 			map.setCenter(next);
 		}
@@ -180,12 +187,12 @@ competes with the host page. Children read the map through `useMapLibre`.
 		}
 
 		const showSatellite =
-			mapProvider === MapProviders.googleMaps ? satellite : untrack(() => satellite);
+			mapProvider === MapProviders.googleMaps ? isSatellite : untrack(() => isSatellite);
 		void loadStyle(map, mapProvider, mapProviderKey, showSatellite);
 	});
 
 	$effect(() => {
-		const visibility = satellite ? 'visible' : 'none';
+		const visibility = isSatellite ? 'visible' : 'none';
 		if (created && map?.getLayer(SATELLITE_LAYER_ID)) {
 			map.setLayoutProperty(SATELLITE_LAYER_ID, 'visibility', visibility);
 		}
@@ -198,8 +205,8 @@ competes with the host page. Children read the map through `useMapLibre`.
 
 		const instance = new Map({
 			container,
-			center,
-			zoom,
+			center: requestedCenter,
+			zoom: requestedZoom,
 			minPitch,
 			maxPitch,
 			minZoom,

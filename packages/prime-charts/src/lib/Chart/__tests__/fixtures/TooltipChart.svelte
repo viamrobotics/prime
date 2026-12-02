@@ -12,10 +12,10 @@
 
 	interface Props {
 		series: Series[];
-		xFormat?: (value: Date) => string;
-		yFormat?: (value: number) => string;
-		axisXFormat?: (value: Date) => string;
-		axisYFormat?: (value: number) => string;
+		formatX?: (value: Date) => string;
+		formatY?: (value: number) => string;
+		formatAxisX?: (value: Date) => string;
+		formatAxisY?: (value: number) => string;
 		hasTooltip?: boolean;
 		hasAxes?: boolean;
 		hasLegend?: boolean;
@@ -27,10 +27,10 @@
 
 	let {
 		series,
-		xFormat,
-		yFormat,
-		axisXFormat,
-		axisYFormat,
+		formatX,
+		formatY,
+		formatAxisX,
+		formatAxisY,
 		hasTooltip = true,
 		hasAxes = false,
 		hasLegend = false,
@@ -57,11 +57,11 @@
 				/>
 			{/each}
 			{#if hasAxes}
-				<Chart.XAxis format={axisXFormat} class="x-part" />
-				<Chart.YAxis format={axisYFormat} class="y-part" />
+				<Chart.XAxis format={formatAxisX} class="x-part" />
+				<Chart.YAxis format={formatAxisY} class="y-part" />
 			{/if}
 			{#if hasTooltip}
-				<Chart.Tooltip {xFormat} {yFormat} />
+				<Chart.Tooltip {formatX} {formatY} />
 			{/if}
 		</Chart.Plot>
 		{#if hasLegend && !isLegendFirst}

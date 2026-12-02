@@ -18,8 +18,8 @@
 		hasAxes?: boolean;
 		plotAttributes?: Record<string, string>;
 		id?: string;
-		xFormat?: (value: Date) => string;
-		yFormat?: (value: number) => string;
+		formatX?: (value: Date) => string;
+		formatY?: (value: number) => string;
 	}
 
 	let {
@@ -30,8 +30,8 @@
 		isPlotAbsolute = false,
 		hasAxes = false,
 		plotAttributes = {},
-		xFormat,
-		yFormat,
+		formatX,
+		formatY,
 		...bounds
 	}: Props = $props();
 </script>
@@ -57,8 +57,8 @@
 				<Chart.Line name={entry.name} points={entry.points} hidden={entry.hidden} />
 			{/each}
 			{#if hasAxes}
-				<Chart.XAxis format={xFormat} class="x-part" />
-				<Chart.YAxis format={yFormat} class="y-part" />
+				<Chart.XAxis format={formatX} class="x-part" />
+				<Chart.YAxis format={formatY} class="y-part" />
 			{/if}
 		</Chart.Plot>
 	</Chart>

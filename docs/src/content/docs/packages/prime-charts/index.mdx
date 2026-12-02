@@ -117,7 +117,7 @@ Set `xMin`, `xMax`, `yMin`, or `yMax` to fix an edge. A given bound is used exac
 
 ### Formatters
 
-`Chart.XAxis` and `Chart.YAxis` take a `format` for their tick labels. `Chart.Tooltip` takes `xFormat` and `yFormat`, which each default to the format of the matching axis. Without any of them, the ticks use the time scale's own format and the tooltip shows a full date and time with the value through `Intl.NumberFormat`.
+`Chart.XAxis` and `Chart.YAxis` take a `format` for their tick labels. `Chart.Tooltip` takes `formatX` and `formatY`, which each default to the format of the matching axis. Without any of them, the ticks use the time scale's own format and the tooltip shows a full date and time with the value through `Intl.NumberFormat`.
 
 <Example code={formattersSource} title="Formatters.svelte">
   <Formatters client:visible />

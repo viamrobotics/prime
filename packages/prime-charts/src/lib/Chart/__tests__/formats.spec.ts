@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { seriesLabel } from '../formats.ts';
+import { formatSeriesLabel } from '../formats.ts';
 
-describe('seriesLabel', () => {
+describe('formatSeriesLabel', () => {
 	it.each([
 		{ kind: 'a unit', unit: '°', label: 'cell-01 (°)' },
 		{ kind: 'no unit', unit: undefined, label: 'cell-01' },
 		{ kind: 'an empty unit', unit: '', label: 'cell-01' }
 	])('labels a series with $kind as "$label"', ({ unit, label }) => {
-		const text = seriesLabel({ name: 'cell-01', unit });
+		const text = formatSeriesLabel({ name: 'cell-01', unit });
 
 		expect(text).toBe(label);
 	});

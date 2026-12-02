@@ -4,66 +4,56 @@ The value axis on the left of the plot. Its line and tick marks are SVG in the `
 -->
 <script lang="ts">
 	import type { ClassValue } from 'svelte/elements';
-	import { useChart, usePlot, usePlotContext } from './context.svelte.ts';
-	import { TICK_SIZE, yTickCount } from './ticks.ts';
+	import { usePlot } from './usePlot.svelte.ts';
+	import { TICK_SIZE, Y_LABEL_GAP, countYTicks } from './ticks.ts';
 
 	interface Props {
-		/** Formats each tick label. A consumer whose series share a unit adds it here. */
-		format?: (value: number) => string;
 		/** Lands on the label column. Its border box width, to the next whole pixel, plus the gap after the ticks, counts toward the plot's left gutter, and the gutter is the larger of that and what the other parts reserve. A margin does not count. */
 		class?: ClassValue;
+		/** Formats each tick label. A consumer whose series share a unit adds it here. */
+		format?: (value: number) => string;
 	}
 
-	let { format, class: className }: Props = $props();
+	let { class: className, format }: Props = $props();
 
-	const TICK_LABEL_SPACE = 4;
-	const LABEL_GAP = TICK_SIZE + TICK_LABEL_SPACE;
-
-	const plotContext = usePlotContext('Chart.YAxis');
-	const chart = useChart('Chart.YAxis');
-	const plot = usePlot();
+	const { chart, plot, layout } = usePlot('Chart.YAxis');
 
 	let column = $state<HTMLElement>();
 	let columnBox = $state<readonly ResizeObserverSize[]>();
+
 	const contentTop = $derived.by(() => {
 		if (!column || !columnBox) return 0;
 		const style = getComputedStyle(column);
 		return parseFloat(style.paddingTop) + parseFloat(style.borderTopWidth);
 	});
-	const columnWidth = $derived(columnBox?.[0] ? Math.ceil(columnBox[0].inlineSize) + LABEL_GAP : 0);
-	const halfLabel = $derived(columnBox?.[0] ? Math.ceil(columnBox[0].blockSize / 2) : 0);
 
-	plotContext.addLayer({ kind: 'svg', draw: axis });
-	plotContext.addLayer({
+	const columnWidth = $derived(
+		columnBox?.[0] ? Math.ceil(columnBox[0].inlineSize) + Y_LABEL_GAP : 0
+	);
+
+	const halfLabel = $derived(columnBox?.[0] ? Math.ceil(columnBox[0].blockSize / 2) : 0);
+	const count = $derived(countYTicks(layout.height));
+	const ticks = $derived(layout.yScale.ticks(count));
+	const formatLabel = $derived(format ?? layout.yScale.tickFormat(count));
+
+	plot.addLayer({ kind: 'svg', draw: axis });
+	plot.addLayer({
 		kind: 'html',
 		draw: labels,
-		padding: {
-			get left() {
-				return columnWidth;
-			},
-			get top() {
-				return halfLabel;
-			},
-			get bottom() {
-				return halfLabel;
-			}
-		}
+		padding: () => ({ left: columnWidth, top: halfLabel, bottom: halfLabel })
 	});
-	chart.setAxisFormat('y', () => format);
 
-	const count = $derived(yTickCount(plot.height));
-	const ticks = $derived(plot.yScale.ticks(count));
-	const label = $derived(format ?? plot.yScale.tickFormat(count));
+	chart.setAxisFormatter('y', () => format);
 </script>
 
 {#snippet axis()}
 	<g>
-		<line y1="0" y2={plot.height} class="stroke-chart-axis" />
+		<line y1="0" y2={layout.height} class="stroke-chart-axis" />
 		{#each ticks as tick (tick)}
 			<line
 				x2={-TICK_SIZE}
-				y1={plot.yScale(tick)}
-				y2={plot.yScale(tick)}
+				y1={layout.yScale(tick)}
+				y2={layout.yScale(tick)}
 				class="stroke-chart-axis"
 			/>
 		{/each}
@@ -73,15 +63,15 @@ The value axis on the left of the plot. Its line and tick marks are SVG in the `
 {#snippet labels()}
 	<div
 		class="absolute top-0 right-full w-max text-xs text-chart-axis-label"
-		style:padding-right="{LABEL_GAP}px"
+		style:padding-right="{Y_LABEL_GAP}px"
 	>
 		<div class={['grid', className]} bind:this={column} bind:borderBoxSize={columnBox}>
 			{#each ticks as tick (tick)}
 				<span
 					class="col-start-1 row-start-1 [justify-self:right] whitespace-nowrap"
-					style:transform="translateY(calc({plot.yScale(tick)}px - 50% - {contentTop}px))"
+					style:transform="translateY(calc({layout.yScale(tick)}px - 50% - {contentTop}px))"
 				>
-					{label(tick)}
+					{formatLabel(tick)}
 				</span>
 			{/each}
 		</div>
