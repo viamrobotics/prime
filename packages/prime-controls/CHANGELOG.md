@@ -1,5 +1,10 @@
 # @viamrobotics/prime-controls
 
+## 0.11.1
+### Patch Changes
+
+- ed3b2c4: Stack `Point` axes where a value, suffix, or action no longer fits one row, measured from the rendered fields.
+
 ## 0.11.0
 ### Minor Changes
 
