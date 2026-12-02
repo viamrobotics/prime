@@ -1,5 +1,14 @@
 # @viamrobotics/tailwind-config
 
+## 1.15.0
+### Minor Changes
+
+- 4bb08ff: Add `divide-light`, `divide-medium`, and `divide-dark`, which color dividers in the grays of the matching `border-*` utilities.
+
+### Patch Changes
+
+- 4bb08ff: Stack a `button-group` child that holds keyboard focus, such as an input frame, above its neighbors so its focus ring stays visible.
+
 ## 1.14.0
 ### Minor Changes
 

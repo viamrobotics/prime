@@ -1,5 +1,17 @@
 # @viamrobotics/prime-controls
 
+## 0.11.0
+### Minor Changes
+
+- 4bb08ff: Replace the `trailing` snippet on `NumberField`, `Point`, and `Slider` with an `action` prop on `NumberField` and `Point` that joins an icon button to the input frame.
+
+### Patch Changes
+
+- 4bb08ff: Put `Point` axes in one row from 12rem for two, 18rem for three, and 24rem for four, the room six characters of value need.
+- Updated dependencies [4bb08ff]
+- Updated dependencies [4bb08ff]
+  - @viamrobotics/tailwind-config@1.15.0
+
 ## 0.10.0
 ### Minor Changes
 

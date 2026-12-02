@@ -1,5 +1,15 @@
 # @viamrobotics/prime-map
 
+## 0.2.2
+### Patch Changes
+
+- Updated dependencies [4bb08ff]
+- Updated dependencies [4bb08ff]
+- Updated dependencies [4bb08ff]
+- Updated dependencies [4bb08ff]
+  - @viamrobotics/tailwind-config@1.15.0
+  - @viamrobotics/prime-controls@0.11.0
+
 ## 0.2.1
 ### Patch Changes
 
