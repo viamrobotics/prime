@@ -539,38 +539,6 @@ describe('Point per axis', () => {
 		}
 	);
 
-	it.each([
-		{ width: 288, columns: 3 },
-		{ width: 287, columns: 1 }
-	])('lays three axes out in $columns column(s) in a $width px box', ({ width, columns }) => {
-		const { container } = render(Point, { props: { label: 'Position', value: position } });
-		const root = container.querySelector<HTMLElement>('[role="group"]')!;
-		root.style.width = `${width}px`;
-
-		const axes = container.querySelector('[data-point-axes]')!;
-		const lefts = new Set([...axes.children].map((child) => child.getBoundingClientRect().left));
-		expect(lefts.size).toBe(columns);
-	});
-
-	it.each([
-		{ width: 352, columns: 1 },
-		{ width: 363, columns: 1 },
-		{ width: 364, columns: 3 }
-	])(
-		'lays three axes with actions out in $columns column(s) in a $width px box',
-		({ width, columns }) => {
-			const { container } = render(Point, {
-				props: { label: 'Position', value: position, action: resetAction }
-			});
-			const root = container.querySelector<HTMLElement>('[role="group"]')!;
-			root.style.width = `${width}px`;
-
-			const axes = container.querySelector('[data-point-axes]')!;
-			const lefts = new Set([...axes.children].map((child) => child.getBoundingClientRect().left));
-			expect(lefts.size).toBe(columns);
-		}
-	);
-
 	it.each(['x', 'y', 'z'])(
 		"joins the %s action to that field's frame, outside it",
 		async (axis) => {
@@ -588,7 +556,7 @@ describe('Point per axis', () => {
 		}
 	);
 
-	it('keeps the axis fields within one pixel of the same width with details, since grid tracks land on fractions', () => {
+	it('keeps the axis fields within one pixel of the same width with details', () => {
 		render(PointWithDetails, { props: { label: 'Position', messageAxis: 'y', value: position } });
 
 		const widths = ['X', 'Y', 'Z'].map(
@@ -780,13 +748,15 @@ describe('Point mixed axes', () => {
 	});
 });
 
-describe('Point row thresholds', () => {
+describe('Point row layout', () => {
 	const SIX_CHARACTERS = 123_456;
-	const AXIS_GAP_PX = 4;
-	const QUARTER_REM_PX = 4;
-	const FONT_RENDERING_PX = 0.5;
 	const WIDE_PX = 1000;
-	const AXIS_NAMES = ['x', 'y', 'z', 'w'] as const;
+	const SUFFIX_GAP_PX = 4;
+
+	type LayoutProps = Omit<ComponentProps<typeof Point>, 'label' | 'aria-label' | 'aria-labelledby'>;
+
+	const three = { x: SIX_CHARACTERS, y: SIX_CHARACTERS, z: SIX_CHARACTERS };
+	const four = { ...three, w: SIX_CHARACTERS };
 
 	async function usePublicSans() {
 		document.body.style.fontFamily = 'var(--font-public-sans)';
@@ -797,93 +767,124 @@ describe('Point row thresholds', () => {
 		expect(loaded.length, 'Public Sans loads for the measurement').toBeGreaterThan(0);
 	}
 
-	const sixCharacterValue = (count: number): PointValue => ({
-		x: SIX_CHARACTERS,
-		y: SIX_CHARACTERS,
-		...Object.fromEntries(AXIS_NAMES.slice(2, count).map((axis) => [axis, SIX_CHARACTERS]))
-	});
+	// The stacking check runs from a ResizeObserver, which reports in the frame after a resize.
+	const nextLayout = () =>
+		new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
-	function renderAxes(count: number, hasAction: boolean) {
-		const props = { label: 'Position', value: sixCharacterValue(count) };
-		const { container } = render(Point, {
-			props: { ...props, action: hasAction ? resetAction : undefined }
-		});
+	async function renderPoint(props: LayoutProps) {
+		await usePublicSans();
+		const { container, rerender } = render(Point, { props: { label: 'Position', ...props } });
 		const root = container.querySelector<HTMLElement>('[role="group"]')!;
 		const axes = container.querySelector('[data-point-axes]')!;
-		const columnsAt = (width: number) => {
+
+		const layout = () => ({
+			rows: new Set([...axes.children].map((column) => column.getBoundingClientRect().top)).size,
+			clipped: [...container.querySelectorAll('input')].filter(
+				(input) => input.scrollWidth > input.clientWidth
+			).length
+		});
+		const layoutAt = async (width: number) => {
 			root.style.width = `${width}px`;
-			return new Set([...axes.children].map((child) => child.getBoundingClientRect().left)).size;
+			await nextLayout();
+			return layout();
 		};
-		return { container, axes, columnsAt };
+		return { container, rerender, layout, layoutAt };
 	}
 
-	function textWidth(text: string, font: string) {
-		const probe = document.createElement('span');
-		probe.style.font = font;
-		probe.style.whiteSpace = 'pre';
-		probe.textContent = text;
-		document.body.append(probe);
-		const width = probe.getBoundingClientRect().width;
-		probe.remove();
-		return width;
-	}
-
-	function measuredRowFrom(count: number, hasAction: boolean) {
-		const { axes, columnsAt } = renderAxes(count, hasAction);
-		columnsAt(WIDE_PX);
-		const column = axes.firstElementChild!;
-		const input = column.querySelector('input')!;
-		const fixedRoom = column.getBoundingClientRect().width - input.getBoundingClientRect().width;
-		const value = textWidth(String(SIX_CHARACTERS), getComputedStyle(input).font);
-		const needed = count * (fixedRoom + value) + (count - 1) * AXIS_GAP_PX;
-		return { needed, columnsAt };
-	}
-
-	const roundUpToQuarterRem = (px: number) => Math.ceil(px / QUARTER_REM_PX) * QUARTER_REM_PX;
-
-	function narrowestRowWidth(columnsAt: (width: number) => number) {
+	async function narrowestRowWidth(layoutAt: (width: number) => Promise<{ rows: number }>) {
 		let stacked = 0;
 		let row = WIDE_PX;
 		while (row - stacked > 1) {
 			const middle = Math.floor((stacked + row) / 2);
-			if (columnsAt(middle) > 1) row = middle;
+			if ((await layoutAt(middle)).rows === 1) row = middle;
 			else stacked = middle;
 		}
 		return row;
 	}
 
-	it.each([
-		{ count: 2, action: 'without an action', hasAction: false },
-		{ count: 3, action: 'without an action', hasAction: false },
-		{ count: 4, action: 'without an action', hasAction: false },
-		{ count: 2, action: 'with an action', hasAction: true },
-		{ count: 3, action: 'with an action', hasAction: true },
-		{ count: 4, action: 'with an action', hasAction: true }
+	async function rowFrom(props: LayoutProps) {
+		const rendered = await renderPoint(props);
+		return { ...rendered, width: await narrowestRowWidth(rendered.layoutAt) };
+	}
+
+	it.each<{ name: string; axes: number; props: LayoutProps }>([
+		{ name: 'two axes', axes: 2, props: { value: { x: SIX_CHARACTERS, y: SIX_CHARACTERS } } },
+		{ name: 'three axes', axes: 3, props: { value: three } },
+		{ name: 'four axes', axes: 4, props: { value: four } },
+		{ name: 'three axes with actions', axes: 3, props: { value: three, action: resetAction } },
+		{ name: 'three axes with a suffix', axes: 3, props: { value: three, suffix: 'mm/s' } },
+		{
+			name: 'three axes with a suffix and actions',
+			axes: 3,
+			props: { value: three, suffix: 'mm/s', action: resetAction }
+		},
+		{
+			name: 'four axes with one suffix of its own',
+			axes: 4,
+			props: { value: four, suffix: 'mm', axes: { w: { suffix: 'degrees' } } }
+		}
 	])(
-		'puts $count axes $action in one row from a width that fits six characters in each, at most a quarter rem past half a pixel more a value',
-		async ({ count, hasAction }) => {
-			await usePublicSans();
-			const { needed, columnsAt } = measuredRowFrom(count, hasAction);
-			const widest = roundUpToQuarterRem(needed + count * FONT_RENDERING_PX);
+		'puts $name in one row from the narrowest width that clips no value, and one a row below it',
+		async ({ axes, props }) => {
+			const { width, layoutAt } = await rowFrom(props);
 
-			const rowFrom = narrowestRowWidth(columnsAt);
-
-			expect(
-				{ fitsMeasuredRow: rowFrom >= needed, withinAllowance: rowFrom <= widest },
-				`one row from ${rowFrom} px, measured ${needed} px here, allowed up to ${widest} px`
-			).toStrictEqual({ fitsMeasuredRow: true, withinAllowance: true });
+			expect(await layoutAt(width), `at ${width} px`).toStrictEqual({ rows: 1, clipped: 0 });
+			expect(await layoutAt(width - 1), `at ${width - 1} px`).toStrictEqual({
+				rows: axes,
+				clipped: 0
+			});
 		}
 	);
 
-	it('fits a six-character value in each of four axes in one row at 24rem', async () => {
-		await usePublicSans();
-		const { container, columnsAt } = renderAxes(4, false);
+	it('never leaves some axes in a row and others below', async () => {
+		const { layoutAt } = await renderPoint({ value: four });
 
-		const columns = columnsAt(384);
+		const rows = new Set<number>();
+		for (let width = 100; width <= 400; width += 10) rows.add((await layoutAt(width)).rows);
 
-		const clipped = [...container.querySelectorAll('input')].filter(
-			(input) => input.scrollWidth > input.clientWidth
-		);
-		expect({ columns, clipped: clipped.length }).toStrictEqual({ columns: 4, clipped: 0 });
+		expect([...rows].sort()).toStrictEqual([1, 4]);
+	});
+
+	it('widens the narrowest row by the suffix and its gap on every axis', async () => {
+		const bare = await rowFrom({ value: three });
+		const suffixed = await rowFrom({ value: three, suffix: 'mm/s' });
+		const suffix = [...suffixed.container.querySelectorAll('[id$="-suffix"]')].at(-1)!;
+		const added = 3 * (suffix.getBoundingClientRect().width + SUFFIX_GAP_PX);
+
+		expect(Math.abs(suffixed.width - bare.width - added), 'px off the suffix').toBeLessThan(1.5);
+	});
+
+	it("widens the narrowest row for one axis's wider suffix", async () => {
+		const shared = await rowFrom({ value: four, suffix: 'mm' });
+		const own = await rowFrom({ value: four, suffix: 'mm', axes: { w: { suffix: 'degrees' } } });
+
+		expect(own.width).toBeGreaterThan(shared.width);
+	});
+
+	it('narrows the row to the longest value of min and max', async () => {
+		const value = { x: 1, y: 2, z: 3 };
+		const unbounded = await rowFrom({ value });
+		const bounded = await rowFrom({ value, min: 0, max: 9 });
+
+		expect(bounded.width).toBeLessThan(unbounded.width);
+	});
+
+	it('stacks three axes of -1000 mm/s in a 320 px box and clips none', async () => {
+		const { layoutAt } = await renderPoint({
+			value: { x: -1000, y: -1000, z: -1000 },
+			suffix: 'mm/s'
+		});
+
+		expect(await layoutAt(320)).toStrictEqual({ rows: 3, clipped: 0 });
+	});
+
+	it('stacks a row whose axes gain a suffix at the same width', async () => {
+		const { rerender, layout } = await rowFrom({ value: three });
+		expect(layout().rows).toBe(1);
+
+		await rerender({ suffix: 'mm/s' });
+		await nextLayout();
+
+		expect(layout()).toStrictEqual({ rows: 3, clipped: 0 });
 	});
 });

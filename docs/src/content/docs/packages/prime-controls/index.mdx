@@ -227,7 +227,7 @@ The setter receives the whole new `PointValue`. This one refuses any value farth
 
 ### In a narrow box
 
-`Point` keeps its axes in one row while each has room for its value, and stacks them one a row in a narrower box: under 12rem for two axes, 18rem for three, and 24rem for four. Each threshold holds six characters of value in every axis. It measures its own box with a container query, so its root is a size container. Give it a width where its parent would otherwise shrink it to its content.
+`Point` keeps its axes in one row while each has room for its value, its suffix, and its action, and stacks them one a row in a narrower box. Each axis reserves six characters of value, or the longest value of its `min` and `max` when both are set, so no value is clipped at the width where the axes join one row. A wider suffix on one axis widens that axis alone. Before the page hydrates, a box too narrow for one row wraps the axes that do not fit.
 
 ### Per axis
 
@@ -277,7 +277,7 @@ An axis whose value is `undefined` renders empty with its `placeholder` and stay
   <Action client:visible />
 </Example>
 
-`Point` takes a function that receives the axis and returns that axis's action, or `undefined` for none. Each axis also holds its joined 26 px button, so the axes stay stacked until the box fits them in one row: 15rem for two axes, 22.75rem for three, and 30.25rem for four.
+`Point` takes a function that receives the axis and returns that axis's action, or `undefined` for none. Each axis also holds its joined button, so the axes stay stacked until the box fits them in one row.
 
 <Example code={pointActionSource} title="PointAction.svelte">
   <PointAction client:visible />

@@ -2,11 +2,13 @@
 @component
 A 2D, 3D, or 4D vector as one [`NumberField`](../NumberField/NumberField.svelte) per axis. It binds
 a [`PointValue`](./point.ts) and renders `x` and `y`, plus `z` and `w` when they are defined. The
-axes sit in one row where each has room for its value, and stack one a row in a narrower box. Editing
-one axis writes a new object with that axis changed and every other axis as it was. Clearing an axis
-writes nothing, unless `axes` sets `clearable` for it, which writes that axis as `undefined`. Its
-field stays empty while it is being typed in and shows the axis's number again on blur. An `undefined` axis listed in `axes` renders empty with that axis's `placeholder`, which
-shows a value that differs across a selection.
+axes share one row while each has room for its value, suffix, and action, and stack one a row in a
+narrower box. Each axis reserves six characters of value, or the longest value of its `min` and `max`
+when both are set. Editing one axis writes a new object with that axis changed and every other axis
+as it was. Clearing an axis writes nothing, unless `axes` sets `clearable` for it, which writes that
+axis as `undefined`. Its field stays empty while it is being typed in and shows the axis's number
+again on blur. An `undefined` axis listed in `axes` renders empty with that axis's `placeholder`,
+which shows a value that differs across a selection.
 
 ```svelte
 <Point label="Position" step={0.1} bind:value={position} />
@@ -126,25 +128,34 @@ shows a value that differs across a selection.
 		)
 	);
 
-	// One row holds each axis's 50 px of label padding, right padding, and stepper, six characters of
-	// value (about 42 px of 12 px Public Sans), and a 4 px gap, rounded up to a quarter rem.
-	// Each value gets half a pixel more, since Linux renders the same text a fraction of a pixel wider than macOS.
-	const ROW_FROM: Record<number, string> = {
-		1: 'grid-flow-col auto-cols-fr',
-		2: '@min-[12rem]:grid-flow-col @min-[12rem]:auto-cols-fr',
-		3: '@min-[18rem]:grid-flow-col @min-[18rem]:auto-cols-fr',
-		4: '@min-[24rem]:grid-flow-col @min-[24rem]:auto-cols-fr'
-	};
-	// An action joins a 26 px button to each frame, 25 px an axis past the shared border.
-	const ROW_FROM_WITH_ACTION: Record<number, string> = {
-		1: 'grid-flow-col auto-cols-fr',
-		2: '@min-[15rem]:grid-flow-col @min-[15rem]:auto-cols-fr',
-		3: '@min-[22.75rem]:grid-flow-col @min-[22.75rem]:auto-cols-fr',
-		4: '@min-[30.25rem]:grid-flow-col @min-[30.25rem]:auto-cols-fr'
-	};
-	const rowFrom = $derived(actionFor ? ROW_FROM_WITH_ACTION : ROW_FROM);
 	const labelId = $props.id();
 	const hintId = hintIdFor(labelId);
+
+	// The axes wrap where one no longer fits its value, suffix, and action, and any wrap stacks them
+	// all. The sentinel has no height, so stacking never resizes what the observer watches.
+	function stackWhenWrapped(sentinel: HTMLElement) {
+		const row = sentinel.nextElementSibling as HTMLElement;
+
+		function restack() {
+			row.removeAttribute('data-stacked');
+			const tops = new Set(
+				Array.from(row.children, (column) => column.getBoundingClientRect().top)
+			);
+			row.toggleAttribute('data-stacked', tops.size > 1);
+		}
+
+		const resizes = new ResizeObserver(restack);
+		resizes.observe(sentinel);
+		const contents = new MutationObserver(restack);
+		contents.observe(row, { subtree: true, childList: true, characterData: true });
+		document.fonts.addEventListener('loadingdone', restack);
+
+		return () => {
+			resizes.disconnect();
+			contents.disconnect();
+			document.fonts.removeEventListener('loadingdone', restack);
+		};
+	}
 
 	function writeAxis(axis: PointAxis, next: number | undefined) {
 		value = { ...value, [axis]: next };
@@ -157,7 +168,7 @@ shows a value that differs across a selection.
 	aria-labelledby={label ? labelId : ariaLabelledby}
 	aria-label={label ? undefined : ariaLabel}
 	aria-describedby={label && hint ? hintId : undefined}
-	class={['@container flex flex-col gap-1', extraClasses]}
+	class={['relative flex flex-col gap-1', extraClasses]}
 >
 	{#if label}
 		{#if hint}
@@ -169,10 +180,10 @@ shows a value that differs across a selection.
 			<span id={labelId} class={['control-label', disabledLabelClasses(disabled)]}>{label}</span>
 		{/if}
 	{/if}
-	<!-- Equal grid columns keep every axis the same width, whatever `details` holds. -->
-	<div data-point-axes class={['grid gap-1', rowFrom[shownAxes.length]]}>
+	<div {@attach stackWhenWrapped} class="pointer-events-none absolute inset-x-0 top-0 h-0"></div>
+	<div data-point-axes class="flex flex-wrap gap-1 data-stacked:flex-col data-stacked:flex-nowrap">
 		{#each shownAxes as axis (axis)}
-			<div class="flex min-w-0 flex-col gap-1">
+			<div class="flex flex-1 flex-col gap-1">
 				<NumberField
 					label={labels?.[axis] ?? axis.toUpperCase()}
 					labelPlacement="inset"
@@ -189,7 +200,10 @@ shows a value that differs across a selection.
 					action={actionFor?.(axis)}
 					bind:value={() => value[axis], (next) => writeAxis(axis, next)}
 				/>
-				{@render details?.(axis)}
+				{#if details}
+					<!-- Inline containment keeps `details` content from widening its axis. -->
+					<div class="flex flex-col gap-1 contain-inline-size">{@render details(axis)}</div>
+				{/if}
 			</div>
 		{/each}
 	</div>

@@ -7,7 +7,8 @@ ArrowUp and ArrowDown step by `step`, and a scrub moves `step` per pixel. A valu
 snaps to the next point on it in that direction, so 7.5 at step 1 goes to 8 or 7, as the stepper
 buttons do. Hold Shift for 10 times that and Alt for a tenth. Both clamp to `min` and `max`, while
 typing stays unclamped. Up and down buttons at the frame's right edge step one `step` on a pointer
-press, with no modifier, and repeat while held. While the input has focus it shows what was typed:
+press, with no modifier, and repeat while held. The input never narrows below six characters, or
+below the longest value of `min` and `max` when both are set. While the input has focus it shows what was typed:
 every typed number is written, so a function binding may clamp or reject it without rewriting the
 field mid-entry, and an empty field writes nothing unless `clearable` is set. On blur the field
 shows `value` again.
@@ -29,6 +30,7 @@ shows `value` again.
 	import {
 		type Bounds,
 		clamp,
+		longestValueLength,
 		settle,
 		startingValue,
 		stepMultiplier,
@@ -146,7 +148,11 @@ shows `value` again.
 		}
 	} as const;
 
-	const INPUT_CLASS = 'min-w-0 flex-1';
+	// Zero width drops the native input's default size, so the floor alone is the field's narrowest
+	// value room. The `input` utility zeroes a grouped input's `min-width` from a child selector,
+	// which outranks a plain `min-w-*` utility.
+	const INPUT_CLASS = 'w-0 min-w-[calc(var(--number-field-value-ch)*1ch)]! flex-1';
+	const DEFAULT_VALUE_CHARACTERS = 6;
 	const ACTION_CELL_CLASS = 'button-group min-w-0 flex-1';
 	// The tooltip's trigger span is the group's child, so the button squares its own joined corners.
 	const ACTION_BUTTON_CLASS = 'icon-button button-outline h-auto w-6.5 rounded-s-none';
@@ -178,6 +184,11 @@ shows `value` again.
 	);
 	const isLocked = $derived(Boolean(disabled) || Boolean(readonly));
 	const placementClasses = $derived(PLACEMENT_CLASSES[labelPlacement]);
+	const valueCharacters = $derived(
+		min !== undefined && max !== undefined
+			? longestValueLength(min, max, step)
+			: DEFAULT_VALUE_CHARACTERS
+	);
 
 	// While focused, the field shows the typed draft, so a binding that clamps or rejects a partial
 	// number such as the 1 of 150 does not rewrite the input mid-entry.
@@ -313,7 +324,7 @@ shows `value` again.
 	</Input.Group>
 {/snippet}
 
-<div class={[placementClasses.root, extraClasses]}>
+<div class={[placementClasses.root, extraClasses]} style:--number-field-value-ch={valueCharacters}>
 	<ControlLabel
 		for={id}
 		{label}
