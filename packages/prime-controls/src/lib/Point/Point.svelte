@@ -23,6 +23,7 @@ shows a value that differs across a selection.
 	import { disabledLabelClasses } from '../Hint/disabled-label-classes.ts';
 	import Hint from '../Hint/Hint.svelte';
 	import NumberField from '../NumberField/NumberField.svelte';
+	import type { NumberFieldAction } from '../NumberField/number-field-action.ts';
 	import type { PointAxis, PointAxisOptions, PointValue } from './point.ts';
 
 	interface Props extends Omit<
@@ -84,10 +85,11 @@ shows a value that differs across a selection.
 		details?: Snippet<[axis: PointAxis]>;
 
 		/**
-		 * Content drawn inside the right edge of one axis field, after its `suffix`, such as an icon
-		 * button that acts on that axis. It receives the axis.
+		 * The icon button joined to one axis field's right edge, as on `NumberField`, such as a reset
+		 * button. It receives the axis and returns that axis's action, or `undefined` for none. The
+		 * axes stay stacked until each has room for its button.
 		 */
-		trailing?: Snippet<[axis: PointAxis]>;
+		action?: (axis: PointAxis) => NumberFieldAction | undefined;
 
 		/** Disable every axis. */
 		disabled?: boolean;
@@ -110,7 +112,7 @@ shows a value that differs across a selection.
 		state,
 		axes,
 		details,
-		trailing: trailingContent,
+		action: actionFor,
 		disabled,
 		class: extraClasses,
 		...restProps
@@ -124,14 +126,22 @@ shows a value that differs across a selection.
 		)
 	);
 
-	// The axes sit in one row from about 7.3rem a field, the room for an inset label, eight
-	// characters, trailing content, and the stepper. Narrower than that they stack, one a row.
+	// One row holds each axis's 50 px of label padding, right padding, and stepper, six characters of
+	// value (about 42 px of 12 px Public Sans), and a 4 px gap, rounded up to a quarter rem.
 	const ROW_FROM: Record<number, string> = {
 		1: 'grid-flow-col auto-cols-fr',
-		2: '@min-[15rem]:grid-flow-col @min-[15rem]:auto-cols-fr',
-		3: '@min-[22rem]:grid-flow-col @min-[22rem]:auto-cols-fr',
-		4: '@min-[29rem]:grid-flow-col @min-[29rem]:auto-cols-fr'
+		2: '@min-[12rem]:grid-flow-col @min-[12rem]:auto-cols-fr',
+		3: '@min-[18rem]:grid-flow-col @min-[18rem]:auto-cols-fr',
+		4: '@min-[24rem]:grid-flow-col @min-[24rem]:auto-cols-fr'
 	};
+	// An action joins a 26 px button to each frame, 25 px an axis past the shared border.
+	const ROW_FROM_WITH_ACTION: Record<number, string> = {
+		1: 'grid-flow-col auto-cols-fr',
+		2: '@min-[15rem]:grid-flow-col @min-[15rem]:auto-cols-fr',
+		3: '@min-[22.5rem]:grid-flow-col @min-[22.5rem]:auto-cols-fr',
+		4: '@min-[30.25rem]:grid-flow-col @min-[30.25rem]:auto-cols-fr'
+	};
+	const rowFrom = $derived(actionFor ? ROW_FROM_WITH_ACTION : ROW_FROM);
 	const labelId = $props.id();
 	const hintId = hintIdFor(labelId);
 
@@ -159,12 +169,9 @@ shows a value that differs across a selection.
 		{/if}
 	{/if}
 	<!-- Equal grid columns keep every axis the same width, whatever `details` holds. -->
-	<div data-point-axes class={['grid gap-1', ROW_FROM[shownAxes.length]]}>
+	<div data-point-axes class={['grid gap-1', rowFrom[shownAxes.length]]}>
 		{#each shownAxes as axis (axis)}
 			<div class="flex min-w-0 flex-col gap-1">
-				{#snippet axisTrailing()}
-					{@render trailingContent?.(axis)}
-				{/snippet}
 				<NumberField
 					label={labels?.[axis] ?? axis.toUpperCase()}
 					labelPlacement="inset"
@@ -178,7 +185,7 @@ shows a value that differs across a selection.
 					clearable={axes?.[axis]?.clearable}
 					{disabled}
 					class="min-w-0"
-					trailing={trailingContent ? axisTrailing : undefined}
+					action={actionFor?.(axis)}
 					bind:value={() => value[axis], (next) => writeAxis(axis, next)}
 				/>
 				{@render details?.(axis)}

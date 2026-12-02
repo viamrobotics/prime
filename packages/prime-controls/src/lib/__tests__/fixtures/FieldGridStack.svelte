@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { mdiBackupRestore } from '@mdi/js';
+
 	import NumberField from '../../NumberField/NumberField.svelte';
 	import Slider from '../../Slider/Slider.svelte';
 	import TextField from '../../TextField/TextField.svelte';
@@ -11,6 +13,7 @@
 	const { longLabel }: Props = $props();
 
 	let rpm = $state(10);
+	let offset = $state(0);
 	let power = $state(0.5);
 	let note = $state('');
 	let mode = $state('a');
@@ -19,6 +22,17 @@
 
 <div class="field-grid w-100 gap-y-2" data-testid="grid">
 	<NumberField label="RPM" bind:value={rpm} />
+	<NumberField
+		label="Offset"
+		bind:value={offset}
+		action={{
+			icon: mdiBackupRestore,
+			label: 'Reset offset',
+			onclick: () => {
+				offset = 0;
+			}
+		}}
+	/>
 	<Slider
 		label="Power"
 		hint="Fraction of full power"

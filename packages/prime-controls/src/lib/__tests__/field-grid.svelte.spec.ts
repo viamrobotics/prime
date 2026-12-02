@@ -15,6 +15,7 @@ const frame = (name: string) =>
 
 const controlLefts = () => ({
 	RPM: leftOf(frame('RPM')),
+	Offset: leftOf(frame('Offset')),
 	Power: leftOf(page.getByRole('slider', { name: 'Power' }).element()),
 	Note: leftOf(page.getByRole('textbox').element()),
 	Mode: leftOf(page.getByRole('radiogroup', { name: 'Mode' }).element()),
@@ -56,6 +57,27 @@ describe('field-grid', () => {
 			0
 		);
 		expect(label.height, 'the long label wraps onto more than one 16 px line').toBeGreaterThan(16);
+	});
+
+	it('starts the frame of a field with an action at the x of a field without one', async () => {
+		render(FieldGridStack, { props: { longLabel: 'Note' } });
+		await document.fonts.ready;
+
+		expect(leftOf(frame('Offset'))).toBe(leftOf(frame('RPM')));
+	});
+
+	it("joins a field's action to its frame, on the frame's row", async () => {
+		render(FieldGridStack, { props: { longLabel: 'Note' } });
+		await document.fonts.ready;
+
+		const offset = frame('Offset').getBoundingClientRect();
+		const reset = page
+			.getByRole('button', { name: 'Reset offset' })
+			.element()
+			.getBoundingClientRect();
+
+		expect(reset.left, 'the action overlaps the frame border').toBe(offset.right - 1);
+		expect(reset.top, 'the action sits on the frame row').toBeLessThan(offset.bottom);
 	});
 
 	it("keeps a slider's readout in the control column, on the slider's row", async () => {

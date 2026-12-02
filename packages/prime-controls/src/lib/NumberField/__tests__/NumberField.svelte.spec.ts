@@ -1,5 +1,6 @@
 import type { ComponentProps } from 'svelte';
 
+import { mdiBackupRestore } from '@mdi/js';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { commands, page, userEvent } from 'vitest/browser';
@@ -10,8 +11,6 @@ import BoundNumberField from './fixtures/BoundNumberField.svelte';
 import ControlledNumberField from './fixtures/ControlledNumberField.svelte';
 import FieldsetNumberField from './fixtures/FieldsetNumberField.svelte';
 import FilteredNumberField from './fixtures/FilteredNumberField.svelte';
-import NumberFieldWithTrailing from './fixtures/NumberFieldWithTrailing.svelte';
-import TallTrailingNumberField from './fixtures/TallTrailingNumberField.svelte';
 
 const input = (container: Element) => container.querySelector('input')!;
 const frame = (container: Element) => input(container).parentElement!;
@@ -637,12 +636,6 @@ describe('NumberField stepper', () => {
 		expect(stepperInset(container)).toEqual({ right: 0, top: 0, bottom: 0 });
 	});
 
-	it('fills a frame that trailing content makes taller, flush right and full height', () => {
-		const { container } = render(TallTrailingNumberField);
-
-		expect(stepperInset(container)).toEqual({ right: 0, top: 0, bottom: 0 });
-	});
-
 	it('repeats every 60 ms once a press is held past 400 ms', () => {
 		useFakeTimers();
 		const { container, values } = renderControlled({ initial: 5 });
@@ -665,16 +658,16 @@ describe('NumberField stepper', () => {
 		expect(values()).toEqual([6, 7]);
 	});
 
-	it('draws the stepper last in the frame, right of a suffix and trailing content', async () => {
-		const { container } = render(NumberFieldWithTrailing, {
+	it('draws the stepper last in the frame, right of a suffix', async () => {
+		const { container } = render(NumberField, {
 			props: { label: 'Length', suffix: 'mm', value: 1 }
 		});
-		const reset = page.getByRole('button', { name: 'Reset' });
-		await expect.element(reset).toBeInTheDocument();
+		const suffix = page.getByText('mm', { exact: true });
+		await expect.element(suffix).toBeInTheDocument();
 
 		const stepper = container.querySelector('[data-number-stepper]')!;
 		expect(stepper.parentElement!.lastElementChild).toBe(stepper);
-		expect(reset.element().getBoundingClientRect().right).toBeLessThanOrEqual(
+		expect(suffix.element().getBoundingClientRect().right).toBeLessThanOrEqual(
 			stepper.getBoundingClientRect().left
 		);
 	});
@@ -687,32 +680,155 @@ describe('NumberField stepper', () => {
 	});
 });
 
-describe('NumberField trailing', () => {
-	it('draws trailing content after the suffix, inside the group that wears the frame', async () => {
-		const { container } = render(NumberFieldWithTrailing, {
-			props: { label: 'Length', suffix: 'mm', value: 1 }
-		});
-		const button = page.getByRole('button', { name: 'Reset' });
-		await expect.element(button).toBeInTheDocument();
+describe('NumberField action', () => {
+	const SHARED_BORDER_PX = 1;
+	const HINT_GAP_PX = 4;
 
-		const group = input(container).parentElement!;
-		expect(group).toHaveClass('input');
-		expect(button.element().parentElement).toBe(group);
+	interface ActionOptions {
+		labelPlacement?: 'outside' | 'inset';
+		hint?: string;
+		disabled?: boolean;
+		isActionDisabled?: boolean;
+	}
+
+	function renderAction({ labelPlacement, hint, disabled, isActionDisabled }: ActionOptions = {}) {
+		const onclick = vi.fn<(event: MouseEvent) => void>();
+		const { container } = render(NumberField, {
+			props: {
+				label: 'X',
+				labelPlacement,
+				hint,
+				disabled,
+				value: 1,
+				action: { icon: mdiBackupRestore, label: 'Reset', onclick, disabled: isActionDisabled }
+			}
+		});
+		return { container, reset: page.getByRole('button', { name: 'Reset' }), onclick };
+	}
+
+	it("joins the action to the frame's right edge, after the stepper", () => {
+		const { container, reset } = renderAction();
+
+		const group = frame(container);
+		expect(group.lastElementChild, 'the stepper stays last in the frame').toBe(
+			container.querySelector('[data-number-stepper]')
+		);
 		expect(
-			page.getByText('mm', { exact: true }).element().getBoundingClientRect().right
-		).toBeLessThanOrEqual(button.element().getBoundingClientRect().left);
+			reset.element().getBoundingClientRect().left,
+			'the action overlaps the frame border'
+		).toBe(group.getBoundingClientRect().right - SHARED_BORDER_PX);
 	});
 
-	it('groups the input for trailing content alone, with no suffix', async () => {
-		const { container } = render(NumberFieldWithTrailing, {
-			props: { label: 'Length', value: 1 }
-		});
-		const field = input(container);
+	it("draws the action as a square at the frame's height", () => {
+		const { container, reset } = renderAction();
 
-		await expect.element(page.getByRole('button', { name: 'Reset' })).toBeInTheDocument();
-		expect(field.parentElement).toHaveClass('input');
-		expect(getComputedStyle(field).borderTopWidth).toBe('0px');
-		expect(field).not.toHaveAttribute('aria-describedby');
+		const { width, height } = reset.element().getBoundingClientRect();
+		const frameHeight = frame(container).getBoundingClientRect().height;
+		expect([width, height]).toStrictEqual([frameHeight, frameHeight]);
+	});
+
+	it("draws a bordered button in the frame's border color over the gray-1 fill", () => {
+		const { container, reset } = renderAction();
+		const probe = document.createElement('span');
+		probe.className = 'bg-gray-1';
+		document.body.append(probe);
+		onTestFinished(() => probe.remove());
+
+		const action = getComputedStyle(reset.element());
+		expect([action.borderTopColor, action.backgroundColor]).toStrictEqual([
+			getComputedStyle(frame(container)).borderTopColor,
+			getComputedStyle(probe).backgroundColor
+		]);
+	});
+
+	it('squares the corners where the frame and the action meet', () => {
+		const { container, reset } = renderAction();
+
+		const group = getComputedStyle(frame(container));
+		const action = getComputedStyle(reset.element());
+		expect([
+			group.borderTopRightRadius,
+			group.borderBottomRightRadius,
+			action.borderTopLeftRadius,
+			action.borderBottomLeftRadius
+		]).toStrictEqual(['0px', '0px', '0px', '0px']);
+	});
+
+	it('draws the frame and its focus ring above the action while the input has focus', () => {
+		const { container, reset } = renderAction();
+
+		input(container).focus();
+
+		const joined = reset.element().parentElement!;
+		expect([
+			getComputedStyle(frame(container)).zIndex,
+			getComputedStyle(joined).zIndex
+		]).toStrictEqual(['3', '1']);
+	});
+
+	it('runs onclick on a click', async () => {
+		const { reset, onclick } = renderAction();
+
+		await userEvent.click(reset);
+
+		expect(onclick).toHaveBeenCalledTimes(1);
+	});
+
+	it('shows the label in a tooltip while the pointer rests on the button', async () => {
+		const { reset } = renderAction();
+
+		await userEvent.hover(reset);
+
+		await expect.element(page.getByRole('tooltip')).toHaveTextContent('Reset');
+	});
+
+	it('keeps a disabled action focusable and marks it aria-disabled', async () => {
+		const { reset } = renderAction({ isActionDisabled: true });
+
+		await expect.element(reset).toHaveAttribute('aria-disabled', 'true');
+		await expect.element(reset).not.toHaveAttribute('disabled');
+	});
+
+	it('ignores a click on a disabled action', async () => {
+		const { reset, onclick } = renderAction({ isActionDisabled: true });
+
+		await userEvent.click(reset, { force: true });
+
+		expect(onclick).not.toHaveBeenCalled();
+	});
+
+	it('disables the action with its field', async () => {
+		const { reset } = renderAction({ disabled: true });
+
+		await expect.element(reset).toBeDisabled();
+	});
+
+	it("puts the frame and the action in one cell, the row's last child", () => {
+		const { container, reset } = renderAction();
+
+		const cell = container.querySelector('.field-row')!.lastElementChild!;
+		expect([...cell.children]).toStrictEqual([frame(container), reset.element().parentElement]);
+	});
+
+	it("leaves the frame the row's last child without an action", () => {
+		const { container } = render(NumberField, { props: { label: 'Length', value: 1 } });
+
+		const row = container.querySelector('.field-row')!;
+		expect(row.lastElementChild).toBe(frame(container));
+	});
+
+	it('joins an inset action to the frame and draws the hint button after it', () => {
+		const { container, reset } = renderAction({
+			labelPlacement: 'inset',
+			hint: 'Shown beside the label'
+		});
+
+		const resetBox = reset.element().getBoundingClientRect();
+		const about = page.getByRole('button', { name: 'About X' }).element();
+		expect([
+			resetBox.left - frame(container).getBoundingClientRect().right,
+			about.getBoundingClientRect().left - resetBox.right
+		]).toStrictEqual([-SHARED_BORDER_PX, HINT_GAP_PX]);
 	});
 });
 

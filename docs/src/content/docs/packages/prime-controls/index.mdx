@@ -53,8 +53,10 @@ import Hints from "./Hints.svelte"
 import hintsSource from "./Hints.svelte?raw"
 import Suffix from "./Suffix.svelte"
 import suffixSource from "./Suffix.svelte?raw"
-import Trailing from "./Trailing.svelte"
-import trailingSource from "./Trailing.svelte?raw"
+import Action from "./Action.svelte"
+import actionSource from "./Action.svelte?raw"
+import PointAction from "./PointAction.svelte"
+import pointActionSource from "./PointAction.svelte?raw"
 import PointAxes from "./PointAxes.svelte"
 import pointAxesSource from "./PointAxes.svelte?raw"
 import PointDetails from "./PointDetails.svelte"
@@ -225,7 +227,7 @@ The setter receives the whole new `PointValue`. This one refuses any value farth
 
 ### In a narrow box
 
-`Point` keeps its axes in one row while each has room for its value, and stacks them one a row in a narrower box: under 15rem for two axes, 22rem for three, and 29rem for four. It measures its own box with a container query, so its root is a size container. Give it a width where its parent would otherwise shrink it to its content.
+`Point` keeps its axes in one row while each has room for its value, and stacks them one a row in a narrower box: under 12rem for two axes, 18rem for three, and 24rem for four. Each threshold holds six characters of value in every axis. It measures its own box with a container query, so its root is a size container. Give it a width where its parent would otherwise shrink it to its content.
 
 ### Per axis
 
@@ -267,12 +269,18 @@ An axis whose value is `undefined` renders empty with its `placeholder` and stay
   <Suffix client:visible />
 </Example>
 
-## Trailing content
+## Action
 
-`NumberField` takes a `trailing` snippet, drawn inside the input's right edge after any `suffix`, in the same `Input.Group`. It fits an icon button that acts on the one field. `Point` takes the same snippet and passes it the axis, and `Slider` draws it in its readout. Content that keeps its box while hidden, as `invisible` does, keeps the input's width fixed, so the field does not move when the button appears. Here each axis gets a reset button once its value differs from the live one.
+`NumberField` takes an `action`, an icon button joined to the frame's right edge after the stepper, like an input group's addon. Pass its `icon`, its `label`, and an `onclick`. The button shares the frame's border, is square at the frame's height, and shows the label in a tooltip. `disabled` dims it and ignores clicks, and it stays visible and focusable with `aria-disabled`. A disabled field disables its action too. In a `field-grid` the frame and the action share the control column, so the frames of stacked fields still start at one edge. Here the reset button dims while the target matches the live value.
 
-<Example code={trailingSource} title="Trailing.svelte">
-  <Trailing client:visible />
+<Example code={actionSource} title="Action.svelte">
+  <Action client:visible />
+</Example>
+
+`Point` takes a function that receives the axis and returns that axis's action, or `undefined` for none. Each axis also holds its joined 26 px button, so the axes stay stacked until the box fits them in one row: 15rem for two axes, 22.5rem for three, and 30.25rem for four.
+
+<Example code={pointActionSource} title="PointAction.svelte">
+  <PointAction client:visible />
 </Example>
 
 ## State
@@ -399,7 +407,7 @@ Write the parts when you need a class, handlers, or a custom item. `Select.Items
 
 ## Slider
 
-`Slider` pairs a native `<input type="range">` with a `NumberField` readout. The visible `label` names both. Without it, pass `aria-label` or `aria-labelledby`. `min`, `max`, and `step` apply to both, and the readout steps like a `NumberField` without scrubbing. A disabled range paints a `disabled-light` track and a `disabled-dark` thumb, and the readout is disabled with it. `trailing` draws inside the right edge of the readout. The readout is 64 px wide and grows to fit the longest value in the range, `min` or `max` at the step's decimal places, so a value such as `-179.9` is never clipped.
+`Slider` pairs a native `<input type="range">` with a `NumberField` readout. The visible `label` names both. Without it, pass `aria-label` or `aria-labelledby`. `min`, `max`, and `step` apply to both, and the readout steps like a `NumberField` without scrubbing. A disabled range paints a `disabled-light` track and a `disabled-dark` thumb, and the readout is disabled with it. The readout is 64 px wide and grows to fit the longest value in the range, `min` or `max` at the step's decimal places, so a value such as `-179.9` is never clipped.
 
 <Example code={sliderBoundsSource} title="SliderBounds.svelte">
   <SliderBounds client:visible />

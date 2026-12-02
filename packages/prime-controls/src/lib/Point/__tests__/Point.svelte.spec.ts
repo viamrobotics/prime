@@ -1,16 +1,24 @@
 import type { ComponentProps } from 'svelte';
 
+import { mdiBackupRestore } from '@mdi/js';
+
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { commands, page, userEvent } from 'vitest/browser';
 
 import '../../../../test/tailwind.css';
+import '@viamrobotics/tailwind-config/fonts';
 import Point from '../Point.svelte';
-import type { PointValue } from '../point.ts';
+import type { PointAxis, PointValue } from '../point.ts';
 import BoundPoint from './fixtures/BoundPoint.svelte';
 import ControlledPoint from './fixtures/ControlledPoint.svelte';
 import PointWithDetails from './fixtures/PointWithDetails.svelte';
-import PointWithTrailing from './fixtures/PointWithTrailing.svelte';
+
+const resetAction = (axis: PointAxis) => ({
+	icon: mdiBackupRestore,
+	label: `Reset ${axis}`,
+	onclick: () => {}
+});
 
 const owner = (container: Element) =>
 	JSON.parse(container.querySelector('[data-testid="owner"]')!.textContent!) as PointValue;
@@ -532,8 +540,8 @@ describe('Point per axis', () => {
 	);
 
 	it.each([
-		{ width: 352, columns: 3 },
-		{ width: 351, columns: 1 }
+		{ width: 288, columns: 3 },
+		{ width: 287, columns: 1 }
 	])('lays three axes out in $columns column(s) in a $width px box', ({ width, columns }) => {
 		const { container } = render(Point, { props: { label: 'Position', value: position } });
 		const root = container.querySelector<HTMLElement>('[role="group"]')!;
@@ -544,16 +552,41 @@ describe('Point per axis', () => {
 		expect(lefts.size).toBe(columns);
 	});
 
-	it.each(['x', 'y', 'z'])("draws trailing content inside the %s field's frame", async (axis) => {
-		render(PointWithTrailing, { props: { label: 'Position', value: position } });
+	it.each([
+		{ width: 352, columns: 1 },
+		{ width: 359, columns: 1 },
+		{ width: 360, columns: 3 }
+	])(
+		'lays three axes with actions out in $columns column(s) in a $width px box',
+		({ width, columns }) => {
+			const { container } = render(Point, {
+				props: { label: 'Position', value: position, action: resetAction }
+			});
+			const root = container.querySelector<HTMLElement>('[role="group"]')!;
+			root.style.width = `${width}px`;
 
-		const button = page.getByRole('button', { name: `Reset ${axis}` });
-		await expect.element(button).toBeInTheDocument();
+			const axes = container.querySelector('[data-point-axes]')!;
+			const lefts = new Set([...axes.children].map((child) => child.getBoundingClientRect().left));
+			expect(lefts.size).toBe(columns);
+		}
+	);
 
-		const field = spinbutton(axis.toUpperCase()).element();
-		expect(button.element().parentElement).toBe(field.parentElement);
-		expect(field.parentElement).toHaveClass('input');
-	});
+	it.each(['x', 'y', 'z'])(
+		"joins the %s action to that field's frame, outside it",
+		async (axis) => {
+			render(Point, { props: { label: 'Position', value: position, action: resetAction } });
+
+			const button = page.getByRole('button', { name: `Reset ${axis}` });
+			await expect.element(button).toBeInTheDocument();
+
+			const field = frame(axis.toUpperCase());
+			expect(field.contains(button.element()), 'the action sits outside the frame').toBe(false);
+			expect(
+				button.element().getBoundingClientRect().left,
+				'the action overlaps the frame border'
+			).toBe(field.getBoundingClientRect().right - 1);
+		}
+	);
 
 	it('keeps the axis fields within one pixel of the same width with details, since grid tracks land on fractions', () => {
 		render(PointWithDetails, { props: { label: 'Position', messageAxis: 'y', value: position } });
@@ -744,5 +777,96 @@ describe('Point mixed axes', () => {
 		expect(record).toHaveBeenLastCalledWith({ x: 9, y: 2, z: undefined });
 		expect(record.mock.lastCall?.[0].z).toBeUndefined();
 		await expect.element(spinbutton('Z')).toHaveValue(null);
+	});
+});
+
+describe('Point row thresholds', () => {
+	const SIX_CHARACTERS = 123_456;
+	const AXIS_GAP_PX = 4;
+	const QUARTER_REM_PX = 4;
+	const WIDE_PX = 1000;
+	const AXIS_NAMES = ['x', 'y', 'z', 'w'] as const;
+
+	async function usePublicSans() {
+		document.body.style.fontFamily = 'var(--font-public-sans)';
+		onTestFinished(() => {
+			document.body.style.fontFamily = '';
+		});
+		const loaded = await document.fonts.load('12px "Public Sans Variable"');
+		expect(loaded.length, 'Public Sans loads for the measurement').toBeGreaterThan(0);
+	}
+
+	const sixCharacterValue = (count: number): PointValue => ({
+		x: SIX_CHARACTERS,
+		y: SIX_CHARACTERS,
+		...Object.fromEntries(AXIS_NAMES.slice(2, count).map((axis) => [axis, SIX_CHARACTERS]))
+	});
+
+	function renderAxes(count: number, hasAction: boolean) {
+		const props = { label: 'Position', value: sixCharacterValue(count) };
+		const { container } = render(Point, {
+			props: { ...props, action: hasAction ? resetAction : undefined }
+		});
+		const root = container.querySelector<HTMLElement>('[role="group"]')!;
+		const axes = container.querySelector('[data-point-axes]')!;
+		const columnsAt = (width: number) => {
+			root.style.width = `${width}px`;
+			return new Set([...axes.children].map((child) => child.getBoundingClientRect().left)).size;
+		};
+		return { container, axes, columnsAt };
+	}
+
+	function textWidth(text: string, font: string) {
+		const probe = document.createElement('span');
+		probe.style.font = font;
+		probe.style.whiteSpace = 'pre';
+		probe.textContent = text;
+		document.body.append(probe);
+		const width = probe.getBoundingClientRect().width;
+		probe.remove();
+		return width;
+	}
+
+	function measuredRowFrom(count: number, hasAction: boolean) {
+		const { axes, columnsAt } = renderAxes(count, hasAction);
+		columnsAt(WIDE_PX);
+		const column = axes.firstElementChild!;
+		const input = column.querySelector('input')!;
+		const fixedRoom = column.getBoundingClientRect().width - input.getBoundingClientRect().width;
+		const value = textWidth(String(SIX_CHARACTERS), getComputedStyle(input).font);
+		const needed = count * (fixedRoom + value) + (count - 1) * AXIS_GAP_PX;
+		return { expected: Math.ceil(needed / QUARTER_REM_PX) * QUARTER_REM_PX, columnsAt };
+	}
+
+	it.each([
+		{ count: 2, action: 'without an action', hasAction: false },
+		{ count: 3, action: 'without an action', hasAction: false },
+		{ count: 4, action: 'without an action', hasAction: false },
+		{ count: 2, action: 'with an action', hasAction: true },
+		{ count: 3, action: 'with an action', hasAction: true },
+		{ count: 4, action: 'with an action', hasAction: true }
+	])(
+		'puts $count axes $action in one row from the narrowest quarter rem that fits six characters in each',
+		async ({ count, hasAction }) => {
+			await usePublicSans();
+			const { expected, columnsAt } = measuredRowFrom(count, hasAction);
+
+			expect(
+				[columnsAt(expected - 1), columnsAt(expected)],
+				`the measured row width, ${expected} px`
+			).toStrictEqual([1, count]);
+		}
+	);
+
+	it('fits a six-character value in each of four axes in one row at 24rem', async () => {
+		await usePublicSans();
+		const { container, columnsAt } = renderAxes(4, false);
+
+		const columns = columnsAt(384);
+
+		const clipped = [...container.querySelectorAll('input')].filter(
+			(input) => input.scrollWidth > input.clientWidth
+		);
+		expect({ columns, clipped: clipped.length }).toStrictEqual({ columns: 4, clipped: 0 });
 	});
 });
