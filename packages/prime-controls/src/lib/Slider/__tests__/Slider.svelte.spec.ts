@@ -9,7 +9,6 @@ import Slider from '../Slider.svelte';
 import BoundSlider from './fixtures/BoundSlider.svelte';
 import ControlledSlider from './fixtures/ControlledSlider.svelte';
 import SliderInPanel from './fixtures/SliderInPanel.svelte';
-import SliderWithTrailing from './fixtures/SliderWithTrailing.svelte';
 
 const range = (container: Element) =>
 	container.querySelector<HTMLInputElement>('input[type=range]')!;
@@ -401,19 +400,6 @@ describe('Slider hint', () => {
 		await expect
 			.element(page.getByRole('spinbutton', { name: 'Opacity' }))
 			.toHaveAccessibleDescription(HINT);
-	});
-});
-
-describe('Slider trailing', () => {
-	it("draws trailing content inside the readout's frame", async () => {
-		render(SliderWithTrailing, { props: { label: 'Opacity', suffix: '%', value: 50 } });
-
-		const button = page.getByRole('button', { name: 'Reset' });
-		await expect.element(button).toBeInTheDocument();
-
-		const readout = page.getByRole('spinbutton', { name: 'Opacity' }).element();
-		expect(button.element().parentElement).toBe(readout.parentElement);
-		expect(readout.parentElement).toHaveClass('input');
 	});
 });
 

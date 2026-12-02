@@ -3,6 +3,7 @@ export { default as FileField } from './FileField/FileField.svelte';
 export { default as Folder } from './Folder/Folder.svelte';
 export { MultiSelect } from './Select/multi-select.ts';
 export { default as NumberField } from './NumberField/NumberField.svelte';
+export type { NumberFieldAction } from './NumberField/number-field-action.ts';
 export { default as Panel } from './Panel/Panel.svelte';
 export { default as Point } from './Point/Point.svelte';
 export type { PointAxis, PointAxisOptions, PointValue } from './Point/point.ts';

@@ -10,7 +10,6 @@ The visible `label` names both the range and the readout. Without it, pass `aria
 ```
 -->
 <script lang="ts">
-	import type { Snippet } from 'svelte';
 	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
 	import type { AccessibleName } from '../accessible-name.ts';
 
@@ -70,12 +69,6 @@ The visible `label` names both the range and the readout. Without it, pass `aria
 		suffix?: string;
 
 		/**
-		 * Content drawn inside the right edge of the readout, after any `suffix`, such as an icon
-		 * button that acts on this value.
-		 */
-		trailing?: Snippet;
-
-		/**
 		 * Contextual state, drawn on the readout. `warn` draws the `warning-dark` border. `error`
 		 * draws the `danger-dark` border and sets `aria-invalid` on the range and the readout. `info`
 		 * changes no border.
@@ -101,7 +94,6 @@ The visible `label` names both the range and the readout. Without it, pass `aria
 		max = 100,
 		step = 1,
 		suffix,
-		trailing,
 		state,
 		disabled,
 		class: extraClasses,
@@ -197,7 +189,6 @@ The visible `label` names both the range and the readout. Without it, pass `aria
 			{max}
 			{step}
 			{suffix}
-			{trailing}
 			{state}
 			{disabled}
 			aria-disabled={heldBack || undefined}

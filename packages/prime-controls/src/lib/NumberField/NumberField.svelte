@@ -17,11 +17,11 @@ shows `value` again.
 ```
 -->
 <script lang="ts">
-	import type { Snippet } from 'svelte';
 	import type { ClassValue, HTMLInputAttributes } from 'svelte/elements';
 	import type { AccessibleName } from '../accessible-name.ts';
+	import type { NumberFieldAction } from './number-field-action.ts';
 
-	import { type FieldState, Input, NumberInput } from '@viamrobotics/prime-ui';
+	import { type FieldState, Icon, Input, NumberInput, Tooltip } from '@viamrobotics/prime-ui';
 
 	import ControlLabel from '../Hint/ControlLabel.svelte';
 	import { hintIdFor, joinDescribedBy } from '../Hint/described-by.ts';
@@ -71,11 +71,12 @@ shows `value` again.
 		suffix?: string;
 
 		/**
-		 * Content drawn after any `suffix` and before the stepper, such as an icon button that acts
-		 * on this field. Content that keeps its box while hidden, as `invisible` does, keeps the
-		 * input's width fixed.
+		 * An icon button joined to the frame's right edge, after the stepper, such as a reset button.
+		 * It shares the frame's border, is square at the frame's height, and shows its `label` in a
+		 * tooltip. In a `field-grid` it shares the control column with the frame, so the label column
+		 * stays lined up.
 		 */
-		trailing?: Snippet;
+		action?: NumberFieldAction;
 
 		/**
 		 * Contextual state. `warn` draws the `warning-dark` border. `error` draws the `danger-dark`
@@ -113,7 +114,7 @@ shows `value` again.
 		label,
 		hint,
 		suffix,
-		trailing,
+		action,
 		state: fieldState,
 		labelPlacement = 'outside',
 		min,
@@ -146,6 +147,9 @@ shows `value` again.
 	} as const;
 
 	const INPUT_CLASS = 'min-w-0 flex-1';
+	const ACTION_CELL_CLASS = 'button-group min-w-0 flex-1';
+	// The tooltip's trigger span is the group's child, so the button squares its own joined corners.
+	const ACTION_BUTTON_CLASS = 'icon-button button-outline h-auto w-6.5 rounded-s-none';
 
 	const SCRUB_CLASSES =
 		'cursor-ew-resize touch-none select-none in-disabled:cursor-auto in-disabled:touch-auto in-disabled:select-auto';
@@ -228,6 +232,11 @@ shows `value` again.
 		stepBy(direction, event);
 	}
 
+	function handleActionClick(event: MouseEvent) {
+		if (action?.disabled) return;
+		action?.onclick(event);
+	}
+
 	function swallowNextClick(label: HTMLLabelElement) {
 		const controller = new AbortController();
 		label.addEventListener(
@@ -278,15 +287,7 @@ shows `value` again.
 	}
 </script>
 
-<div class={[placementClasses.root, extraClasses]}>
-	<ControlLabel
-		for={id}
-		{label}
-		hint={labelPlacement === 'outside' ? hint : undefined}
-		disabled={Boolean(disabled)}
-		class={[placementClasses.label, !isLocked && SCRUB_CLASSES]}
-		onpointerdown={handleLabelPointerdown}
-	/>
+{#snippet inputFrame()}
 	<Input.Group class={placementClasses.group}>
 		<NumberInput
 			{...restProps}
@@ -308,9 +309,42 @@ shows `value` again.
 		{#if suffix}
 			<span id={suffixId} class="shrink-0 text-subtle-2">{suffix}</span>
 		{/if}
-		{@render trailing?.()}
 		<NumberInput.Stepper />
 	</Input.Group>
+{/snippet}
+
+<div class={[placementClasses.root, extraClasses]}>
+	<ControlLabel
+		for={id}
+		{label}
+		hint={labelPlacement === 'outside' ? hint : undefined}
+		disabled={Boolean(disabled)}
+		class={[placementClasses.label, !isLocked && SCRUB_CLASSES]}
+		onpointerdown={handleLabelPointerdown}
+	/>
+	{#if action}
+		<!-- A `field-row` gives its last child the control column, so the action shares that cell with the frame. -->
+		<div class={ACTION_CELL_CLASS}>
+			{@render inputFrame()}
+			<Tooltip disabled={Boolean(disabled)}>
+				<Tooltip.Trigger class="flex shrink-0">
+					<button
+						type="button"
+						aria-label={action.label}
+						aria-disabled={action.disabled || undefined}
+						{disabled}
+						onclick={handleActionClick}
+						class={ACTION_BUTTON_CLASS}
+					>
+						<Icon icon={action.icon} size="sm" />
+					</button>
+				</Tooltip.Trigger>
+				<Tooltip.Content>{action.label}</Tooltip.Content>
+			</Tooltip>
+		</div>
+	{:else}
+		{@render inputFrame()}
+	{/if}
 	<!-- An inset label sits inside the input's left edge, so its hint goes after the input. -->
 	{#if label && hint && labelPlacement === 'inset'}
 		<Hint {label} {hint} descriptionId={hintId} disabled={Boolean(disabled)} class="ml-1" />

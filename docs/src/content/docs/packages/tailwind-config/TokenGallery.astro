@@ -241,6 +241,12 @@ const borders = [
   { token: "border-dark", className: "border-dark" },
 ];
 
+const dividers = [
+  { token: "divide-light", className: "divide-light" },
+  { token: "divide-medium", className: "divide-medium" },
+  { token: "divide-dark", className: "divide-dark" },
+];
+
 const textColorClasses = [
   "text-heading",
   "text-default",
@@ -297,6 +303,24 @@ const textSizes = [
         borders.map(({ token, className }) => (
           <div class="flex flex-col gap-1">
             <div class={`h-12 w-full rounded-sm border-2 ${className}`} />
+            <code class="text-xs">{token}</code>
+          </div>
+        ))
+      }
+    </div>
+  </section>
+
+  <section class="flex flex-col gap-2">
+    <h3 class="text-subtle-1 text-xs font-medium tracking-wide uppercase">Dividers</h3>
+    <div class="grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-3">
+      {
+        dividers.map(({ token, className }) => (
+          <div class="flex flex-col gap-1">
+            <div class={`flex h-12 w-full flex-col divide-y-2 ${className}`}>
+              <div class="flex-1" />
+              <div class="flex-1" />
+              <div class="flex-1" />
+            </div>
             <code class="text-xs">{token}</code>
           </div>
         ))

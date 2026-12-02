@@ -47,7 +47,7 @@ Pass `suffix` to draw a short text such as a unit inside the input's right edge.
 <NumberField label="Length" suffix="mm" bind:value={length} />
 ```
 
-Pass a `trailing` snippet to draw content such as an icon button inside the right edge, after any `suffix`. `Point` passes it the axis and `Slider` draws it in its readout.
+Pass an `action` with an `icon`, a `label`, and an `onclick` to join an icon button such as a reset button to the frame's right edge, like an input group's addon. The label names the button and shows in its tooltip, and `disabled` dims it while it stays visible. In a `field-grid` the action shares the control column with the frame, so stacked frames still line up. `Point` takes a function from the axis to its action and keeps its axes stacked until each has room for its button.
 
 Pass `state` (`'warn'` or `'error'`) to draw a `warning-dark` or `danger-dark` border. An error also sets `aria-invalid="true"`. `'info'` draws no border. `NumberField`, `Point`, and `Slider` take it, and `Point` gives one state to every axis.
 

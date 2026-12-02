@@ -77,6 +77,9 @@ const SHIPPED_CLASSES = [
   "focus-ring-within",
   "text-display",
   "text-code",
+  "divide-light",
+  "divide-medium",
+  "divide-dark",
   "popover-panel",
   "listbox-option",
   "listbox-heading",
@@ -214,6 +217,7 @@ const CANDIDATES = [
   "table-cell",
   "bg-extralight",
   "bg-gray-0",
+  "divide-y",
   "bg-heading",
   "data-highlighted:bg-danger-light",
   "px-4",
@@ -290,6 +294,11 @@ const declared = (root: Root, selector: string): Map<string, string> =>
 const startsWithClass = (rule: Rule, name: string): boolean =>
   rule.selectors.some((selector) =>
     new RegExp(`^\\.${name}(?![\\w-])`).test(selector),
+  );
+
+const targetsChildrenOfClass = (rule: Rule, name: string): boolean =>
+  rule.selectors.some((selector) =>
+    new RegExp(`^:where\\(\\.${name}(?![\\w-])`).test(selector),
   );
 
 const isContrastGuard = (condition: AtRule): boolean =>
@@ -1219,6 +1228,28 @@ describe("theme stylesheets compiled through Tailwind", () => {
     ).toBe("var(--dark-color-gray-0)");
   });
 
+  it.each([
+    ["divide-light", "var(--color-gray-3)"],
+    ["divide-medium", "var(--color-gray-4)"],
+    ["divide-dark", "var(--color-gray-8)"],
+  ])(
+    "colors all but the last child of a divide-y %s parent with %s, the gray of its border-* twin",
+    (divider, color) => {
+      const parent = element(["divide-y", divider]);
+      const borderColor = (states: string[]) =>
+        cascadedDeclarations(
+          cascade,
+          { classes: [], states, parent },
+          true,
+        ).get("border-color");
+
+      expect([borderColor([]), borderColor(["last-child"])]).toStrictEqual([
+        color,
+        undefined,
+      ]);
+    },
+  );
+
   it("darkens light subtle-2 below gray-7 to a text-grade value and keeps the dark value", () => {
     const emittedTheme = themeRootDeclarations(emitted);
 
@@ -1365,7 +1396,11 @@ describe("theme stylesheets compiled through Tailwind", () => {
   it("emits a rule for every shipped class", () => {
     const missing = SHIPPED_CLASSES.filter(
       (name) =>
-        rulesOf(emitted, (rule) => startsWithClass(rule, name)).length === 0,
+        rulesOf(
+          emitted,
+          (rule) =>
+            startsWithClass(rule, name) || targetsChildrenOfClass(rule, name),
+        ).length === 0,
     );
 
     expect(missing).toStrictEqual([]);
@@ -2300,6 +2335,12 @@ describe("theme stylesheets compiled through Tailwind", () => {
     [
       "a focused middle button above a hovered neighbor",
       ["focus-visible"],
+      ["hover"],
+      [1, 3, 2],
+    ],
+    [
+      "a middle child holding keyboard focus above a hovered neighbor",
+      ["has(:focus-visible)"],
       ["hover"],
       [1, 3, 2],
     ],

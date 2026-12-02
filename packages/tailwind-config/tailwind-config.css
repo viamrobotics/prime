@@ -216,7 +216,7 @@
   }
 }
 
-/* Surface and border shorthands. Each reads a grayscale token, so it follows the dark theme. */
+/* Surface, border, and divider shorthands. Each reads a grayscale token, so it follows the dark theme. */
 @utility bg-extralight {
   @apply bg-gray-0;
 }
@@ -243,6 +243,18 @@
 
 @utility border-dark {
   @apply border-gray-8;
+}
+
+@utility divide-light {
+  @apply divide-gray-3;
+}
+
+@utility divide-medium {
+  @apply divide-gray-4;
+}
+
+@utility divide-dark {
+  @apply divide-gray-8;
 }
 
 @utility text-display {
@@ -672,8 +684,8 @@
  * Joins the direct children of a wrapper into one control, whether or not they wear `button`.
  * Each child after the first overlaps its neighbor by 1px, so two neighbors share one border, and only the outer corners
  * round. An enabled button stacks above a disabled one, so the borders beside a disabled button
- * stay visible. A hovered or focused button stacks above its neighbors, so its border and focus
- * ring are never covered. The layers are `:where()` rules so the focus layer wins by order, and
+ * stay visible. A hovered or focused button stacks above its neighbors, and so does a child that
+ * holds keyboard focus, such as an input frame, so a border or focus ring is never covered. The layers are `:where()` rules so the focus layer wins by order, and
  * `isolate` keeps them inside the group.
  */
 @utility button-group {
@@ -691,7 +703,7 @@
   & > *:where(:not(:disabled, [aria-disabled="true"]):hover) {
     @apply z-2;
   }
-  & > *:where(:focus-visible) {
+  & > *:where(:focus-visible, :has(:focus-visible)) {
     @apply z-3;
   }
 }
