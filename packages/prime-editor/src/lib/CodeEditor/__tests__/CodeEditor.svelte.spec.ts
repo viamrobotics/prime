@@ -14,35 +14,83 @@ import ControlledCodeEditor from './fixtures/ControlledCodeEditor.svelte';
 import LabelledCodeEditor from './fixtures/LabelledCodeEditor.svelte';
 import UnsetCodeEditor from './fixtures/UnsetCodeEditor.svelte';
 
-type EditorProps = ComponentProps<typeof CodeEditor>;
-
-const owner = (container: Element) => container.querySelector('[data-testid="owner"]')?.textContent;
-const contents = (container: Element) => [
-	...container.querySelectorAll<HTMLElement>('.cm-content')
-];
-const count = (container: Element, selector: string) => container.querySelectorAll(selector).length;
-const lines = (content: Element) => [...content.querySelectorAll<HTMLElement>(':scope > .cm-line')];
-const docText = (content: Element) =>
-	lines(content)
-		.map((line) => line.textContent)
-		.join('\n');
-const token = (container: Element, text: string) =>
-	[...container.querySelectorAll('.cm-line span')].find((span) => span.textContent === text);
-const textboxNamed = (name: string) => page.getByRole('textbox', { name, exact: true });
-const lineWithText = (content: Element, text: string) =>
-	lines(content).find((line) => line.textContent === text);
-
 const IS_MAC = navigator.platform.includes('Mac');
 const MODIFIER = IS_MAC ? 'Meta' : 'Control';
 const EXPAND_KEY = IS_MAC ? '{Meta>}{Alt>}]{/Alt}{/Meta}' : '{Control>}{Shift>}]{/Shift}{/Control}';
 const LONG_ORIGINAL = Array.from({ length: 30 }, (_, index) => `line ${index}`).join('\n');
 const LONG_VALUE = LONG_ORIGINAL.replace('line 0', 'line zero');
-const SPLIT_PROPS = {
+const splitProps = {
 	value: 'a\nb',
 	original: 'a\nB',
 	diff: 'split',
 	'aria-label': 'Program'
 } as const;
+
+const boundSplitProps = { initial: 'a\nb\nc', original: 'a\nB\nc', diff: 'split' } as const;
+const unifiedDiffProps = { value: 'a\nb\nc', original: 'a\nB\nc', 'aria-label': 'Robot config' };
+const searchProps = { value: 'alpha\nbeta\nalpha', 'aria-label': 'Robot config' };
+const foldProps = {
+	value: '{\n  "a": 1,\n  "b": 2\n}',
+	language: 'json',
+	'aria-label': 'Robot config'
+} as const;
+
+const routedProps = {
+	value: 'x',
+	id: 'config-editor',
+	class: ['max-h-64', { 'w-full': true }],
+	'data-kind': 'config',
+	'aria-label': 'Config',
+	'aria-required': true
+} as const;
+
+type EditorProps = ComponentProps<typeof CodeEditor>;
+
+function readOwner(container: Element) {
+	return container.querySelector('[data-testid="owner"]')?.textContent;
+}
+
+function queryContents(container: Element) {
+	return [...container.querySelectorAll<HTMLElement>('.cm-content')];
+}
+
+function count(container: Element, selector: string) {
+	return container.querySelectorAll(selector).length;
+}
+
+function queryLines(content: Element) {
+	return [...content.querySelectorAll<HTMLElement>(':scope > .cm-line')];
+}
+
+function readDocText(content: Element) {
+	return queryLines(content)
+		.map((line) => line.textContent)
+		.join('\n');
+}
+
+function queryToken(container: Element, text: string) {
+	return [...container.querySelectorAll('.cm-line span')].find((span) => span.textContent === text);
+}
+
+function queryTextbox(name: string) {
+	return page.getByRole('textbox', { name, exact: true });
+}
+
+function queryLineWithText(content: Element, text: string) {
+	return queryLines(content).find((line) => line.textContent === text);
+}
+
+function readPlaceholder(container: Element) {
+	return container.querySelector('.cm-placeholder')?.textContent;
+}
+
+function queryFoldMarker(container: Element) {
+	return container.querySelector<HTMLElement>('.cm-foldGutter [title="Fold line"]');
+}
+
+function readChangedLine(container: Element) {
+	return container.querySelector('.cm-changedLine')?.textContent;
+}
 
 async function typeAtLineEnd(line: HTMLElement, text: string) {
 	await userEvent.click(line);
@@ -51,8 +99,8 @@ async function typeAtLineEnd(line: HTMLElement, text: string) {
 }
 
 async function openSearch(container: Element) {
-	const [content] = contents(container);
-	await userEvent.click(lines(content)[1]);
+	const [content] = queryContents(container);
+	await userEvent.click(queryLines(content)[1]);
 	await userEvent.keyboard(`{${MODIFIER}>}f{/${MODIFIER}}`);
 	await expect.poll(() => count(container, '.cm-search')).toBe(1);
 }
@@ -61,23 +109,24 @@ describe('CodeEditor', () => {
 	describe('value binding', () => {
 		it('writes typed text to bind:value', async () => {
 			const { container } = render(BoundCodeEditor, { props: { initial: 'hello' } });
-			const [content] = contents(container);
+			const [content] = queryContents(container);
 
-			await typeAtLineEnd(lines(content)[0], ' world');
+			await typeAtLineEnd(queryLines(content)[0], ' world');
 
-			expect(owner(container)).toBe('hello world');
-			expect(docText(content)).toBe('hello world');
+			expect(readOwner(container)).toBe('hello world');
+			expect(readDocText(content)).toBe('hello world');
 		});
 
 		it('shows an outside write to value in the doc', async () => {
 			const { container } = render(BoundCodeEditor, {
 				props: { initial: 'before', replacement: 'after\nsecond line' }
 			});
-			const [content] = contents(container);
+
+			const [content] = queryContents(container);
 
 			await userEvent.click(page.getByRole('button', { name: 'Replace' }));
 
-			await expect.poll(() => docText(content)).toBe('after\nsecond line');
+			await expect.poll(() => readDocText(content)).toBe('after\nsecond line');
 		});
 
 		it('does not write an outside change to value back through a function binding', async () => {
@@ -85,11 +134,12 @@ describe('CodeEditor', () => {
 			const { container } = render(ControlledCodeEditor, {
 				props: { initial: 'before', replacement: 'after', record }
 			});
-			const [content] = contents(container);
+
+			const [content] = queryContents(container);
 
 			await userEvent.click(page.getByRole('button', { name: 'Replace' }));
 
-			await expect.poll(() => docText(content)).toBe('after');
+			await expect.poll(() => readDocText(content)).toBe('after');
 			expect(record).not.toHaveBeenCalled();
 		});
 
@@ -98,13 +148,14 @@ describe('CodeEditor', () => {
 			const { container } = render(ControlledCodeEditor, {
 				props: { initial: 'hello', isAccepting: false, record }
 			});
-			const [content] = contents(container);
 
-			await typeAtLineEnd(lines(content)[0], '!');
+			const [content] = queryContents(container);
+
+			await typeAtLineEnd(queryLines(content)[0], '!');
 
 			expect(record).toHaveBeenCalledWith('hello!');
-			await expect.poll(() => docText(content)).toBe('hello');
-			expect(owner(container)).toBe('hello');
+			await expect.poll(() => readDocText(content)).toBe('hello');
+			expect(readOwner(container)).toBe('hello');
 		});
 
 		it('keeps the doc a function binding accepts', async () => {
@@ -112,26 +163,27 @@ describe('CodeEditor', () => {
 			const { container } = render(ControlledCodeEditor, {
 				props: { initial: 'hello', isAccepting: true, record }
 			});
-			const [content] = contents(container);
 
-			await typeAtLineEnd(lines(content)[0], '!');
+			const [content] = queryContents(container);
+
+			await typeAtLineEnd(queryLines(content)[0], '!');
 
 			expect(record.mock.calls.map(([next]) => next)).toEqual(['hello!']);
-			expect(docText(content)).toBe('hello!');
-			expect(owner(container)).toBe('hello!');
+			expect(readDocText(content)).toBe('hello!');
+			expect(readOwner(container)).toBe('hello!');
 		});
 
 		it('starts empty when the bound value is undefined and writes typed text to it', async () => {
 			const { container } = render(UnsetCodeEditor);
-			const [content] = contents(container);
+			const [content] = queryContents(container);
 
-			expect(docText(content)).toBe('');
-			expect(owner(container)).toBe('unset');
+			expect(readDocText(content)).toBe('');
+			expect(readOwner(container)).toBe('unset');
 
-			await typeAtLineEnd(lines(content)[0], 'hi');
+			await typeAtLineEnd(queryLines(content)[0], 'hi');
 
-			expect(owner(container)).toBe('hi');
-			expect(docText(content)).toBe('hi');
+			expect(readOwner(container)).toBe('hi');
+			expect(readDocText(content)).toBe('hi');
 		});
 	});
 
@@ -150,34 +202,37 @@ describe('CodeEditor', () => {
 			const { container, rerender } = render(CodeEditor, {
 				props: { value: 'a\nb', 'aria-label': 'Robot config' }
 			});
-			const [content] = contents(container);
+
+			const [content] = queryContents(container);
 
 			await rerender(patch);
 
-			expect(contents(container)[0]).toBe(content);
+			expect(queryContents(container)[0]).toBe(content);
 		});
 
 		it('rebuilds the editor when the layout switches from unified to split', async () => {
 			const { container, rerender } = render(CodeEditor, {
 				props: { value: 'a\nb', original: 'a\nB', 'aria-label': 'Robot config' }
 			});
-			const [content] = contents(container);
+
+			const [content] = queryContents(container);
 
 			await rerender({ diff: 'split' });
 
-			await expect.poll(() => contents(container)).toHaveLength(2);
-			expect(contents(container)).not.toContain(content);
+			await expect.poll(() => queryContents(container)).toHaveLength(2);
+			expect(queryContents(container)).not.toContain(content);
 		});
 
 		it('rebuilds the editor when collapseUnchanged changes', async () => {
 			const { container, rerender } = render(CodeEditor, {
 				props: { value: LONG_VALUE, original: LONG_ORIGINAL, 'aria-label': 'Robot config' }
 			});
-			const [content] = contents(container);
+
+			const [content] = queryContents(container);
 
 			await rerender({ collapseUnchanged: true });
 
-			await expect.poll(() => contents(container)[0]).not.toBe(content);
+			await expect.poll(() => queryContents(container)[0]).not.toBe(content);
 		});
 	});
 
@@ -187,12 +242,15 @@ describe('CodeEditor', () => {
 				props: { value: '[true]', language: 'json', 'aria-label': 'Robot config' }
 			});
 
-			await expect.poll(() => token(container, 'true')?.className).toContain('tok-bool');
+			await expect.poll(() => queryToken(container, 'true')?.className).toContain('tok-bool');
 
 			await rerender({ language: 'python' });
 
-			await expect.poll(() => token(container, 'true')?.className).toContain('tok-variableName');
-			expect(token(container, 'true')?.className).not.toContain('tok-bool');
+			await expect
+				.poll(() => queryToken(container, 'true')?.className)
+				.toContain('tok-variableName');
+
+			expect(queryToken(container, 'true')?.className).not.toContain('tok-bool');
 		});
 	});
 
@@ -201,24 +259,26 @@ describe('CodeEditor', () => {
 			const { container } = render(BoundCodeEditor, {
 				props: { initial: 'locked', readonly: true }
 			});
-			const [content] = contents(container);
 
-			await typeAtLineEnd(lines(content)[0], 'x');
+			const [content] = queryContents(container);
 
-			expect(docText(content)).toBe('locked');
-			expect(owner(container)).toBe('locked');
+			await typeAtLineEnd(queryLines(content)[0], 'x');
+
+			expect(readDocText(content)).toBe('locked');
+			expect(readOwner(container)).toBe('locked');
 		});
 
 		it('accepts typed input once readonly is cleared', async () => {
 			const { container, rerender } = render(BoundCodeEditor, {
 				props: { initial: 'locked', readonly: true }
 			});
-			const [content] = contents(container);
+
+			const [content] = queryContents(container);
 
 			await rerender({ readonly: false });
-			await typeAtLineEnd(lines(content)[0], 'x');
+			await typeAtLineEnd(queryLines(content)[0], 'x');
 
-			expect(owner(container)).toBe('lockedx');
+			expect(readOwner(container)).toBe('lockedx');
 		});
 
 		it('keeps a readonly editor in the tab order with tabindex 0', () => {
@@ -226,7 +286,7 @@ describe('CodeEditor', () => {
 				props: { value: 'locked', readonly: true, 'aria-label': 'Robot config' }
 			});
 
-			expect(contents(container)[0].getAttribute('tabindex')).toBe('0');
+			expect(queryContents(container)[0].getAttribute('tabindex')).toBe('0');
 		});
 
 		it('exposes aria-readonly on a readonly editor', () => {
@@ -234,7 +294,7 @@ describe('CodeEditor', () => {
 				props: { value: 'locked', readonly: true, 'aria-label': 'Robot config' }
 			});
 
-			expect(contents(container)[0].getAttribute('aria-readonly')).toBe('true');
+			expect(queryContents(container)[0].getAttribute('aria-readonly')).toBe('true');
 		});
 	});
 
@@ -245,7 +305,8 @@ describe('CodeEditor', () => {
 				const { container } = render(CodeEditor, {
 					props: { value: 'off', disabled: true, readonly, 'aria-label': 'Robot config' }
 				});
-				const [content] = contents(container);
+
+				const [content] = queryContents(container);
 
 				expect(content.getAttribute('aria-disabled')).toBe('true');
 				expect(content.getAttribute('tabindex')).toBeNull();
@@ -256,35 +317,37 @@ describe('CodeEditor', () => {
 			const { container } = render(BoundCodeEditor, {
 				props: { initial: 'off', disabled: true }
 			});
-			const [content] = contents(container);
 
-			await typeAtLineEnd(lines(content)[0], '!');
+			const [content] = queryContents(container);
+
+			await typeAtLineEnd(queryLines(content)[0], '!');
 
 			expect(content.ownerDocument.activeElement?.tagName).toBe('BODY');
-			expect(owner(container)).toBe('off');
+			expect(readOwner(container)).toBe('off');
 		});
 
 		it('accepts input again and drops aria-disabled once disabled is cleared', async () => {
 			const { container, rerender } = render(BoundCodeEditor, {
 				props: { initial: 'off', disabled: true }
 			});
-			const [content] = contents(container);
+
+			const [content] = queryContents(container);
 
 			await rerender({ disabled: false });
-			await typeAtLineEnd(lines(content)[0], '!');
+			await typeAtLineEnd(queryLines(content)[0], '!');
 
 			expect(content.getAttribute('aria-disabled')).toBeNull();
-			expect(owner(container)).toBe('off!');
+			expect(readOwner(container)).toBe('off!');
 		});
 
 		it.each([
 			{ side: 'original', index: 0 },
 			{ side: 'value', index: 1 }
 		])('disables the $side side of a split diff', async ({ index }) => {
-			const { container } = render(CodeEditor, { props: { ...SPLIT_PROPS, disabled: true } });
+			const { container } = render(CodeEditor, { props: { ...splitProps, disabled: true } });
 
-			await expect.poll(() => contents(container)).toHaveLength(2);
-			const side = contents(container)[index];
+			await expect.poll(() => queryContents(container)).toHaveLength(2);
+			const side = queryContents(container)[index];
 
 			expect(side.getAttribute('aria-disabled')).toBe('true');
 			expect(side.getAttribute('tabindex')).toBeNull();
@@ -292,14 +355,12 @@ describe('CodeEditor', () => {
 	});
 
 	describe('placeholder', () => {
-		const shown = (container: Element) => container.querySelector('.cm-placeholder')?.textContent;
-
 		it('shows the placeholder while the document is empty', () => {
 			const { container } = render(BoundCodeEditor, {
 				props: { initial: '', placeholder: 'Paste a config' }
 			});
 
-			expect(shown(container)).toBe('Paste a config');
+			expect(readPlaceholder(container)).toBe('Paste a config');
 		});
 
 		it('follows the placeholder prop', async () => {
@@ -309,19 +370,20 @@ describe('CodeEditor', () => {
 
 			await rerender({ placeholder: 'Type a query' });
 
-			await expect.poll(() => shown(container)).toBe('Type a query');
+			await expect.poll(() => readPlaceholder(container)).toBe('Type a query');
 		});
 
 		it('hides the placeholder once the document has text', async () => {
 			const { container } = render(BoundCodeEditor, {
 				props: { initial: '', placeholder: 'Paste a config' }
 			});
-			const [content] = contents(container);
+
+			const [content] = queryContents(container);
 
 			await userEvent.click(content);
 			await userEvent.keyboard('x');
 
-			await expect.poll(() => shown(container)).toBeUndefined();
+			await expect.poll(() => readPlaceholder(container)).toBeUndefined();
 		});
 	});
 
@@ -349,7 +411,7 @@ describe('CodeEditor', () => {
 				props: { value: 'one', 'aria-label': 'Robot config' }
 			});
 
-			expect(contents(container)[0].className).not.toContain('cm-lineWrapping');
+			expect(queryContents(container)[0].className).not.toContain('cm-lineWrapping');
 		});
 
 		it('wraps lines with wrapLines', async () => {
@@ -359,19 +421,19 @@ describe('CodeEditor', () => {
 
 			await rerender({ wrapLines: true });
 
-			await expect.poll(() => contents(container)[0].className).toContain('cm-lineWrapping');
+			await expect.poll(() => queryContents(container)[0].className).toContain('cm-lineWrapping');
 		});
 	});
 
 	describe('keyboard', () => {
 		it('moves focus out of the editor on Tab without changing the document', async () => {
 			const { container } = render(BoundCodeEditor, { props: { initial: 'hello' } });
-			const [content] = contents(container);
+			const [content] = queryContents(container);
 
-			await userEvent.click(lines(content)[0]);
+			await userEvent.click(queryLines(content)[0]);
 			await userEvent.keyboard('{Tab}');
 
-			expect(docText(content)).toBe('hello');
+			expect(readDocText(content)).toBe('hello');
 			expect(content.ownerDocument.activeElement?.textContent).toBe('Replace');
 		});
 
@@ -379,9 +441,10 @@ describe('CodeEditor', () => {
 			const { container } = render(CodeEditor, {
 				props: { value: 'alpha beta alpha', 'aria-label': 'Robot config' }
 			});
-			const [content] = contents(container);
 
-			await userEvent.click(lines(content)[0]);
+			const [content] = queryContents(container);
+
+			await userEvent.click(queryLines(content)[0]);
 			await userEvent.keyboard('{Home}');
 			await userEvent.keyboard('{Shift>}{ArrowRight>5/}{/Shift}');
 
@@ -390,8 +453,6 @@ describe('CodeEditor', () => {
 	});
 
 	describe('search', () => {
-		const searchProps = { value: 'alpha\nbeta\nalpha', 'aria-label': 'Robot config' };
-
 		it('opens a search panel from the keyboard', async () => {
 			const { container } = render(CodeEditor, { props: searchProps });
 
@@ -420,30 +481,22 @@ describe('CodeEditor', () => {
 	});
 
 	describe('folding', () => {
-		const foldProps = {
-			value: '{\n  "a": 1,\n  "b": 2\n}',
-			language: 'json',
-			'aria-label': 'Robot config'
-		} as const;
-		const foldMarker = (container: Element) =>
-			container.querySelector<HTMLElement>('.cm-foldGutter [title="Fold line"]');
-
 		it('folds a block from the gutter', async () => {
 			const { container } = render(CodeEditor, { props: foldProps });
-			const [content] = contents(container);
+			const [content] = queryContents(container);
 			await expect.poll(() => count(container, '.cm-foldGutter [title="Fold line"]')).toBe(1);
 
-			await userEvent.click(foldMarker(container)!);
+			await userEvent.click(queryFoldMarker(container)!);
 
 			await expect.poll(() => count(content, '.cm-foldPlaceholder')).toBe(1);
-			expect(lines(content)).toHaveLength(1);
+			expect(queryLines(content)).toHaveLength(1);
 		});
 
 		it('leaves the expand key to the next binding when no collapsed lines touch the cursor', async () => {
 			const { container } = render(CodeEditor, { props: foldProps });
-			const [content] = contents(container);
+			const [content] = queryContents(container);
 			await expect.poll(() => count(container, '.cm-foldGutter [title="Fold line"]')).toBe(1);
-			await userEvent.click(foldMarker(container)!);
+			await userEvent.click(queryFoldMarker(container)!);
 			await expect.poll(() => count(content, '.cm-foldPlaceholder')).toBe(1);
 			const view = EditorView.findFromDOM(content as HTMLElement)!;
 
@@ -468,7 +521,7 @@ describe('CodeEditor', () => {
 				props: { value: 'print(1)', language: 'python', 'aria-label': 'Script' }
 			});
 
-			await expect.element(textboxNamed('Script')).toHaveAttribute('contenteditable', 'true');
+			await expect.element(queryTextbox('Script')).toHaveAttribute('contenteditable', 'true');
 		});
 
 		it('requires an accessible name', () => {
@@ -481,7 +534,7 @@ describe('CodeEditor', () => {
 		it('names the textbox with aria-labelledby', async () => {
 			render(LabelledCodeEditor);
 
-			await expect.element(textboxNamed('Query')).toHaveAttribute('contenteditable', 'true');
+			await expect.element(queryTextbox('Query')).toHaveAttribute('contenteditable', 'true');
 		});
 
 		it('names a unified diff textbox exactly as given', async () => {
@@ -489,55 +542,55 @@ describe('CodeEditor', () => {
 				props: { value: 'a\nb', original: 'a\nB', 'aria-label': 'Program' }
 			});
 
-			await expect.poll(() => textboxNamed('Program').elements()).toHaveLength(1);
+			await expect.poll(() => queryTextbox('Program').elements()).toHaveLength(1);
 			expect(page.getByRole('textbox', { name: 'original' }).elements()).toHaveLength(0);
 		});
 
 		it('names the original split textbox with the aria-label followed by original', async () => {
-			render(CodeEditor, { props: SPLIT_PROPS });
+			render(CodeEditor, { props: splitProps });
 
-			await expect.poll(() => textboxNamed('Program, original').elements()).toHaveLength(1);
+			await expect.poll(() => queryTextbox('Program, original').elements()).toHaveLength(1);
 		});
 
 		it('names the value split textbox with the aria-label as given', async () => {
-			render(CodeEditor, { props: SPLIT_PROPS });
+			render(CodeEditor, { props: splitProps });
 
-			await expect.poll(() => textboxNamed('Program').elements()).toHaveLength(1);
+			await expect.poll(() => queryTextbox('Program').elements()).toHaveLength(1);
 		});
 
 		it('names the original split textbox with the label text followed by original', async () => {
 			render(LabelledCodeEditor, { props: { isSplit: true } });
 
-			await expect.poll(() => textboxNamed('Query original').elements()).toHaveLength(1);
+			await expect.poll(() => queryTextbox('Query original').elements()).toHaveLength(1);
 		});
 
 		it('names the value split textbox with the label text as given', async () => {
 			render(LabelledCodeEditor, { props: { isSplit: true } });
 
-			await expect.poll(() => textboxNamed('Query').elements()).toHaveLength(1);
+			await expect.poll(() => queryTextbox('Query').elements()).toHaveLength(1);
 		});
 
 		it('names the original split textbox from aria-labelledby when aria-label is also given', async () => {
 			render(LabelledCodeEditor, { props: { isSplit: true, label: 'Fallback' } });
 
-			await expect.poll(() => textboxNamed('Query original').elements()).toHaveLength(1);
-			expect(textboxNamed('Fallback, original').elements()).toHaveLength(0);
+			await expect.poll(() => queryTextbox('Query original').elements()).toHaveLength(1);
+			expect(queryTextbox('Fallback, original').elements()).toHaveLength(0);
 		});
 
 		it('renames the original split textbox when aria-label changes', async () => {
-			const { rerender } = render(CodeEditor, { props: SPLIT_PROPS });
+			const { rerender } = render(CodeEditor, { props: splitProps });
 
 			await rerender({ 'aria-label': 'Script' });
 
-			await expect.poll(() => textboxNamed('Script, original').elements()).toHaveLength(1);
+			await expect.poll(() => queryTextbox('Script, original').elements()).toHaveLength(1);
 		});
 
 		it('renames the value split textbox when aria-label changes', async () => {
-			const { rerender } = render(CodeEditor, { props: SPLIT_PROPS });
+			const { rerender } = render(CodeEditor, { props: splitProps });
 
 			await rerender({ 'aria-label': 'Script' });
 
-			await expect.poll(() => textboxNamed('Script').elements()).toHaveLength(1);
+			await expect.poll(() => queryTextbox('Script').elements()).toHaveLength(1);
 			expect(page.getByRole('textbox', { name: 'Program' }).elements()).toHaveLength(0);
 		});
 
@@ -546,7 +599,7 @@ describe('CodeEditor', () => {
 
 			await rerender({ labelledby: 'other-label' });
 
-			await expect.poll(() => textboxNamed('Other original').elements()).toHaveLength(1);
+			await expect.poll(() => queryTextbox('Other original').elements()).toHaveLength(1);
 		});
 
 		it('renames the value split textbox when aria-labelledby changes', async () => {
@@ -554,24 +607,20 @@ describe('CodeEditor', () => {
 
 			await rerender({ labelledby: 'other-label' });
 
-			await expect.poll(() => textboxNamed('Other').elements()).toHaveLength(1);
+			await expect.poll(() => queryTextbox('Other').elements()).toHaveLength(1);
 		});
 	});
 
 	describe('unified diff', () => {
-		const changedLine = (container: Element) =>
-			container.querySelector('.cm-changedLine')?.textContent;
-		const diffProps = { value: 'a\nb\nc', original: 'a\nB\nc', 'aria-label': 'Robot config' };
-
 		it('renders the unified diff in a single editor', async () => {
-			const { container } = render(CodeEditor, { props: diffProps });
+			const { container } = render(CodeEditor, { props: unifiedDiffProps });
 
-			await expect.poll(() => changedLine(container)).toBe('b');
-			expect(contents(container)).toHaveLength(1);
+			await expect.poll(() => readChangedLine(container)).toBe('b');
+			expect(queryContents(container)).toHaveLength(1);
 		});
 
 		it('shows the original text of a changed line as a deleted chunk', async () => {
-			const { container } = render(CodeEditor, { props: diffProps });
+			const { container } = render(CodeEditor, { props: unifiedDiffProps });
 
 			await expect
 				.poll(() => container.querySelector('.cm-deletedChunk')?.textContent)
@@ -579,69 +628,67 @@ describe('CodeEditor', () => {
 		});
 
 		it('clears the marks when original equals value', async () => {
-			const { container, rerender } = render(CodeEditor, { props: diffProps });
-			await expect.poll(() => changedLine(container)).toBe('b');
+			const { container, rerender } = render(CodeEditor, { props: unifiedDiffProps });
+			await expect.poll(() => readChangedLine(container)).toBe('b');
 
 			await rerender({ original: 'a\nb\nc' });
 
-			await expect.poll(() => changedLine(container)).toBeUndefined();
+			await expect.poll(() => readChangedLine(container)).toBeUndefined();
 		});
 
 		it('follows a new original', async () => {
-			const { container, rerender } = render(CodeEditor, { props: diffProps });
-			await expect.poll(() => changedLine(container)).toBe('b');
+			const { container, rerender } = render(CodeEditor, { props: unifiedDiffProps });
+			await expect.poll(() => readChangedLine(container)).toBe('b');
 
 			await rerender({ original: 'a\nb\nC' });
 
-			await expect.poll(() => changedLine(container)).toBe('c');
+			await expect.poll(() => readChangedLine(container)).toBe('c');
 		});
 
 		it('removes the marks when original is cleared', async () => {
-			const { container, rerender } = render(CodeEditor, { props: diffProps });
-			await expect.poll(() => changedLine(container)).toBe('b');
+			const { container, rerender } = render(CodeEditor, { props: unifiedDiffProps });
+			await expect.poll(() => readChangedLine(container)).toBe('b');
 
 			await rerender({ original: undefined });
 
-			await expect.poll(() => changedLine(container)).toBeUndefined();
+			await expect.poll(() => readChangedLine(container)).toBeUndefined();
 		});
 	});
 
 	describe('split diff', () => {
-		const splitProps = { initial: 'a\nb\nc', original: 'a\nB\nc', diff: 'split' } as const;
-
 		it('renders two editors', async () => {
-			const { container } = render(BoundCodeEditor, { props: splitProps });
+			const { container } = render(BoundCodeEditor, { props: boundSplitProps });
 
-			await expect.poll(() => contents(container)).toHaveLength(2);
+			await expect.poll(() => queryContents(container)).toHaveLength(2);
 			expect(count(container, '.cm-mergeView')).toBe(1);
 		});
 
 		it('blocks typing on the original side', async () => {
-			const { container } = render(BoundCodeEditor, { props: splitProps });
-			await expect.poll(() => contents(container)).toHaveLength(2);
-			const [originalSide] = contents(container);
+			const { container } = render(BoundCodeEditor, { props: boundSplitProps });
+			await expect.poll(() => queryContents(container)).toHaveLength(2);
+			const [originalSide] = queryContents(container);
 
-			await typeAtLineEnd(lines(originalSide)[2], 'x');
+			await typeAtLineEnd(queryLines(originalSide)[2], 'x');
 
-			expect(docText(originalSide)).toBe('a\nB\nc');
-			expect(owner(container)).toBe('a\nb\nc');
+			expect(readDocText(originalSide)).toBe('a\nB\nc');
+			expect(readOwner(container)).toBe('a\nb\nc');
 		});
 
 		it('writes typing on the value side to bind:value and leaves the original side', async () => {
-			const { container } = render(BoundCodeEditor, { props: splitProps });
-			await expect.poll(() => contents(container)).toHaveLength(2);
-			const [originalSide, valueSide] = contents(container);
+			const { container } = render(BoundCodeEditor, { props: boundSplitProps });
+			await expect.poll(() => queryContents(container)).toHaveLength(2);
+			const [originalSide, valueSide] = queryContents(container);
 
-			await typeAtLineEnd(lines(valueSide)[2], 'x');
+			await typeAtLineEnd(queryLines(valueSide)[2], 'x');
 
-			expect(owner(container)).toBe('a\nb\ncx');
-			expect(docText(originalSide)).toBe('a\nB\nc');
+			expect(readOwner(container)).toBe('a\nb\ncx');
+			expect(readDocText(originalSide)).toBe('a\nB\nc');
 		});
 
 		it('marks only the original side aria-readonly', async () => {
-			const { container } = render(CodeEditor, { props: SPLIT_PROPS });
-			await expect.poll(() => contents(container)).toHaveLength(2);
-			const [originalSide, valueSide] = contents(container);
+			const { container } = render(CodeEditor, { props: splitProps });
+			await expect.poll(() => queryContents(container)).toHaveLength(2);
+			const [originalSide, valueSide] = queryContents(container);
 
 			expect(originalSide.getAttribute('aria-readonly')).toBe('true');
 			expect(valueSide.getAttribute('aria-readonly')).toBeNull();
@@ -649,10 +696,11 @@ describe('CodeEditor', () => {
 
 		it('invalidates only the value side', async () => {
 			const { container } = render(CodeEditor, {
-				props: { ...SPLIT_PROPS, 'aria-invalid': true }
+				props: { ...splitProps, 'aria-invalid': true }
 			});
-			await expect.poll(() => contents(container)).toHaveLength(2);
-			const [originalSide, valueSide] = contents(container);
+
+			await expect.poll(() => queryContents(container)).toHaveLength(2);
+			const [originalSide, valueSide] = queryContents(container);
 
 			expect(originalSide.getAttribute('aria-invalid')).toBeNull();
 			expect(valueSide.getAttribute('aria-invalid')).toBe('true');
@@ -669,6 +717,7 @@ describe('CodeEditor', () => {
 				const { container, rerender } = render(CodeEditor, {
 					props: { value: LONG_VALUE, original: LONG_ORIGINAL, diff, 'aria-label': 'Robot config' }
 				});
+
 				await expect.poll(() => count(container, '.cm-changedLine')).toBe(changedLines);
 				expect(count(container, '.cm-collapsedLines')).toBe(0);
 
@@ -696,35 +745,27 @@ describe('CodeEditor', () => {
 						'aria-label': 'Robot config'
 					}
 				});
-				await expect.poll(() => count(container, '.cm-collapsedLines')).toBe(collapsedRuns);
-				const content = contents(container)[index];
-				expect(lineWithText(content, 'line 29')).toBeUndefined();
 
-				await userEvent.click(lineWithText(content, 'line 3')!);
+				await expect.poll(() => count(container, '.cm-collapsedLines')).toBe(collapsedRuns);
+				const content = queryContents(container)[index];
+				expect(queryLineWithText(content, 'line 29')).toBeUndefined();
+
+				await userEvent.click(queryLineWithText(content, 'line 3')!);
 				await userEvent.keyboard(EXPAND_KEY);
 
 				await expect.poll(() => count(container, '.cm-collapsedLines')).toBe(0);
-				for (const side of contents(container)) {
-					expect(lineWithText(side, 'line 29')?.textContent).toBe('line 29');
+				for (const side of queryContents(container)) {
+					expect(queryLineWithText(side, 'line 29')?.textContent).toBe('line 29');
 				}
 			}
 		);
 	});
 
 	describe('aria and attribute routing', () => {
-		const routedProps = {
-			value: 'x',
-			id: 'config-editor',
-			class: ['max-h-64', { 'w-full': true }],
-			'data-kind': 'config',
-			'aria-label': 'Config',
-			'aria-required': true
-		} as const;
-
 		it('puts an aria attribute other than the name on the textbox', async () => {
 			render(CodeEditor, { props: routedProps });
 
-			await expect.element(textboxNamed('Config')).toHaveAttribute('aria-required', 'true');
+			await expect.element(queryTextbox('Config')).toHaveAttribute('aria-required', 'true');
 		});
 
 		it('keeps every aria attribute off the outer element', () => {
@@ -745,7 +786,7 @@ describe('CodeEditor', () => {
 		it('wraps the editing surface in the outer element', () => {
 			const { container } = render(CodeEditor, { props: routedProps });
 
-			expect(textboxNamed('Config').element().closest('#config-editor')).toBe(
+			expect(queryTextbox('Config').element().closest('#config-editor')).toBe(
 				container.querySelector('#config-editor')
 			);
 		});
@@ -754,7 +795,7 @@ describe('CodeEditor', () => {
 			const onfocusin = vi.fn();
 			render(CodeEditor, { props: { ...routedProps, onfocusin } });
 
-			await userEvent.click(textboxNamed('Config'));
+			await userEvent.click(queryTextbox('Config'));
 
 			expect(onfocusin).toHaveBeenCalledOnce();
 		});
@@ -768,7 +809,7 @@ describe('CodeEditor', () => {
 				props: { value: '{', 'aria-label': 'Config', [attribute]: value }
 			});
 
-			await expect.element(textboxNamed('Config')).toHaveAttribute(attribute, expected);
+			await expect.element(queryTextbox('Config')).toHaveAttribute(attribute, expected);
 		});
 
 		it.each([
@@ -781,7 +822,7 @@ describe('CodeEditor', () => {
 
 			await rerender({ [attribute]: undefined });
 
-			await expect.element(textboxNamed('Config')).not.toHaveAttribute(attribute);
+			await expect.element(queryTextbox('Config')).not.toHaveAttribute(attribute);
 		});
 
 		it('sets aria-invalid to false on the textbox when it changes to false', async () => {
@@ -791,7 +832,7 @@ describe('CodeEditor', () => {
 
 			await rerender({ 'aria-invalid': false });
 
-			await expect.element(textboxNamed('Config')).toHaveAttribute('aria-invalid', 'false');
+			await expect.element(queryTextbox('Config')).toHaveAttribute('aria-invalid', 'false');
 		});
 	});
 });

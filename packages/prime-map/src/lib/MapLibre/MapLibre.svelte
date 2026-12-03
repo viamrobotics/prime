@@ -30,7 +30,7 @@ competes with the host page. Children read the map through `useMapLibre`.
 	import { onMount, tick, untrack, type Snippet } from 'svelte';
 
 	import { DEFAULT_MAX_ZOOM } from '../providers/default-max-zoom.ts';
-	import { DEFAULT_CENTER, DEFAULT_ZOOM } from './map-libre.ts';
+	import { DEFAULT_ZOOM, defaultCenter } from './map-libre.ts';
 	import { MapProviders, type MapProvider } from '../providers/map-provider.ts';
 	import { SATELLITE_LAYER_ID } from '../providers/open-street-map-style.ts';
 	import { resolveStyleSpecification } from '../providers/style-specification.ts';
@@ -96,7 +96,7 @@ competes with the host page. Children read the map through `useMapLibre`.
 
 	// The bindables take no fallback, so a binding may start `undefined`. Resolved before the
 	// context reads them.
-	const requestedCenter = $derived(center ?? DEFAULT_CENTER);
+	const requestedCenter = $derived(center ?? defaultCenter);
 	const requestedZoom = $derived(zoom ?? DEFAULT_ZOOM);
 	const isSatellite = $derived(satellite ?? false);
 

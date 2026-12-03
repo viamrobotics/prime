@@ -31,6 +31,7 @@ const OPAQUE_RGB = {
 	successWord: { light: [192.64, 243.14, 196.2], dark: [32.76, 76.06, 38.86] },
 	dangerWord: { light: [251.86, 209.12, 208.8], dark: [85.58, 41.26, 41.38] }
 } as const;
+
 const UNCHANGED_LINES = 'one\ntwo\nthree\nfour\nfive\n';
 const readonlyExtensions = [
 	EditorState.readOnly.of(true),
@@ -42,58 +43,55 @@ let host: HTMLElement | undefined;
 let mergeView: MergeView | undefined;
 let editorView: EditorView | undefined;
 
-afterEach(() => {
-	mergeView?.destroy();
-	editorView?.destroy();
-	mergeView = undefined;
-	editorView = undefined;
-	host?.remove();
-});
-
-const mountHost = (scopeClass?: string) => {
+function mountHost(scopeClass?: string) {
 	host?.remove();
 	host = document.createElement('div');
 	if (scopeClass) host.className = scopeClass;
 	document.body.append(host);
 	return host;
-};
+}
 
-const mountEditor = (extensions: Extension[], doc = SOURCE, scopeClass?: string) => {
+function mountEditor(extensions: Extension[], doc = SOURCE, scopeClass?: string) {
 	editorView = new EditorView({
 		doc,
 		extensions: [codeEditorTheme, ...extensions],
 		parent: mountHost(scopeClass)
 	});
+
 	return editorView.dom;
-};
+}
 
-const mount = (scopeClass?: string) =>
-	mountEditor([javascript(), lineNumbers()], SOURCE, scopeClass);
+function mount(scopeClass?: string) {
+	return mountEditor([javascript(), lineNumbers()], SOURCE, scopeClass);
+}
 
-const mountWithActiveLine = (doc: string) =>
-	mountEditor(
+function mountWithActiveLine(doc: string) {
+	return mountEditor(
 		[lineNumbers(), highlightActiveLine(), highlightActiveLineGutter(), placeholder('Empty')],
 		doc
 	);
+}
 
-const mountDisabledEmpty = () =>
-	mountEditor(
+function mountDisabledEmpty() {
+	return mountEditor(
 		[placeholder('Empty'), EditorView.contentAttributes.of({ 'aria-disabled': 'true' })],
 		''
 	);
+}
 
-const mountSplitDiff = (scopeClass?: string) => {
+function mountSplitDiff(scopeClass?: string) {
 	const extensions = [javascript(), drawSelection(), codeEditorTheme];
 	mergeView = new MergeView({
 		a: { doc: 'let value = 1;\nkeep\n', extensions },
 		b: { doc: 'let value = 2;\nkeep\n', extensions },
 		parent: mountHost(scopeClass)
 	});
-	return mergeView;
-};
 
-const mountUnifiedDiff = (scopeClass?: string) =>
-	mountEditor(
+	return mergeView;
+}
+
+function mountUnifiedDiff(scopeClass?: string) {
+	return mountEditor(
 		[
 			javascript(),
 			drawSelection(),
@@ -102,9 +100,10 @@ const mountUnifiedDiff = (scopeClass?: string) =>
 		'head\nlet value = 2;\nkeep\n',
 		scopeClass
 	);
+}
 
-const mountInlineDiff = (scopeClass?: string) =>
-	mountEditor(
+function mountInlineDiff(scopeClass?: string) {
+	return mountEditor(
 		[
 			drawSelection(),
 			unifiedMergeView({
@@ -116,23 +115,24 @@ const mountInlineDiff = (scopeClass?: string) =>
 		'let value = 2;\nkeep\n',
 		scopeClass
 	);
+}
 
-const mountSearchMatch = (scopeClass: string) => {
+function mountSearchMatch(scopeClass: string) {
 	const root = mountEditor([search()], SOURCE, scopeClass);
-	const view = viewOf(root);
+	const view = queryView(root);
 	openSearchPanel(view);
 	view.dispatch({ effects: setSearchQuery.of(new SearchQuery({ search: 'answer' })) });
 	return root;
-};
+}
 
-const mountFolded = (scopeClass: string) => {
+function mountFolded(scopeClass: string) {
 	const root = mountEditor([codeFolding()], SOURCE, scopeClass);
 	editorView?.dispatch({ effects: foldEffect.of({ from: 6, to: 12 }) });
 	return root;
-};
+}
 
-const mountCollapsedDiff = (scopeClass: string) =>
-	mountEditor(
+function mountCollapsedDiff(scopeClass: string) {
+	return mountEditor(
 		[
 			unifiedMergeView({
 				original: `${UNCHANGED_LINES}let value = 1;\n`,
@@ -143,79 +143,98 @@ const mountCollapsedDiff = (scopeClass: string) =>
 		`${UNCHANGED_LINES}let value = 2;\n`,
 		scopeClass
 	);
+}
 
-const viewOf = (root: HTMLElement) => {
+function queryView(root: HTMLElement) {
 	const view = EditorView.findFromDOM(root);
 	if (!view) throw new Error('no editor view on this root');
 	return view;
-};
+}
 
-const query = (root: Element, selector: string) => {
+function queryNode(root: Element, selector: string) {
 	const node = root.querySelector(selector);
 	if (!node) throw new Error(`no node matches ${selector}`);
 	return node;
-};
+}
 
-const backgroundOf = (root: Element, selector: string) =>
-	getComputedStyle(query(root, selector)).backgroundColor;
+function readBackground(root: Element, selector: string) {
+	return getComputedStyle(queryNode(root, selector)).backgroundColor;
+}
 
-const resolveColor = (container: Element, variable: string) => {
+function resolveColor(container: Element, variable: string) {
 	const probe = document.createElement('span');
 	probe.style.color = `var(${variable})`;
 	container.append(probe);
 	const resolved = getComputedStyle(probe).color;
 	probe.remove();
 	return resolved;
-};
+}
 
-const colorOfText = (root: Element, text: string) => {
+function readTextColor(root: Element, text: string) {
 	const span = [...root.querySelectorAll('.cm-line span')].find(
 		(node) => node.textContent === text
 	);
+
 	if (!span) throw new Error(`no span with text ${text}`);
 	return getComputedStyle(span).color;
-};
+}
 
-const signOf = (line: Element) => getComputedStyle(line, '::before').content;
+function readSign(line: Element) {
+	return getComputedStyle(line, '::before').content;
+}
 
-const parseColor = (value: string) => {
+function parseColor(value: string) {
 	const channels = (value.match(/[\d.]+/g) ?? []).map(Number);
 	const scale = value.startsWith('color(srgb') ? 255 : 1;
 	const [red = 0, green = 0, blue = 0, alpha = 1] = channels;
 	return { rgb: [red * scale, green * scale, blue * scale], alpha };
-};
+}
 
-const compositeOverSurface = (root: Element, selectors: readonly string[]) =>
-	selectors.reduce(
+function computeCompositeOverSurface(root: Element, selectors: readonly string[]) {
+	return selectors.reduce(
 		(below, selector) => {
-			const fill = parseColor(backgroundOf(root, selector));
+			const fill = parseColor(readBackground(root, selector));
 			return fill.rgb.map(
 				(channel, index) => channel * fill.alpha + below[index] * (1 - fill.alpha)
 			);
 		},
 		parseColor(getComputedStyle(root).backgroundColor).rgb
 	);
+}
 
-const maxChannelDifference = (actual: number[], expected: readonly number[]) =>
-	Math.max(...actual.map((channel, index) => Math.abs(channel - expected[index])));
+function computeMaxChannelDifference(actual: number[], expected: readonly number[]) {
+	return Math.max(...actual.map((channel, index) => Math.abs(channel - expected[index])));
+}
 
-const expectCompositeNear = (composite: number[], expected: readonly number[]) =>
-	expect(
-		maxChannelDifference(composite, expected),
+function expectCompositeNear(composite: number[], expected: readonly number[]) {
+	return expect(
+		computeMaxChannelDifference(composite, expected),
 		`composite ${composite.join(', ')} strays from ${expected.join(', ')}`
 	).toBeLessThanOrEqual(COMPOSITE_TOLERANCE);
+}
 
-const selectionBoxesAfterSelecting = async (root: HTMLElement, anchor: number, head: number) => {
-	viewOf(root).dispatch({ selection: { anchor, head } });
-	await vi.waitFor(() => query(root, '.cm-selectionBackground'));
+async function selectRange(root: HTMLElement, anchor: number, head: number) {
+	queryView(root).dispatch({ selection: { anchor, head } });
+	await vi.waitFor(() => queryNode(root, '.cm-selectionBackground'));
 	return [...root.querySelectorAll('.cm-selectionBackground')];
-};
+}
 
-const overlaps = (first: DOMRect, second: DOMRect) =>
-	first.left < second.right &&
-	second.left < first.right &&
-	first.top < second.bottom &&
-	second.top < first.bottom;
+function isOverlapping(first: DOMRect, second: DOMRect) {
+	return (
+		first.left < second.right &&
+		second.left < first.right &&
+		first.top < second.bottom &&
+		second.top < first.bottom
+	);
+}
+
+afterEach(() => {
+	mergeView?.destroy();
+	editorView?.destroy();
+	mergeView = undefined;
+	editorView = undefined;
+	host?.remove();
+});
 
 describe('codeEditorTheme', () => {
 	describe('syntax colors', () => {
@@ -227,15 +246,15 @@ describe('codeEditorTheme', () => {
 			const root = mount();
 			const expected = resolveColor(root, variable);
 
-			expect(colorOfText(root, text)).toBe(expected);
+			expect(readTextColor(root, text)).toBe(expected);
 			expect(expected).not.toBe(getComputedStyle(root).color);
 		});
 
 		it('flips the keyword color under a dark ancestor', () => {
-			const light = colorOfText(mount(), 'const');
+			const light = readTextColor(mount(), 'const');
 			const root = mount('dark');
 
-			const dark = colorOfText(root, 'const');
+			const dark = readTextColor(root, 'const');
 
 			expect(dark).toBe(resolveColor(root, '--dark-color-code-keyword'));
 			expect(dark).not.toBe(light);
@@ -246,7 +265,7 @@ describe('codeEditorTheme', () => {
 		it('paints the line numbers with the line number token', () => {
 			const root = mount();
 
-			const gutterNumber = query(
+			const gutterNumber = queryNode(
 				root,
 				'.cm-lineNumbers .cm-gutterElement:not([style*="visibility"])'
 			);
@@ -259,7 +278,9 @@ describe('codeEditorTheme', () => {
 		it('paints the gutter band on the cursor line of a document with text', () => {
 			const root = mountWithActiveLine(SOURCE);
 
-			expect(backgroundOf(root, '.cm-activeLineGutter')).toBe(resolveColor(root, '--color-gray-2'));
+			expect(readBackground(root, '.cm-activeLineGutter')).toBe(
+				resolveColor(root, '--color-gray-2')
+			);
 		});
 
 		it.each(['.cm-activeLine', '.cm-activeLineGutter'])(
@@ -267,7 +288,7 @@ describe('codeEditorTheme', () => {
 			(selector) => {
 				const root = mountWithActiveLine('');
 
-				expect(backgroundOf(root, selector)).toBe(TRANSPARENT);
+				expect(readBackground(root, selector)).toBe(TRANSPARENT);
 			}
 		);
 	});
@@ -283,7 +304,7 @@ describe('codeEditorTheme', () => {
 		] as const)('composites %s over the %s surface to gray-2', (selector, theme, mountBand) => {
 			const root = mountBand();
 
-			const composite = compositeOverSurface(root, [selector]);
+			const composite = computeCompositeOverSurface(root, [selector]);
 
 			expectCompositeNear(composite, OPAQUE_RGB.gray2[theme]);
 		});
@@ -291,13 +312,13 @@ describe('codeEditorTheme', () => {
 		it('lets a selection inside the cursor line show through its band', async () => {
 			const root = mountEditor([highlightActiveLine(), drawSelection()]);
 			editorView?.dispatch({ selection: { anchor: 0, head: 5 } });
-			const selection = await vi.waitFor(() => query(root, '.cm-selectionBackground'));
+			const selection = await vi.waitFor(() => queryNode(root, '.cm-selectionBackground'));
 
-			const activeLine = query(root, '.cm-activeLine');
+			const activeLine = queryNode(root, '.cm-activeLine');
 
 			expect(parseColor(getComputedStyle(activeLine).backgroundColor).alpha).toBeLessThan(1);
 			expect(
-				overlaps(selection.getBoundingClientRect(), activeLine.getBoundingClientRect()),
+				isOverlapping(selection.getBoundingClientRect(), activeLine.getBoundingClientRect()),
 				'the selection box sits outside the cursor line'
 			).toBe(true);
 		});
@@ -309,7 +330,7 @@ describe('codeEditorTheme', () => {
 			(theme) => {
 				const root = mountSearchMatch(theme);
 
-				const composite = compositeOverSurface(root, ['.cm-searchMatch']);
+				const composite = computeCompositeOverSurface(root, ['.cm-searchMatch']);
 
 				expectCompositeNear(composite, OPAQUE_RGB.searchMatch[theme]);
 			}
@@ -325,13 +346,15 @@ describe('codeEditorTheme', () => {
 			['an inline changed line', () => mountInlineDiff(), '.cm-inlineChangedLine', 0, 5]
 		] as const)('shows through %s', async (_label, mountDiff, selector, anchor, head) => {
 			const root = mountDiff();
-			const boxes = await selectionBoxesAfterSelecting(root, anchor, head);
+			const boxes = await selectRange(root, anchor, head);
 
-			const fill = query(root, selector);
+			const fill = queryNode(root, selector);
 
 			expect(parseColor(getComputedStyle(fill).backgroundColor).alpha).toBeLessThan(1);
 			expect(
-				boxes.some((box) => overlaps(box.getBoundingClientRect(), fill.getBoundingClientRect())),
+				boxes.some((box) =>
+					isOverlapping(box.getBoundingClientRect(), fill.getBoundingClientRect())
+				),
 				`no selection box overlaps ${selector}`
 			).toBe(true);
 		});
@@ -348,7 +371,7 @@ describe('codeEditorTheme', () => {
 		it('indents each line by two spacing units', () => {
 			const root = mount();
 
-			expect(getComputedStyle(query(root, '.cm-line')).paddingLeft).toBe('8px');
+			expect(getComputedStyle(queryNode(root, '.cm-line')).paddingLeft).toBe('8px');
 		});
 
 		it('draws no outline when a pointer click moves focus into a readonly editor', async () => {
@@ -361,7 +384,7 @@ describe('codeEditorTheme', () => {
 			// previous focus's :focus-visible state over to a script focus.
 			await userEvent.click(before);
 
-			await userEvent.click(query(root, '.cm-content'));
+			await userEvent.click(queryNode(root, '.cm-content'));
 
 			await vi.waitFor(() => expect(root.classList).toContain('cm-focused'));
 			expect(getComputedStyle(root).outlineStyle).toBe('none');
@@ -409,6 +432,7 @@ describe('codeEditorTheme', () => {
 				...readonlyExtensions,
 				EditorView.contentAttributes.of({ 'aria-disabled': 'true' })
 			]);
+
 			const style = getComputedStyle(root);
 
 			expect(style.borderTopWidth).toBe('1px');
@@ -435,7 +459,7 @@ describe('codeEditorTheme', () => {
 		it('blocks text selection in a disabled editor', () => {
 			const root = mountDisabledEmpty();
 
-			expect(getComputedStyle(query(root, '.cm-content')).userSelect).toBe('none');
+			expect(getComputedStyle(queryNode(root, '.cm-content')).userSelect).toBe('none');
 		});
 
 		it('leaves the surface and cursor alone without aria-disabled', () => {
@@ -451,7 +475,7 @@ describe('codeEditorTheme', () => {
 		it('paints the placeholder with the subtle token', () => {
 			const root = mountEditor([placeholder('Empty')], '');
 
-			expect(getComputedStyle(query(root, '.cm-placeholder')).color).toBe(
+			expect(getComputedStyle(queryNode(root, '.cm-placeholder')).color).toBe(
 				resolveColor(root, '--color-subtle-2')
 			);
 		});
@@ -468,7 +492,7 @@ describe('codeEditorTheme', () => {
 			(side, theme, expected) => {
 				const view = mountSplitDiff(theme);
 
-				const composite = compositeOverSurface(view[side].dom, ['.cm-changedLine']);
+				const composite = computeCompositeOverSurface(view[side].dom, ['.cm-changedLine']);
 
 				expectCompositeNear(composite, expected);
 			}
@@ -484,7 +508,7 @@ describe('codeEditorTheme', () => {
 			(side, theme, expected) => {
 				const view = mountSplitDiff(theme);
 
-				const composite = compositeOverSurface(view[side].dom, [
+				const composite = computeCompositeOverSurface(view[side].dom, [
 					'.cm-changedLine',
 					'.cm-changedText'
 				]);
@@ -500,11 +524,13 @@ describe('codeEditorTheme', () => {
 			['b', 'dark']
 		] as const)('keeps the changed word on side %s visible on its %s line', (side, theme) => {
 			const root = mountSplitDiff(theme)[side].dom;
-			const line = compositeOverSurface(root, ['.cm-changedLine']);
+			const line = computeCompositeOverSurface(root, ['.cm-changedLine']);
 
-			const word = compositeOverSurface(root, ['.cm-changedLine', '.cm-changedText']);
+			const word = computeCompositeOverSurface(root, ['.cm-changedLine', '.cm-changedText']);
 
-			expect(maxChannelDifference(word, line)).toBeGreaterThanOrEqual(WORD_FILL_MIN_DIFFERENCE);
+			expect(computeMaxChannelDifference(word, line)).toBeGreaterThanOrEqual(
+				WORD_FILL_MIN_DIFFERENCE
+			);
 		});
 
 		it.each([
@@ -513,21 +539,21 @@ describe('codeEditorTheme', () => {
 		] as const)('marks the changed line on side %s with the sign %s', (side, sign) => {
 			const view = mountSplitDiff();
 
-			expect(signOf(query(view[side].dom, '.cm-changedLine'))).toBe(sign);
+			expect(readSign(queryNode(view[side].dom, '.cm-changedLine'))).toBe(sign);
 		});
 
 		it('draws no sign before an unchanged line', () => {
 			const view = mountSplitDiff();
 
-			expect(signOf(query(view.b.dom, '.cm-line:not(.cm-changedLine)'))).toBe('none');
+			expect(readSign(queryNode(view.b.dom, '.cm-line:not(.cm-changedLine)'))).toBe('none');
 		});
 
 		it('indents changed and unchanged lines equally so the code stays aligned', () => {
 			const view = mountSplitDiff();
-			const changed = getComputedStyle(query(view.b.dom, '.cm-changedLine')).paddingLeft;
+			const changed = getComputedStyle(queryNode(view.b.dom, '.cm-changedLine')).paddingLeft;
 
 			const unchanged = getComputedStyle(
-				query(view.b.dom, '.cm-line:not(.cm-changedLine)')
+				queryNode(view.b.dom, '.cm-line:not(.cm-changedLine)')
 			).paddingLeft;
 
 			expect(unchanged).toBe(changed);
@@ -584,7 +610,7 @@ describe('codeEditorTheme', () => {
 			(_label, _theme, mountDiff, selector, expected) => {
 				const root = mountDiff();
 
-				const composite = compositeOverSurface(root, [selector]);
+				const composite = computeCompositeOverSurface(root, [selector]);
 
 				expectCompositeNear(composite, expected);
 			}
@@ -608,7 +634,7 @@ describe('codeEditorTheme', () => {
 			(theme, selectors, expected) => {
 				const root = mountUnifiedDiff(theme);
 
-				const composite = compositeOverSurface(root, selectors);
+				const composite = computeCompositeOverSurface(root, selectors);
 
 				expectCompositeNear(composite, expected);
 			}
@@ -619,15 +645,15 @@ describe('codeEditorTheme', () => {
 			(selector) => {
 				const root = mountUnifiedDiff();
 
-				expect(getComputedStyle(query(root, selector)).textDecorationLine).toBe('none');
+				expect(getComputedStyle(queryNode(root, selector)).textDecorationLine).toBe('none');
 			}
 		);
 
 		it('marks an inserted line with + and a deleted line with -', () => {
 			const root = mountUnifiedDiff();
 
-			expect(signOf(query(root, '.cm-changedLine'))).toBe('"+"');
-			expect(signOf(query(root, '.cm-deletedChunk .cm-deletedLine'))).toBe('"-"');
+			expect(readSign(queryNode(root, '.cm-changedLine'))).toBe('"+"');
+			expect(readSign(queryNode(root, '.cm-deletedChunk .cm-deletedLine'))).toBe('"-"');
 		});
 	});
 });

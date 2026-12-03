@@ -52,6 +52,7 @@ describe('CodeEditor on the server', () => {
 		expect(body).toMatch(
 			/<div id="config"><\/div>.*<span id="[^"]+" class="sr-only">original<\/span>/s
 		);
+
 		expect(body).not.toContain('aria-labelledby');
 	});
 

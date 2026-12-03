@@ -1,11 +1,13 @@
 <script lang="ts">
 	import CodeEditor from '../../CodeEditor.svelte';
 
-	let {
-		isSplit = false,
-		labelledby = 'query-label',
-		label
-	}: { isSplit?: boolean; labelledby?: string; label?: string } = $props();
+	interface Props {
+		isSplit?: boolean;
+		labelledby?: string;
+		label?: string;
+	}
+
+	const { isSplit = false, labelledby = 'query-label', label }: Props = $props();
 </script>
 
 <span id="query-label">Query</span>
