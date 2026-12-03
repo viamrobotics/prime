@@ -7,7 +7,7 @@ const LIB = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SPECIFIER = /(?:from|import)\s+'([^']+)'/g;
 
 /** Every bare package an entry reaches through its relative imports. */
-const packagesReachedFrom = (entry: string): Set<string> => {
+function collectReachedPackages(entry: string): Set<string> {
 	const packages = new Set<string>();
 	const visited = new Set<string>();
 	const pending = [resolve(LIB, entry)];
@@ -27,17 +27,17 @@ const packagesReachedFrom = (entry: string): Set<string> => {
 	}
 
 	return packages;
-};
+}
 
 describe('package entries', () => {
 	it('keeps three out of everything `.` imports', () => {
-		const packages = packagesReachedFrom('index.ts');
+		const packages = collectReachedPackages('index.ts');
 
 		expect(packages).toContain('maplibre-gl');
 		expect(packages).not.toContain('three');
 	});
 
 	it('finds three behind `./three`, so the check above can fail', () => {
-		expect(packagesReachedFrom('three.ts')).toContain('three');
+		expect(collectReachedPackages('three.ts')).toContain('three');
 	});
 });

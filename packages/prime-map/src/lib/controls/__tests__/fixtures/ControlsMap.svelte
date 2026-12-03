@@ -15,26 +15,26 @@
 
 	interface Props {
 		parts: Part[];
-		onCreate: (map: Map) => void;
 		lng?: number;
 		lat?: number;
-		following?: boolean;
 		storageKey?: string;
 		showZoom?: boolean;
 		readonly?: boolean;
 		'aria-describedby'?: string;
+		following?: boolean;
+		onCreate: (map: Map) => void;
 	}
 
 	let {
 		parts,
-		onCreate,
 		lng,
 		lat,
-		following = $bindable(false),
 		storageKey,
 		showZoom,
 		readonly,
-		'aria-describedby': describedby
+		'aria-describedby': describedby,
+		following = $bindable(),
+		onCreate
 	}: Props = $props();
 </script>
 

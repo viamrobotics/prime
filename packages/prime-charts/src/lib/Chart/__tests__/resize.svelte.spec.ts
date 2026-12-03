@@ -50,6 +50,7 @@ async function expectSettledGutter(container: Element) {
 			{ message: 'the line starts one measured y label column from the plot edge' }
 		)
 		.toBe(true);
+
 	const settled = measureGutter(container);
 	for (let frame = 0; frame < SETTLE_FRAMES; frame++) {
 		await waitForFrame();

@@ -3,7 +3,7 @@ import type { ChartPoint, ChartXValue } from './point.ts';
 import type { ChartScale } from './scale.ts';
 
 export const X_SCALES: Readonly<Record<ChartScale, XScaleKind>> = {
-	time: { scale: scaleTime, toNumber: convertTimeToNumber }
+	time: { scale: scaleTime, toNumber: timeToNumber }
 };
 
 // Places a point's x on its scale kind. An x the kind does not take is `NaN`, and drops like a gap.
@@ -31,7 +31,7 @@ export function isInsideWindow(x: number, xWindow: XWindow): boolean {
 	return x >= Math.min(start, end) && x <= Math.max(start, end);
 }
 
-function convertTimeToNumber(value: ChartXValue): number {
+function timeToNumber(value: ChartXValue): number {
 	if (value instanceof Date) return value.getTime();
 	if (typeof value === 'number') return value;
 	return Number.NaN;

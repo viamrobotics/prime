@@ -33,7 +33,7 @@ competes with the host page. Children read the map through `useMapLibre`.
 	import { DEFAULT_CENTER, DEFAULT_ZOOM } from './map-libre.ts';
 	import { MapProviders, type MapProvider } from '../providers/map-provider.ts';
 	import { SATELLITE_LAYER_ID } from '../providers/open-street-map-style.ts';
-	import { getStyleSpecification } from '../providers/style-specification.ts';
+	import { resolveStyleSpecification } from '../providers/style-specification.ts';
 	import { provideMapLibre } from './useMapLibre.svelte.ts';
 
 	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
@@ -41,29 +41,29 @@ competes with the host page. Children read the map through `useMapLibre`.
 		minPitch?: number;
 		/** The maximum camera pitch. @default 60 */
 		maxPitch?: number;
-		/** The camera zoom. The camera writes it back as the map zooms. @default 9 */
-		zoom?: number;
 		/** The minimum zoom level of the map (0-24). @default 0 */
 		minZoom?: number;
 		/** The maximum zoom level of the map (0-24). @default 21 */
 		maxZoom?: number;
 		/** Classes for the map's outer box. */
 		class?: ClassValue;
-		/**
-		 * The camera center. The camera writes it back as the map moves.
-		 * @default the Viam office, lng -73.984421, lat 40.7718116
-		 */
-		center?: LngLat;
-		/** The maplibre-gl `Map` instance, bound once the map is created. */
-		map?: Map;
 		/** Options passed to the maplibre-gl `Map` constructor, over the ones from these props. */
 		options?: Partial<MapOptions>;
 		/** The tile provider. @default 'open-street' */
 		mapProvider?: MapProvider;
 		/** The API key for the tile provider. Google Maps requires one. */
 		mapProviderKey?: string;
+		/**
+		 * The camera center. The camera writes it back as the map moves.
+		 * @default the Viam office, lng -73.984421, lat 40.7718116
+		 */
+		center?: LngLat;
+		/** The camera zoom. The camera writes it back as the map zooms. @default 9 */
+		zoom?: number;
 		/** Whether satellite imagery shows. @default false */
 		satellite?: boolean;
+		/** The maplibre-gl `Map` instance, bound once the map is created. */
+		map?: Map;
 		/** Content rendered inside the map once it loads. */
 		children?: Snippet;
 		/** Content rendered after `children` once the map loads. */
@@ -73,20 +73,26 @@ competes with the host page. Children read the map through `useMapLibre`.
 	let {
 		minPitch = 0,
 		maxPitch = 60,
-		zoom = $bindable(),
 		minZoom = 0,
 		maxZoom = DEFAULT_MAX_ZOOM,
 		class: className,
-		center = $bindable(),
-		map = $bindable(),
 		options,
 		mapProvider = MapProviders.openStreet,
 		mapProviderKey,
+		center = $bindable(),
+		zoom = $bindable(),
 		satellite = $bindable(),
+		map = $bindable(),
 		children,
 		layer,
 		...rest
 	}: Props = $props();
+
+	// The last camera values written to `center` and `zoom`, so the effects that apply those
+	// props skip the camera's own writes instead of interrupting an animation.
+	let cameraCenter: LngLat | undefined;
+	let cameraZoom: number | undefined;
+	let styleRequest = 0;
 
 	// The bindables take no fallback, so a binding may start `undefined`. Resolved before the
 	// context reads them.
@@ -95,34 +101,28 @@ competes with the host page. Children read the map through `useMapLibre`.
 	const isSatellite = $derived(satellite ?? false);
 
 	const context = provideMapLibre({
-		center: { get: () => requestedCenter, set: (next) => (center = next) },
-		zoom: { get: () => requestedZoom, set: (next) => (zoom = next) },
-		satellite: { get: () => isSatellite, set: (next) => (satellite = next) },
 		maxZoom: () => maxZoom,
 		mapProvider: () => mapProvider,
-		apiKey: () => mapProviderKey
+		apiKey: () => mapProviderKey,
+		center: { get: () => requestedCenter, set: (next) => (center = next) },
+		zoom: { get: () => requestedZoom, set: (next) => (zoom = next) },
+		satellite: { get: () => isSatellite, set: (next) => (satellite = next) }
 	});
 
 	let container = $state.raw<HTMLDivElement>();
 	let styleLoads = $state(0);
 	const created = $derived(styleLoads > 0);
 
-	// The last camera values written to `center` and `zoom`, so the effects that apply those
-	// props skip the camera's own writes instead of interrupting an animation.
-	let cameraCenter: LngLat | undefined;
-	let cameraZoom: number | undefined;
-	let styleRequest = 0;
-
-	const handleStyleLoad = () => {
+	function onstyleload() {
 		styleLoads += 1;
 
 		if (styleLoads === 1) {
 			// Resize after the children render, since they can change the container's size.
 			void tick().then(() => map?.resize());
 		}
-	};
+	}
 
-	const handleMove = () => {
+	function onmove() {
 		if (map === undefined) {
 			return;
 		}
@@ -131,31 +131,31 @@ competes with the host page. Children read the map through `useMapLibre`.
 		cameraZoom = map.getZoom();
 		center = cameraCenter;
 		zoom = cameraZoom;
-	};
+	}
 
-	const handleResize = () => {
+	function onresize() {
 		if (map === undefined) {
 			return;
 		}
 
 		const canvas = map.getCanvas();
 		context.setSize({ width: canvas.clientWidth, height: canvas.clientHeight });
-	};
+	}
 
-	const loadStyle = async (
+	async function loadStyle(
 		instance: Map,
 		provider: MapProvider,
 		apiKey: string | undefined,
 		showSatellite: boolean
-	) => {
+	) {
 		styleRequest += 1;
 		const request = styleRequest;
-		const style = await getStyleSpecification(provider, apiKey, maxZoom, showSatellite);
+		const style = await resolveStyleSpecification(provider, apiKey, maxZoom, showSatellite);
 
 		if (request === styleRequest) {
 			instance.setStyle(style, { diff: false });
 		}
-	};
+	}
 
 	$effect(() => {
 		map?.setMinPitch(minPitch);
@@ -217,14 +217,14 @@ competes with the host page. Children read the map through `useMapLibre`.
 		map = instance;
 		context.attach(instance);
 
-		instance.on('move', handleMove);
-		instance.on('resize', handleResize);
-		instance.on('style.load', handleStyleLoad);
+		instance.on('move', onmove);
+		instance.on('resize', onresize);
+		instance.on('style.load', onstyleload);
 
 		return () => {
-			instance.off('move', handleMove);
-			instance.off('resize', handleResize);
-			instance.off('style.load', handleStyleLoad);
+			instance.off('move', onmove);
+			instance.off('resize', onresize);
+			instance.off('style.load', onstyleload);
 			// Children tear down against the map, so remove it once their cleanup has run.
 			queueMicrotask(() => instance.remove());
 		};

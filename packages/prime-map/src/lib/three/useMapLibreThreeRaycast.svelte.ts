@@ -13,41 +13,39 @@ import { useMapLibre } from '../MapLibre/useMapLibre.svelte.ts';
  *
  * @param camera The camera `useMapLibreThreeRenderer` updates.
  */
-export const useMapLibreThreeRaycast = (camera: { current: Camera }) => {
+export function useMapLibreThreeRaycast(camera: { current: Camera }) {
 	const context = useMapLibre();
-
 	const pointer = new Vector2();
+	const cameraPosition = new Vector3();
+	const mousePosition = new Vector3();
+	const viewDirection = new Vector3();
+	const inverseProjection = new Matrix4();
 
-	const handleMouseMove = (event: MapMouseEvent) => {
+	function onmousemove(event: MapMouseEvent) {
 		// `event.point` is measured against the canvas, so normalize by the canvas' own CSS size.
 		const canvas = context.map.getCanvas();
 		pointer.set(
 			(event.point.x / canvas.clientWidth) * 2 - 1,
 			-(event.point.y / canvas.clientHeight) * 2 + 1
 		);
-	};
+	}
 
-	$effect(() => {
-		const map = context.map;
-		map.on('mousemove', handleMouseMove);
-		return () => {
-			map.off('mousemove', handleMouseMove);
-		};
-	});
-
-	const cameraPosition = new Vector3();
-	const mousePosition = new Vector3();
-	const viewDirection = new Vector3();
-	const inverseProjection = new Matrix4();
-
-	const compute = (raycaster: Raycaster) => {
+	function compute(raycaster: Raycaster) {
 		inverseProjection.copy(camera.current.projectionMatrix).invert();
 		cameraPosition.set(0, 0, 0).applyMatrix4(inverseProjection);
 		mousePosition.set(pointer.x, pointer.y, 1).applyMatrix4(inverseProjection);
 		viewDirection.copy(mousePosition).sub(cameraPosition).normalize();
 
 		raycaster.set(cameraPosition, viewDirection);
-	};
+	}
+
+	$effect(() => {
+		const map = context.map;
+		map.on('mousemove', onmousemove);
+		return () => {
+			map.off('mousemove', onmousemove);
+		};
+	});
 
 	return { compute, pointer };
-};
+}

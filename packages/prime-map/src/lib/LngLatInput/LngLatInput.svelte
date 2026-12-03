@@ -15,6 +15,8 @@ runs from -90 to 90, and the keys and the scrub clamp to it. Longitude has no bo
 	import { NumberField } from '@viamrobotics/prime-controls';
 	import { LngLat } from 'maplibre-gl';
 
+	import { MAX_LAT, MIN_LAT } from './lng-lat-input.ts';
+
 	interface Props {
 		/** The accessible name of the pair. @default 'Latitude, longitude' */
 		label?: string;
@@ -41,24 +43,21 @@ runs from -90 to 90, and the keys and the scrub clamp to it. Longitude has no bo
 		'aria-describedby': describedby,
 		lng,
 		lat,
-		oninput,
-		children
+		children,
+		oninput
 	}: Props = $props();
 
-	const MIN_LAT = -90;
-	const MAX_LAT = 90;
-
-	const setLat = (value: number | undefined) => {
+	function setLat(value: number | undefined) {
 		if (value !== undefined && Number.isFinite(value) && value >= MIN_LAT && value <= MAX_LAT) {
 			oninput(new LngLat(lng ?? 0, value));
 		}
-	};
+	}
 
-	const setLng = (value: number | undefined) => {
+	function setLng(value: number | undefined) {
 		if (value !== undefined && Number.isFinite(value)) {
 			oninput(new LngLat(value, lat ?? 0));
 		}
-	};
+	}
 </script>
 
 <div role="group" aria-label={label ?? 'Latitude, longitude'} class="flex items-end gap-1.5">

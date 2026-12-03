@@ -3,13 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('maplibre-gl', () => ({ addProtocol: vi.fn() }));
 
-const loadModule = async () => {
+async function loadModule() {
 	vi.resetModules();
 	return import('../google-maps-protocol.ts');
-};
+}
 
-const sessionResponse = () =>
-	Promise.resolve(new Response(JSON.stringify({ session: 'abc' }), { status: 200 }));
+function buildSessionResponse() {
+	return Promise.resolve(new Response(JSON.stringify({ session: 'abc' }), { status: 200 }));
+}
 
 describe('registerGoogleMapsProtocol', () => {
 	beforeEach(() => {
@@ -21,7 +22,7 @@ describe('registerGoogleMapsProtocol', () => {
 	});
 
 	it('registers the google protocol after a test session succeeds', async () => {
-		const fetch = vi.fn(sessionResponse);
+		const fetch = vi.fn(buildSessionResponse);
 		vi.stubGlobal('fetch', fetch);
 		const { registerGoogleMapsProtocol } = await loadModule();
 
@@ -31,11 +32,12 @@ describe('registerGoogleMapsProtocol', () => {
 			'https://tile.googleapis.com/v1/createSession?key=key',
 			expect.objectContaining({ method: 'POST' })
 		);
+
 		expect(addProtocol).toHaveBeenCalledWith('google', expect.any(Function));
 	});
 
 	it('resolves true on a later call without a new session', async () => {
-		const fetch = vi.fn(sessionResponse);
+		const fetch = vi.fn(buildSessionResponse);
 		vi.stubGlobal('fetch', fetch);
 		const { registerGoogleMapsProtocol } = await loadModule();
 
@@ -51,6 +53,7 @@ describe('registerGoogleMapsProtocol', () => {
 			'fetch',
 			vi.fn(() => Promise.resolve(new Response(null, { status: 403 })))
 		);
+
 		const { registerGoogleMapsProtocol } = await loadModule();
 
 		await expect(registerGoogleMapsProtocol('bad')).resolves.toBe(false);
@@ -63,6 +66,7 @@ describe('registerGoogleMapsProtocol', () => {
 			'fetch',
 			vi.fn(() => Promise.resolve(new Response(JSON.stringify({}), { status: 200 })))
 		);
+
 		const { registerGoogleMapsProtocol } = await loadModule();
 
 		await expect(registerGoogleMapsProtocol('key')).resolves.toBe(false);

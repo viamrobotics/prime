@@ -6,21 +6,20 @@ import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 
 import '../../../../test/tailwind.css';
+import { LOAD_TIMEOUT, waitForMap } from '../../../../test/map-load.ts';
 import { blockMapNetwork } from '../../../../test/map-network.ts';
 import ControlsMap from './fixtures/ControlsMap.svelte';
 
-const LOAD_TIMEOUT = { timeout: 10_000 };
 const STORAGE_KEY = 'prime-map-test-view';
 
 type ControlsProps = Omit<ComponentProps<typeof ControlsMap>, 'onCreate'>;
 
-const renderMap = async (props: ControlsProps) => {
+async function renderMap(props: ControlsProps) {
 	const onCreate = vi.fn<(map: Map) => void>();
 	const screen = render(ControlsMap, { props: { ...props, onCreate } });
-	await vi.waitFor(() => expect(onCreate).toHaveBeenCalled(), LOAD_TIMEOUT);
-	const [map] = onCreate.mock.calls[0];
+	const map = await waitForMap(onCreate);
 	return { screen, map };
-};
+}
 
 beforeEach(() => {
 	blockMapNetwork();
@@ -42,6 +41,7 @@ describe('SatelliteControls', () => {
 		await vi.waitFor(() =>
 			expect(map.getLayoutProperty('satellite', 'visibility')).toBe('visible')
 		);
+
 		await expect.element(checkbox).toBeChecked();
 
 		await userEvent.click(checkbox);
@@ -78,6 +78,7 @@ describe('NavigationControls', () => {
 		await expect
 			.element(page.getByRole('button', { name: 'Drag to rotate map, click to reset north' }))
 			.toBeInTheDocument();
+
 		expect(document.querySelector('.maplibregl-ctrl-zoom-in')).toBeNull();
 	});
 });
@@ -167,6 +168,7 @@ describe('CenterControls', () => {
 		await expect
 			.element(page.getByRole('spinbutton', { name: 'Lat' }))
 			.toHaveAttribute('aria-describedby', expect.stringContaining('why-held'));
+
 		await expect
 			.element(page.getByRole('spinbutton', { name: 'Lng' }))
 			.toHaveAttribute('aria-describedby', expect.stringContaining('why-held'));

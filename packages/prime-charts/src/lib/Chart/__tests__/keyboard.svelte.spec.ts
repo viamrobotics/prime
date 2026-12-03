@@ -313,6 +313,7 @@ describe('Chart.Tooltip keyboard', () => {
 				message: 'readout hides when the window leaves the points'
 			})
 			.toBeNull();
+
 		expect(readLiveText(container), 'live region empties when the window leaves the points').toBe(
 			''
 		);
@@ -342,6 +343,7 @@ describe('Chart.Tooltip keyboard', () => {
 				message: 'readout hides when the window leaves the points'
 			})
 			.toBeNull();
+
 		await userEvent.hover(container.querySelector('button')!);
 
 		await rerender({ series: [points], formatX, xMin: undefined, xMax: undefined });
@@ -351,6 +353,7 @@ describe('Chart.Tooltip keyboard', () => {
 				message: 'plot is a tab stop again once points return'
 			})
 			.toBe('0');
+
 		expect(queryReadout(container), 'readout stays hidden once points return').toBeNull();
 	});
 });

@@ -239,6 +239,7 @@ describe('Chart axes', () => {
 				distance: Math.abs(box.left + box.width / 2 - marks[index].left)
 			}))
 			.filter(({ distance }) => distance > SUBPIXEL);
+
 		expect(misplaced).toEqual([]);
 	});
 
@@ -259,6 +260,7 @@ describe('Chart axes', () => {
 				distance: Math.abs(box.top + box.height / 2 - marks[index].top)
 			}))
 			.filter(({ distance }) => distance > SUBPIXEL);
+
 		expect(misplaced).toEqual([]);
 	});
 
@@ -278,6 +280,7 @@ describe('Chart axes', () => {
 				actual: tops[index]
 			}))
 			.filter(({ expected, actual }) => !isNear(actual, expected));
+
 		expect(misplaced).toEqual([]);
 	});
 
@@ -299,6 +302,7 @@ describe('Chart axes', () => {
 					box.left > axis.right + SUBPIXEL
 			)
 			.map(({ index }) => `x tick mark ${index}`);
+
 		expect(stray).toEqual([]);
 	});
 
@@ -311,6 +315,7 @@ describe('Chart axes', () => {
 			.map((box, index) => ({ index, box }))
 			.filter(({ box }) => !isNear(box.right, axis.left))
 			.map(({ index }) => `y tick mark ${index}`);
+
 		expect(queryYTickMarks(container).length).toBeGreaterThan(1);
 		expect(stray).toEqual([]);
 	});

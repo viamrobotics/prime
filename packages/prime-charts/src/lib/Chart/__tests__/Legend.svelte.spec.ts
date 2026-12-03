@@ -131,6 +131,7 @@ describe('Chart.Legend', () => {
 		await expect
 			.poll(() => container.querySelector('[data-part="legend"]')?.getAttribute('aria-label'))
 			.toBe('Shown series');
+
 		expect(container.querySelector('[data-part="legend"]')?.getAttribute('role'), 'list role').toBe(
 			'list'
 		);
