@@ -35,10 +35,10 @@
 </script>
 
 <Tree
-	aria-label="Lockable"
-	{nodes}
 	bind:expanded
 	bind:selected
+	aria-label="Lockable"
+	{nodes}
 	{selectionMode}
 	getValue={(node) => node.key}
 	getLabel={(node) => node.name}

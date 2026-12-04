@@ -52,11 +52,11 @@
 </script>
 
 <Tree
+	bind:expanded
+	bind:selected
 	aria-label="Keyboard"
 	{nodes}
 	{selectionMode}
-	bind:expanded
-	bind:selected
 	{...sampleAccessors}
 >
 	{#snippet node(item, state)}

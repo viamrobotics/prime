@@ -50,14 +50,14 @@ Pass a children snippet to render custom content:
 </script>
 
 <Select.Item
-	{value}
 	{label}
+	class={['listbox-option justify-between', extraClasses]}
+	{value}
 	{disabled}
 	aria-disabled={disabled || undefined}
-	class={['listbox-option justify-between', extraClasses]}
 	{...restProps}
 >
 	{#snippet children({ selected, highlighted })}
-		<ListboxItemBody {value} {label} {selected} {highlighted} {content} />
+		<ListboxItemBody {label} {value} {selected} {highlighted} {content} />
 	{/snippet}
 </Select.Item>

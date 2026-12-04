@@ -16,10 +16,10 @@
 <svg
 	{...roleAttributes}
 	{...restProps}
+	class={extraClasses}
 	viewBox="0 0 24 24"
 	focusable="false"
 	fill="currentColor"
-	class={extraClasses}
 >
 	{#each paths as { d, opacity } (d)}
 		<path {d} {opacity} fill-rule="evenodd" />

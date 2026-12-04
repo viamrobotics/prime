@@ -12,6 +12,6 @@
 	<Popover.Trigger class="button">Open</Popover.Trigger>
 	<Popover.Content aria-label="Details">
 		<p>Details</p>
-		<Popover.Close class="button" aria-label={label}>Cancel</Popover.Close>
+		<Popover.Close aria-label={label} class="button">Cancel</Popover.Close>
 	</Popover.Content>
 </Popover>

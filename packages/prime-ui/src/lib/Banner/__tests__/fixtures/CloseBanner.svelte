@@ -6,5 +6,5 @@
 
 <Banner>
 	<Banner.Description>Heads up</Banner.Description>
-	<Banner.Close {onclick} aria-label={label} />
+	<Banner.Close aria-label={label} {onclick} />
 </Banner>

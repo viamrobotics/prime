@@ -137,7 +137,7 @@ The visible `label` names both the range and the readout. Without it, pass `aria
 <div {...restProps} class={['field-row', extraClasses]}>
 	{#if label}
 		<span class="flex min-w-0 shrink-0 items-center gap-2">
-			<label for={id} class={['control-label', buildDisabledLabelClasses(disabled || isHeldBack)]}>
+			<label class={['control-label', buildDisabledLabelClasses(disabled || isHeldBack)]} for={id}>
 				{label}
 			</label>
 			{#if hint}
@@ -149,40 +149,40 @@ The visible `label` names both the range and the readout. Without it, pass `aria
 	<div class="flex min-w-0 flex-1 items-center gap-2">
 		<input
 			{id}
-			type="range"
 			aria-label={label ? undefined : ariaLabel}
 			aria-labelledby={label ? undefined : ariaLabelledby}
-			aria-describedby={describedBy}
-			aria-invalid={state === FieldStates.Error || undefined}
+			class="range min-h-6 min-w-0 flex-1"
+			type="range"
 			{min}
 			{max}
 			{step}
 			{disabled}
-			aria-disabled={isHeldBack || undefined}
 			{value}
+			aria-describedby={describedBy}
+			aria-invalid={state === FieldStates.Error || undefined}
+			aria-disabled={isHeldBack || undefined}
 			{oninput}
 			{onkeydown}
-			class="range min-h-6 min-w-0 flex-1"
 		/>
 		<NumberField
 			{...readoutName}
-			aria-describedby={describedBy}
-			{min}
-			{max}
-			{step}
-			{suffix}
-			{state}
-			{disabled}
-			aria-disabled={isHeldBack || undefined}
-			readonly={isHeldBack}
-			style={readoutStyle}
-			class="min-w-16 shrink-0"
 			bind:value={
 				() => value,
 				(next) => {
 					if (next !== undefined) value = next;
 				}
 			}
+			class="min-w-16 shrink-0"
+			style={readoutStyle}
+			{min}
+			{max}
+			{step}
+			{suffix}
+			{state}
+			{disabled}
+			readonly={isHeldBack}
+			aria-describedby={describedBy}
+			aria-disabled={isHeldBack || undefined}
 		/>
 	</div>
 </div>

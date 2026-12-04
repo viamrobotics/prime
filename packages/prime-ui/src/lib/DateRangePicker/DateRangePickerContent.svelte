@@ -60,15 +60,15 @@ default. Its own `aria-label` or `aria-labelledby` replaces that.
 
 <Portal {...buildPortalProps(portal)}>
 	<DateRangePicker.Content
+		aria-label={accessibleName}
+		aria-labelledby={labelledBy}
+		class={['z-popover popover-panel p-3', extraClasses]}
 		{side}
 		{align}
 		{sideOffset}
 		{alignOffset}
 		role="dialog"
 		onOpenAutoFocus={focusDayWithoutScrolling}
-		aria-label={accessibleName}
-		aria-labelledby={labelledBy}
-		class={['z-popover popover-panel p-3', extraClasses]}
 		{...restProps}
 	>
 		{@render children?.()}

@@ -9,4 +9,4 @@
 	let value = $state<string>();
 </script>
 
-<Select {items} bind:value aria-label="Mode" hint="How the gizmo moves the part" />
+<Select bind:value aria-label="Mode" {items} hint="How the gizmo moves the part" />

@@ -60,26 +60,26 @@ runs from -90 to 90, and the keys and the scrub clamp to it. Longitude has no bo
 	}
 </script>
 
-<div role="group" aria-label={label ?? 'Latitude, longitude'} class="flex items-end gap-1.5">
+<div aria-label={label ?? 'Latitude, longitude'} class="flex items-end gap-1.5" role="group">
 	<NumberField
+		bind:value={() => lat, setLat}
 		label="Lat"
+		class="min-w-0 flex-1"
 		suffix="°"
 		min={MIN_LAT}
 		max={MAX_LAT}
 		step={1}
-		class="min-w-0 flex-1"
 		{readonly}
 		aria-describedby={describedby}
-		bind:value={() => lat, setLat}
 	/>
 	<NumberField
+		bind:value={() => lng, setLng}
 		label="Lng"
+		class="min-w-0 flex-1"
 		suffix="°"
 		step={1}
-		class="min-w-0 flex-1"
 		{readonly}
 		aria-describedby={describedby}
-		bind:value={() => lng, setLng}
 	/>
 	{@render children?.()}
 </div>

@@ -12,19 +12,19 @@
 	<Tooltip openDelay={0}>
 		<Tooltip.Trigger>
 			{#if child === 'select'}
-				<select data-testid="control" aria-label="Unit">
+				<select aria-label="Unit" data-testid="control">
 					<option>mm</option>
 					<option>in</option>
 				</select>
 			{:else if child === 'textarea'}
-				<textarea data-testid="control" aria-label="Notes"></textarea>
+				<textarea aria-label="Notes" data-testid="control"></textarea>
 			{:else if child === 'summary'}
 				<details>
 					<summary data-testid="control">Advanced</summary>
 					<p>More settings</p>
 				</details>
 			{:else}
-				<div data-testid="control" role="textbox" aria-label="Notes" contenteditable="true"></div>
+				<div aria-label="Notes" contenteditable="true" role="textbox" data-testid="control"></div>
 			{/if}
 		</Tooltip.Trigger>
 		<Tooltip.Content>Saved with the machine</Tooltip.Content>

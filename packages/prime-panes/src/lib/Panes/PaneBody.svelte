@@ -36,8 +36,8 @@ It is optional. Without it the tabs still work and nothing claims the `tabpanel`
 <div
 	{...rest}
 	id={isTabPanel ? pane.formatPanelId(pane.paneId) : rest.id}
-	role={isTabPanel ? 'tabpanel' : undefined}
 	aria-labelledby={isTabPanel ? pane.formatTabId(pane.paneId) : rest['aria-labelledby']}
+	role={isTabPanel ? 'tabpanel' : undefined}
 	{@attach registerBody}
 >
 	{@render children()}

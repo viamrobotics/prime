@@ -87,17 +87,17 @@ item.
 <RadioGroup.Root
 	bind:ref={element}
 	bind:value={() => value ?? '', (next) => (value = next)}
+	id={id ?? field?.controlId ?? uid}
+	aria-label={accessibleName['aria-label']}
+	aria-labelledby={accessibleName['aria-labelledby']}
+	class={['group flex', orientation === 'vertical' ? 'flex-col' : 'flex-row', extraClasses]}
 	{orientation}
 	{name}
 	disabled={isDisabled}
 	required={isRequired}
-	aria-invalid={isError || undefined}
-	aria-label={accessibleName['aria-label']}
-	aria-labelledby={accessibleName['aria-labelledby']}
-	aria-describedby={describedBy ?? field?.describedBy}
-	id={id ?? field?.controlId ?? uid}
-	class={['group flex', orientation === 'vertical' ? 'flex-col' : 'flex-row', extraClasses]}
 	loop
+	aria-invalid={isError || undefined}
+	aria-describedby={describedBy ?? field?.describedBy}
 	{...restProps}
 >
 	{@render children?.()}

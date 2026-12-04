@@ -178,9 +178,9 @@ file tab, and selecting it scrolls the strip to show it.
 </script>
 
 <Tabs.Trigger
+	class={[TRIGGER_CLASSES[tabs?.variant ?? DEFAULT_TABS_VARIANT], 'group/tab', extraClasses]}
 	{value}
 	{disabled}
-	class={[TRIGGER_CLASSES[tabs?.variant ?? DEFAULT_TABS_VARIANT], 'group/tab', extraClasses]}
 	{...triggerProps}
 >
 	{#snippet child({ props })}
@@ -197,12 +197,12 @@ file tab, and selecting it scrolls the strip to show it.
 			{...BUTTON_ONLY_ATTRIBUTES}
 			{...isNamedByLabel ? { 'aria-labelledby': labelId } : {}}
 			{...isDescribedByStatus ? { 'aria-describedby': statusId } : {}}
+			hidden={drag?.lifted === value || undefined}
 			aria-disabled={disabled || undefined}
 			aria-keyshortcuts={keyshortcuts || undefined}
-			hidden={drag?.lifted === value || undefined}
 			onkeydown={(event) => onkeydown(event, triggerOnkeydown)}
 		>
-			<span class="contents" id={labelId} data-tab-label>{@render children?.()}</span>
+			<span id={labelId} class="contents" data-tab-label>{@render children?.()}</span>
 			{@render actions?.(move)}
 			{#if hasCloseButton || status}
 				<span class="inline-grid flex-none place-items-center align-middle">
@@ -216,12 +216,12 @@ file tab, and selecting it scrolls the strip to show it.
 					{/if}
 					{#if isClosable}
 						<button
-							type="button"
 							id={closeId}
-							class={['icon-button [grid-area:1/1]', closeVisibility]}
-							tabindex={-1}
 							aria-label="Close"
 							aria-labelledby="{closeId} {labelId}"
+							class={['icon-button [grid-area:1/1]', closeVisibility]}
+							type="button"
+							tabindex={-1}
 							data-tab-close
 							onclick={oncloseclick}
 						>

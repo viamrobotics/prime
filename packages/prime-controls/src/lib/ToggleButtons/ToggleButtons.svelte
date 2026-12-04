@@ -92,9 +92,9 @@ A row of mutually exclusive buttons at a tool panel's scale, one of which is sel
 	{/if}
 	<ToggleButtons
 		bind:value
-		{disabled}
 		aria-label={label ? undefined : ariaLabel}
 		aria-labelledby={label ? labelId : ariaLabelledby}
+		{disabled}
 		aria-describedby={label && hint ? hintId : undefined}
 	>
 		{#if items}

@@ -37,9 +37,9 @@ or any Svelte icon component rendered directly. Decorative by default. Pass `ari
 	<svg
 		{...roleAttributes}
 		{...restProps}
+		class={[ICON_SIZES[size], extraClasses]}
 		viewBox="0 0 24 24"
 		focusable="false"
-		class={[ICON_SIZES[size], extraClasses]}
 	>
 		<path d={icon} fill="currentColor" />
 	</svg>

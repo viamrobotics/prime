@@ -66,11 +66,11 @@ JavaScript. Only an `<input>` counts, so a disabled button beside it leaves the 
 
 <div
 	{...restProps}
-	{onpointerdown}
 	class={[
 		'group/input relative inline-flex input items-center gap-1 focus-ring-within',
 		extraClasses
 	]}
+	{onpointerdown}
 >
 	{@render children?.()}
 	{#if numberInputs > 0 && placedSteppers === 0}

@@ -273,7 +273,9 @@ shows `value` again.
 		<!-- Zero width drops the native input's default size, so the floor alone is the field's narrowest value room. The `input` utility zeroes a grouped input's `min-width` from a child selector, which outranks a plain `min-w-*` utility. -->
 		<NumberInput
 			{...restProps}
+			bind:value={() => shown, writeTyped}
 			{id}
+			class="w-0 min-w-[calc(var(--number-field-value-ch)*1ch)]! flex-1"
 			{min}
 			{max}
 			{step}
@@ -281,12 +283,10 @@ shows `value` again.
 			{readonly}
 			state={fieldState}
 			aria-describedby={describedBy}
-			bind:value={() => shown, writeTyped}
 			{onkeydown}
 			{oninput}
 			{onfocus}
 			{onblur}
-			class="w-0 min-w-[calc(var(--number-field-value-ch)*1ch)]! flex-1"
 		/>
 		{#if suffix}
 			<span id={suffixId} class="shrink-0 text-subtle-2">{suffix}</span>
@@ -297,15 +297,15 @@ shows `value` again.
 
 <div class={[placementClasses.root, extraClasses]} style:--number-field-value-ch={valueCharacters}>
 	<ControlLabel
-		for={id}
 		{label}
-		hint={labelPlacement === 'outside' ? hint : undefined}
-		disabled={Boolean(disabled)}
 		class={[
 			placementClasses.label,
 			!isLocked &&
 				'cursor-ew-resize touch-none select-none in-disabled:cursor-auto in-disabled:touch-auto in-disabled:select-auto'
 		]}
+		for={id}
+		hint={labelPlacement === 'outside' ? hint : undefined}
+		disabled={Boolean(disabled)}
 		onpointerdown={onlabelpointerdown}
 	/>
 	{#if action}
@@ -316,12 +316,12 @@ shows `value` again.
 				<Tooltip.Trigger class="flex shrink-0">
 					<!-- The tooltip's trigger span is the group's child, so the button squares its own joined corners. -->
 					<button
-						type="button"
 						aria-label={action.label}
-						aria-disabled={action.disabled || undefined}
-						{disabled}
-						onclick={onactionclick}
 						class="icon-button h-auto w-6.5 rounded-s-none button-outline"
+						type="button"
+						{disabled}
+						aria-disabled={action.disabled || undefined}
+						onclick={onactionclick}
 					>
 						<Icon icon={action.icon} size="sm" />
 					</button>
@@ -334,6 +334,6 @@ shows `value` again.
 	{/if}
 	<!-- An inset label sits inside the input's left edge, so its hint goes after the input. -->
 	{#if label && hint && labelPlacement === 'inset'}
-		<Hint {label} {hint} descriptionId={hintId} disabled={Boolean(disabled)} class="ml-1" />
+		<Hint {label} class="ml-1" {hint} descriptionId={hintId} disabled={Boolean(disabled)} />
 	{/if}
 </div>

@@ -144,13 +144,13 @@ name from there.
 		{...restProps}
 		{...control.attributes}
 		bind:this={input}
+		class="absolute inset-0 size-full cursor-pointer opacity-0 file:cursor-pointer disabled:cursor-not-allowed disabled:file:cursor-not-allowed"
 		type="file"
 		{multiple}
 		{onchange}
 		{@attach accessibleNameWarning('FileInput')}
-		class="absolute inset-0 size-full cursor-pointer opacity-0 file:cursor-pointer disabled:cursor-not-allowed disabled:file:cursor-not-allowed"
 	/>
-	<span aria-hidden="true" class="flex shrink-0 items-center gap-1 border-r border-light pr-2">
+	<span class="flex shrink-0 items-center gap-1 border-r border-light pr-2" aria-hidden="true">
 		{#if children}
 			{@render children()}
 		{:else}
@@ -168,15 +168,15 @@ name from there.
 	</span>
 	{#if files.length > 0}
 		<button
-			type="button"
 			aria-label={clearLabel}
-			disabled={control.attributes.disabled}
-			onclick={onclearclick}
 			class={[
 				'relative -my-1 -mr-1 flex min-h-6 min-w-6 shrink-0 items-center justify-center rounded-sm',
 				'text-subtle-2 focus-ring hover:text-default active:text-default',
 				'disabled:cursor-not-allowed disabled:text-disabled-dark'
 			]}
+			type="button"
+			disabled={control.attributes.disabled}
+			onclick={onclearclick}
 		>
 			<Icon icon={mdiClose} size="sm" />
 		</button>

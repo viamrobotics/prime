@@ -37,10 +37,10 @@
 </script>
 
 <div
-	data-float={node.id}
 	bind:clientWidth={boxWidth}
 	bind:clientHeight={boxHeight}
 	class="relative isolate size-full min-h-0 min-w-0"
+	data-float={node.id}
 >
 	<div class="isolate size-full min-h-0 min-w-0">
 		{#if node.base}

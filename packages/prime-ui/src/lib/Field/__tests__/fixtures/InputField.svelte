@@ -25,7 +25,7 @@
 	} = $props();
 </script>
 
-<Field label="Email" {controlId} {id} {disabled} {required} state={fieldState}>
+<Field {id} label="Email" {controlId} {disabled} {required} state={fieldState}>
 	<Label>Email</Label>
 	<Input id={inputId} type="email" />
 	{#each { length: hintCount }, index (index)}

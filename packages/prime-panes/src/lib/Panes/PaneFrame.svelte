@@ -378,9 +378,9 @@
 	<!-- It comes before the wrapper in the DOM, so Tab from the wrapper still reaches the pane's own controls and then the destinations, and Shift+Tab reaches it. -->
 	{#if isMoving && context.move.isFloatOffered && context.move.label !== undefined}
 		<button
-			type="button"
 			aria-label={formatFloatName(context.move.label)}
 			class="absolute top-2/3 left-1/2 z-40 min-h-6 min-w-6 -translate-x-1/2 cursor-pointer rounded-sm border border-info-dark bg-info-light px-2 py-1 text-xs text-info-dark focus-ring"
+			type="button"
 			onclick={() => context.move.float()}
 		>
 			Float
@@ -390,43 +390,43 @@
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div
 		bind:this={wrapper}
+		class="peer relative size-full min-h-0 min-w-0 focus-ring-inset data-drag-armed:outline-2 data-drag-armed:-outline-offset-2 data-drag-armed:outline-info-dark data-drag-armed:outline-solid data-moving:focus:outline-2 data-moving:focus:-outline-offset-2 data-moving:focus:outline-link data-moving:focus:outline-solid"
 		tabindex="-1"
+		inert={destination !== undefined && !isMoving}
 		data-stacked={stack ? '' : undefined}
 		data-floating={floatEntryId === undefined ? undefined : ''}
 		data-moving={isMoving ? '' : undefined}
 		data-drag-armed={isDragArmed ? '' : undefined}
-		inert={destination !== undefined && !isMoving}
-		class="peer relative size-full min-h-0 min-w-0 focus-ring-inset data-drag-armed:outline-2 data-drag-armed:-outline-offset-2 data-drag-armed:outline-info-dark data-drag-armed:outline-solid data-moving:focus:outline-2 data-moving:focus:-outline-offset-2 data-moving:focus:outline-link data-moving:focus:outline-solid"
 		onkeydown={onwrapperkeydown}
 	>
 		{@render context.pane(node, paneState)}
 		<div
-			data-drop-overlay
 			class={[
 				'absolute inset-0 z-20',
 				context.drag.source === undefined ? 'pointer-events-none' : 'cursor-grabbing'
 			]}
+			data-drop-overlay
 		></div>
 		{#if dragOver && !showsPreviewTab}
 			<div
-				data-drop-indicator={dragOver.target.region}
-				style={dropIndicatorStyle}
 				class={[
 					'pointer-events-none absolute z-20 bg-info-medium/50 motion-safe:transition-all',
 					INDICATOR_CLASSES_BY_REGION[dragOver.target.region]
 				]}
+				style={dropIndicatorStyle}
+				data-drop-indicator={dragOver.target.region}
 			></div>
 		{/if}
 	</div>
 	{#if movingNoticeText !== undefined}
 		<!-- The wash gives way by the outline's width while the wrapper is focused, so it does not tint the outline. -->
 		<div
-			data-moving-wash
 			class="pointer-events-none absolute inset-0 z-30 bg-gray-2/80 peer-focus:inset-0.5"
+			data-moving-wash
 		></div>
 		<div
-			data-moving-notice
 			class="pointer-events-none absolute inset-0 z-30 flex items-center justify-center p-2"
+			data-moving-notice
 		>
 			<p class="max-w-full rounded-sm bg-info-light px-2 py-1 text-center text-xs text-info-dark">
 				{movingNoticeText}

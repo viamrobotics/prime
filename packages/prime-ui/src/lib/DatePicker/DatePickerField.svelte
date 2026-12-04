@@ -71,26 +71,26 @@ When the picker has a `name`, the field renders the form input after its frame.
 <DatePicker.Input
 	{...restProps}
 	id={id ?? field?.controlId}
-	name={picker?.formName}
 	aria-label={accessibleName['aria-label']}
 	aria-labelledby={accessibleName['aria-labelledby']}
+	class={['date-field input', extraClasses]}
+	name={picker?.formName}
 	aria-describedby={describedBy ?? field?.describedBy}
 	data-field-state={currentState === FieldStates.None ? undefined : currentState}
 	data-readonly={picker?.readonly ? '' : undefined}
 	data-state={openState}
-	class={['date-field input', extraClasses]}
 >
 	{#snippet child({ props, segments })}
 		<div
 			{...props}
-			{@attach accessibleNameWarning('DatePicker.Field')}
 			aria-invalid={currentState === FieldStates.Error ||
 				props['data-invalid'] !== undefined ||
 				undefined}
+			{@attach accessibleNameWarning('DatePicker.Field')}
 		>
 			<span class="flex items-center">
 				{#each segments as { part, value }, index (index)}
-					<DatePicker.Segment {part} class="date-segment" {...resolveSegmentState(part)}>
+					<DatePicker.Segment class="date-segment" {part} {...resolveSegmentState(part)}>
 						{value}
 					</DatePicker.Segment>
 				{/each}

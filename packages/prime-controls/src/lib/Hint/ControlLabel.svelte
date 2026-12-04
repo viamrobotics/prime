@@ -47,12 +47,12 @@ and a control inside a disabled `fieldset` both dim the label.
 	<span class="flex min-w-0 shrink-0 items-center gap-2">
 		<label
 			{...restProps}
-			for={controlId}
 			class={[
 				'flex min-h-6 min-w-6 items-center control-label',
 				buildDisabledLabelClasses(disabled),
 				extraClasses
 			]}
+			for={controlId}
 		>
 			{label}
 		</label>

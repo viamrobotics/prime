@@ -59,15 +59,15 @@ The floating panel of a [`Combobox`](./Combobox.svelte), portaled to the body. R
 
 <Combobox.Portal {...buildPortalProps(portal)}>
 	<Combobox.Content
+		class={[
+			'z-popover max-h-(--bits-combobox-content-available-height) w-(--bits-combobox-anchor-width) min-w-(--bits-combobox-anchor-width) overflow-hidden popover-panel',
+			extraClasses
+		]}
 		{side}
 		{align}
 		{sideOffset}
 		{alignOffset}
 		customAnchor={anchor}
-		class={[
-			'z-popover max-h-(--bits-combobox-content-available-height) w-(--bits-combobox-anchor-width) min-w-(--bits-combobox-anchor-width) overflow-hidden popover-panel',
-			extraClasses
-		]}
 		{...restProps}
 	>
 		{@render children?.()}

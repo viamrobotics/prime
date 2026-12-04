@@ -53,8 +53,8 @@ state, so render it inside an `{#if}` to show and hide it.
 
 <div
 	{...restProps}
-	role={role === undefined ? ROLES[variant] : role}
 	class={['banner', TONE_CLASSES[variant], placement === 'block' && 'banner-block', extraClasses]}
+	role={role === undefined ? ROLES[variant] : role}
 >
 	{#if !context.hasIcon}
 		<span class="banner-chip" aria-hidden="true">

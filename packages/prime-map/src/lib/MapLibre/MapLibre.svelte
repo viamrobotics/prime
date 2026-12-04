@@ -232,7 +232,7 @@ competes with the host page. Children read the map through `useMapLibre`.
 </script>
 
 <div class={['relative isolate h-full', className]} {...rest}>
-	<div class="h-full" bind:this={container}></div>
+	<div bind:this={container} class="h-full"></div>
 
 	{#if created}
 		{@render children?.()}

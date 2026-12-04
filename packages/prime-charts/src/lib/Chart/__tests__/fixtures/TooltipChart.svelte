@@ -42,8 +42,8 @@
 </script>
 
 <button type="button">Before</button>
-<div data-testid="frame" style:width="400px" style:height="240px">
-	<Chart {xMin} {xMax} aria-label="Readings" class="flex size-full flex-col">
+<div style:width="400px" style:height="240px" data-testid="frame">
+	<Chart aria-label="Readings" class="flex size-full flex-col" {xMin} {xMax}>
 		{#if hasLegend && isLegendFirst}
 			<Chart.Legend />
 		{/if}
@@ -57,8 +57,8 @@
 				/>
 			{/each}
 			{#if hasAxes}
-				<Chart.XAxis format={formatAxisX} class="x-part" />
-				<Chart.YAxis format={formatAxisY} class="y-part" />
+				<Chart.XAxis class="x-part" format={formatAxisX} />
+				<Chart.YAxis class="y-part" format={formatAxisY} />
 			{/if}
 			{#if hasTooltip}
 				<Chart.Tooltip {formatX} {formatY} />

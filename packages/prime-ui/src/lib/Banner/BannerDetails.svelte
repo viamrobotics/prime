@@ -37,9 +37,9 @@ and the children are the content, set in small monospace type.
 	<Collapsible.Trigger>
 		<span class="flex items-center gap-1 text-xs font-medium text-subtle-1">
 			<Icon
+				class="shrink-0 transition-transform group-data-[state=open]:rotate-90"
 				icon={mdiChevronRight}
 				size="sm"
-				class="shrink-0 transition-transform group-data-[state=open]:rotate-90"
 			/>
 			{summary}
 		</span>

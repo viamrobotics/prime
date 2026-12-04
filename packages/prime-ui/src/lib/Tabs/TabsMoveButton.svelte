@@ -33,10 +33,10 @@
 	<button
 		type="button"
 		{...restProps}
+		aria-labelledby="{verbId} {trigger.labelId} {directionId}"
 		class={['icon-button', extraClasses]}
 		tabindex={-1}
 		disabled={!canMove}
-		aria-labelledby="{verbId} {trigger.labelId} {directionId}"
 		{onclick}
 	>
 		<span id={verbId} hidden>Move</span>

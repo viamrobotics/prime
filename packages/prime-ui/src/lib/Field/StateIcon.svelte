@@ -35,5 +35,5 @@ field.
 </script>
 
 {#if icon}
-	<Icon {...restProps} icon={icon.icon} class={[icon.class, extraClasses]} />
+	<Icon {...restProps} class={[icon.class, extraClasses]} icon={icon.icon} />
 {/if}

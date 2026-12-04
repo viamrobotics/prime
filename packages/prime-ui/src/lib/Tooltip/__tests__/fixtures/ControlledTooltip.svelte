@@ -15,16 +15,16 @@
 
 <div style="padding: 120px 160px">
 	<Tooltip
-		openDelay={0}
 		bind:open={
 			() => open,
 			(next) => {
 				if (accept) open = next;
 			}
 		}
+		openDelay={0}
 	>
 		<Tooltip.Trigger>
-			<button type="button" class="icon-button" aria-label="Copy">
+			<button aria-label="Copy" class="icon-button" type="button">
 				<Icon icon={mdiContentCopy} />
 			</button>
 		</Tooltip.Trigger>

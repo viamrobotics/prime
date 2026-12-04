@@ -38,7 +38,6 @@ An 8px dot showing a state, gray when there is none. It is a `role="img"` named 
 
 <span
 	{...restProps}
-	role="img"
 	aria-label={label ?? ariaLabel}
 	class={[
 		'status-dot',
@@ -46,6 +45,7 @@ An 8px dot showing a state, gray when there is none. It is a `role="img"` named 
 		variant === 'hollow' && 'status-dot-hollow',
 		extraClasses
 	]}
+	role="img"
 >
 	{#if working}
 		<span class="progress-dots" aria-hidden="true"></span>

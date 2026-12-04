@@ -107,6 +107,7 @@ Escape closes it and returns focus to the trigger. A press outside closes it and
 <Menubar.Portal {...buildPortalProps(portal)}>
 	<Menubar.Content
 		id={contentId}
+		class={['z-menu min-w-40 popover-panel p-1', extraClasses]}
 		{side}
 		{align}
 		{sideOffset}
@@ -116,7 +117,6 @@ Escape closes it and returns focus to the trigger. A press outside closes it and
 		onCloseAutoFocus={restoreFocus}
 		{@attach captureTrigger}
 		{@attach trackFocusOutside}
-		class={['z-menu min-w-40 popover-panel p-1', extraClasses]}
 		{...restProps}
 	>
 		{@render children?.()}

@@ -28,9 +28,9 @@ the default chevron, which turns when the content is open.
 
 {#snippet chevron()}
 	<Icon
+		class="shrink-0 text-subtle-2 transition-transform group-disabled:text-disabled-dark group-data-[state=open]:rotate-180"
 		icon={mdiChevronDown}
 		size="sm"
-		class="shrink-0 text-subtle-2 transition-transform group-disabled:text-disabled-dark group-data-[state=open]:rotate-180"
 	/>
 {/snippet}
 

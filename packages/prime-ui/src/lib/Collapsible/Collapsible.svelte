@@ -46,8 +46,8 @@ Built on [bits-ui `Collapsible`](https://bits-ui.com/docs/components/collapsible
 
 <Collapsible.Root
 	bind:open={() => open ?? false, (next) => (open = next)}
-	{disabled}
 	class={extraClasses}
+	{disabled}
 	{...restProps}
 >
 	{@render children?.()}

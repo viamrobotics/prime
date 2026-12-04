@@ -43,7 +43,6 @@ content.
 </script>
 
 <ToggleGroup.Item
-	{value}
 	class={[
 		'inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-sm border border-gray-6 px-3 py-1.5 text-sm whitespace-nowrap focus-ring transition-colors select-none',
 		'bg-medium text-subtle-1 hover:bg-gray-3 active:bg-gray-4',
@@ -55,6 +54,7 @@ content.
 		'aria-disabled:data-[state=on]:bg-gray-4 aria-disabled:data-[state=on]:text-disabled-dark aria-disabled:data-[state=on]:hover:bg-gray-4',
 		extraClasses
 	]}
+	{value}
 	onclick={(event) => {
 		if (isAriaDisabled) event.preventDefault();
 		else onclick?.(event);

@@ -20,7 +20,7 @@
 	}: Props = $props();
 </script>
 
-<Breadcrumbs class={extraClasses} aria-label={label}>
+<Breadcrumbs aria-label={label} class={extraClasses}>
 	<Breadcrumbs.Item><Breadcrumbs.Link href="/">Home</Breadcrumbs.Link></Breadcrumbs.Item>
 	{#if hasCustomSeparator}
 		<Breadcrumbs.Separator>/</Breadcrumbs.Separator>

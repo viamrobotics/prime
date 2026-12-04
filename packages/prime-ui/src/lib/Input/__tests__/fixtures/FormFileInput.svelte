@@ -23,7 +23,7 @@
 		}}
 	>
 		{#if isMounted}
-			<FileInput aria-label="Upload" name="clip" bind:value />
+			<FileInput bind:value aria-label="Upload" name="clip" />
 		{/if}
 		<button type="reset">Reset form</button>
 	</form>

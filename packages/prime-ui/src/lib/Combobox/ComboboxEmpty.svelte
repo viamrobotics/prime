@@ -42,8 +42,8 @@ message to text with no ids or controls.
 
 <div
 	{...restProps}
-	aria-hidden="true"
 	class={[isEmpty && 'px-2 py-1.5', 'text-sm text-subtle-2', extraClasses]}
+	aria-hidden="true"
 >
 	{#if isEmpty}
 		{@render children?.()}

@@ -20,9 +20,9 @@
 </script>
 
 <Tabs bind:value {variant}>
-	<Tabs.List aria-label="Details" {reorderable} bind:order>
+	<Tabs.List bind:order aria-label="Details" {reorderable}>
 		{#each order as id (id)}
-			<Tabs.Trigger value={id} disabled={id === disabledTab} aria-label={ariaLabels[id]}>
+			<Tabs.Trigger aria-label={ariaLabels[id]} value={id} disabled={id === disabledTab}>
 				{labels[id]}
 			</Tabs.Trigger>
 		{/each}

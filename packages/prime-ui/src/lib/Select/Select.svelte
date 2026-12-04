@@ -79,12 +79,12 @@ Built on [bits-ui `Select`](https://bits-ui.com/docs/components/select).
 
 <Select.Root
 	bind:value={() => value ?? '', (next) => (value = next)}
+	type="single"
 	{items}
 	{name}
 	{allowDeselect}
 	disabled={isDisabled}
 	required={isRequired}
-	type="single"
 >
 	{@render children?.()}
 </Select.Root>

@@ -91,9 +91,7 @@ in place of the browser's spin buttons.
 	<input
 		{...restProps}
 		{...control.attributes}
-		type="number"
 		bind:value={() => value ?? null, (next) => (value = next ?? undefined)}
-		{readonly}
 		class={[
 			'input',
 			'group-has-[>[data-number-stepper]]/input:[appearance:textfield]',
@@ -101,6 +99,8 @@ in place of the browser's spin buttons.
 			'group-has-[>[data-number-stepper]]/input:[&::-webkit-outer-spin-button]:appearance-none',
 			isGrouped && extraClasses
 		]}
+		type="number"
+		{readonly}
 		{@attach accessibleNameWarning('NumberInput')}
 	/>
 {/snippet}

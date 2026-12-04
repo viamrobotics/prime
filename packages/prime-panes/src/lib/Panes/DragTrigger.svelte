@@ -42,8 +42,8 @@ Drags run on pointer events, so mouse, pen, and touch all drag. While `reorderab
 </script>
 
 <div
-	style:display="contents"
 	class={[context.reorderable && '*:touch-none']}
+	style:display="contents"
 	{@attach watchPresses}
 >
 	{@render children()}

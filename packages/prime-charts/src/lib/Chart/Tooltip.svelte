@@ -137,27 +137,27 @@ Shows the active point inside [`Chart.Plot`](./Plot.svelte): the series color, i
 {#snippet readout()}
 	{#if isVisible && reading && placement}
 		<span
-			data-part="tooltip-marker"
-			aria-hidden="true"
 			class="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white"
 			style:left="{reading.x}px"
 			style:top="{reading.y}px"
 			style:background-color={reading.series.color}
+			aria-hidden="true"
+			data-part="tooltip-marker"
 		></span>
 		<div
-			data-part="tooltip"
-			aria-hidden="true"
 			bind:clientWidth={readoutWidth}
 			bind:clientHeight={readoutHeight}
 			class={['absolute w-max rounded-sm bg-gray-9 px-2 py-1 text-xs text-white', className]}
 			style:left="{placement.left}px"
 			style:top="{placement.top}px"
+			aria-hidden="true"
+			data-part="tooltip"
 		>
 			<div class="flex items-center gap-1.5">
 				<span
-					data-part="tooltip-swatch"
 					class="size-2.5 shrink-0 rounded-sm"
 					style:background-color={reading.series.color}
+					data-part="tooltip-swatch"
 				></span>
 				<span>{reading.series.name}</span>
 			</div>
@@ -169,7 +169,7 @@ Shows the active point inside [`Chart.Plot`](./Plot.svelte): the series color, i
 
 <svelte:window onkeydowncapture={onWindowKeydown} />
 
-<div role="status" aria-live="polite" aria-atomic="true" class="sr-only">{announcement}</div>
+<div class="sr-only" role="status" aria-live="polite" aria-atomic="true">{announcement}</div>
 {#if isInteractive}
 	<p id={instructionsId} class="sr-only">
 		Left and right arrows move between points. Up and down arrows move between series. Home and End

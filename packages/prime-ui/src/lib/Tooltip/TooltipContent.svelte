@@ -44,10 +44,10 @@ trigger, and flips to the opposite side when there is no room.
 <Tooltip.Portal {...buildPortalProps(portal)}>
 	<Tooltip.Content
 		{id}
-		role="tooltip"
+		class={['z-tooltip max-w-xs bg-gray-9 px-2 py-1 text-xs text-white', extraClasses]}
 		{side}
 		{sideOffset}
-		class={['z-tooltip max-w-xs bg-gray-9 px-2 py-1 text-xs text-white', extraClasses]}
+		role="tooltip"
 		{...restProps}
 	>
 		{@render children?.()}

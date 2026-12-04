@@ -12,13 +12,13 @@
 </script>
 
 <ToggleButtonsRoot
-	aria-label="Size"
 	bind:value={
 		() => value,
 		(v) => {
 			if (accept) value = v;
 		}
 	}
+	aria-label="Size"
 >
 	<ToggleButtonsItem value="sm">Small</ToggleButtonsItem>
 	<ToggleButtonsItem value="md">Medium</ToggleButtonsItem>

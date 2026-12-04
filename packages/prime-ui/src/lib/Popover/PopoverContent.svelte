@@ -75,14 +75,14 @@ to the control after the trigger, and Shift+Tab from its first control moves to 
 
 <Popover.Portal {...buildPortalProps(portal)}>
 	<Popover.Content
+		aria-label={label ?? ariaLabel}
+		class={['z-popover popover-panel p-4', extraClasses]}
 		{side}
 		{align}
 		{sideOffset}
 		{alignOffset}
 		trapFocus={false}
 		role="dialog"
-		aria-label={label ?? ariaLabel}
-		class={['z-popover popover-panel p-4', extraClasses]}
 		{...restProps}
 		{onkeydown}
 	>

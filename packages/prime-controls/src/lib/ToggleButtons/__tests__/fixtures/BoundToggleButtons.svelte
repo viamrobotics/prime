@@ -36,12 +36,12 @@
 </script>
 
 {#if isComposed}
-	<ToggleButtons bind:value {disabled} class={extraClasses} {...name}>
+	<ToggleButtons bind:value class={extraClasses} {disabled} {...name}>
 		{#each items as item (item.value)}
 			<ToggleButtons.Item value={item.value}>{item.label}</ToggleButtons.Item>
 		{/each}
 	</ToggleButtons>
 {:else}
-	<ToggleButtons bind:value {items} {disabled} class={extraClasses} {...name} />
+	<ToggleButtons bind:value class={extraClasses} {items} {disabled} {...name} />
 {/if}
 <output data-testid="owner">{value}</output>

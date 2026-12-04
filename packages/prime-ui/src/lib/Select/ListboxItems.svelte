@@ -22,12 +22,12 @@
 
 {#each options as item (item.value)}
 	{#if content}
-		<Item value={item.value} label={item.label} disabled={item.disabled}>
+		<Item label={item.label} value={item.value} disabled={item.disabled}>
 			{#snippet children({ selected, highlighted })}
 				{@render content({ item, selected, highlighted })}
 			{/snippet}
 		</Item>
 	{:else}
-		<Item value={item.value} label={item.label} disabled={item.disabled} />
+		<Item label={item.label} value={item.value} disabled={item.disabled} />
 	{/if}
 {/each}

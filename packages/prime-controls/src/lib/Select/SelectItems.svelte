@@ -23,12 +23,12 @@ One [`Select.Item`](./SelectItem.svelte) per entry of the root's `items`, at a t
 
 {#each items() ?? [] as item (item.value)}
 	{#if content}
-		<SelectItem value={item.value} label={item.label} disabled={item.disabled}>
+		<SelectItem label={item.label} value={item.value} disabled={item.disabled}>
 			{#snippet children({ selected, highlighted })}
 				{@render content({ item, selected, highlighted })}
 			{/snippet}
 		</SelectItem>
 	{:else}
-		<SelectItem value={item.value} label={item.label} disabled={item.disabled} />
+		<SelectItem label={item.label} value={item.value} disabled={item.disabled} />
 	{/if}
 {/each}

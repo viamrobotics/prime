@@ -13,10 +13,10 @@
 <span id="query-label">Query</span>
 <span id="other-label">Other</span>
 <CodeEditor
+	aria-label={label}
+	aria-labelledby={labelledby}
 	value="SELECT 1"
 	original={isSplit ? 'SELECT 2' : undefined}
 	diff={isSplit ? 'split' : 'unified'}
 	language="sql"
-	aria-label={label}
-	aria-labelledby={labelledby}
 />

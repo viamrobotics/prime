@@ -84,13 +84,13 @@ The time axis below the plot. Its line and tick marks are SVG in the `--color-ch
 
 {#snippet axis()}
 	<g transform="translate(0, {layout.height})">
-		<line x1="0" x2={layout.width} class="stroke-chart-axis" />
+		<line class="stroke-chart-axis" x1="0" x2={layout.width} />
 		{#each ticks as tick (tick.getTime())}
 			<line
+				class="stroke-chart-axis"
 				x1={layout.xScale(tick)}
 				x2={layout.xScale(tick)}
 				y2={TICK_SIZE}
-				class="stroke-chart-axis"
 			/>
 		{/each}
 	</g>
@@ -101,7 +101,7 @@ The time axis below the plot. Its line and tick marks are SVG in the `--color-ch
 	delivered in the same ResizeObserver pass. -->
 	<div class="contents text-xs text-chart-axis-label">
 		<div class="absolute top-full left-0 w-max" style:padding-top="{TICK_SIZE}px">
-			<div class={['grid', className]} bind:borderBoxSize={rowBox}>
+			<div bind:borderBoxSize={rowBox} class={['grid', className]}>
 				{#each ticks as tick (tick.getTime())}
 					<span
 						class="col-start-1 row-start-1 [justify-self:left] whitespace-nowrap"

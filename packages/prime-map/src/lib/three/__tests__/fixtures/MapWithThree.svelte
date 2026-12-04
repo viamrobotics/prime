@@ -22,7 +22,7 @@
 <MapFrame center={new LngLat(0, 0)} zoom={15} {onCreate}>
 	{#if rendering}
 		{#each { length: probes }, index (index)}
-			<ThreeProbe {onReady} {render} />
+			<ThreeProbe {render} {onReady} />
 		{/each}
 	{/if}
 </MapFrame>

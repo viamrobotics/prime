@@ -12,10 +12,10 @@
 </script>
 
 <span
-	data-tab-landing
-	aria-hidden="true"
-	inert
 	class={LANDING_SLOT_CLASSES[tabs?.variant ?? DEFAULT_TABS_VARIANT]}
+	inert
+	aria-hidden="true"
+	data-tab-landing
 >
 	<span class="rounded-sm bg-info-light px-2 py-0.5 text-xs whitespace-nowrap text-info-dark">
 		{label}

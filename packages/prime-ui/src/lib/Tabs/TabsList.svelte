@@ -80,8 +80,8 @@ without the tab. Render the triggers from `order` in a keyed `{#each}`. Setting 
 </script>
 
 <Tabs.List
-	class={[LIST_CLASSES[tabs?.variant ?? DEFAULT_TABS_VARIANT], extraClasses]}
 	aria-label={label ?? ariaLabel}
+	class={[LIST_CLASSES[tabs?.variant ?? DEFAULT_TABS_VARIANT], extraClasses]}
 	{...restProps}
 >
 	{@render children?.()}
@@ -90,15 +90,15 @@ without the tab. Render the triggers from `order` in a keyed `{#each}`. Setting 
 	{/if}
 </Tabs.List>
 {#if reorderable || closable}
-	<div role="status" class="sr-only">{reorder.announcement}</div>
+	<div class="sr-only" role="status">{reorder.announcement}</div>
 {/if}
 {#if drag.lifted !== undefined}
 	<div
-		data-tab-ghost
-		aria-hidden="true"
-		inert
 		class="pointer-events-none fixed top-0 left-0 z-overlay w-max rounded-sm border border-medium bg-white px-2 py-1 text-xs whitespace-nowrap text-default shadow-sm"
 		style:translate="{drag.point.x + GHOST_OFFSET_PX}px {drag.point.y + GHOST_OFFSET_PX}px"
+		inert
+		aria-hidden="true"
+		data-tab-ghost
 	>
 		{drag.label}
 	</div>

@@ -12,5 +12,5 @@
 	let value = $state<string>();
 </script>
 
-<Select {items} bind:value {disabled} label="Mode" placeholder="Pick a mode" />
+<Select bind:value label="Mode" {items} {disabled} placeholder="Pick a mode" />
 <output data-testid="owner">{value}</output>

@@ -70,15 +70,15 @@ its container's width, and `class` lands on the trigger:
 		{@render children()}
 	{:else}
 		<SelectDefaultTree
-			{placeholder}
 			{label}
+			class={triggerClasses}
+			{placeholder}
 			{hint}
 			{ariaLabel}
 			{ariaLabelledby}
 			{disabled}
 			{ariaDisabled}
 			{ariaDescribedby}
-			class={triggerClasses}
 		/>
 	{/if}
 </PrimeSelect>

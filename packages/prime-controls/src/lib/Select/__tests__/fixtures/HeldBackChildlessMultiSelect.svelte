@@ -10,9 +10,9 @@
 </script>
 
 <MultiSelect
-	{items}
 	bind:value
 	label="Modes"
+	{items}
 	hint="Which modes apply"
 	aria-disabled="true"
 	aria-describedby="busy-reason"

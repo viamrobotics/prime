@@ -4,7 +4,7 @@
 	let open = $state<boolean | undefined>();
 </script>
 
-<Folder title="Lighting" bind:open>
+<Folder bind:open title="Lighting">
 	<span>Intensity</span>
 </Folder>
 <output data-testid="open">{open}</output>

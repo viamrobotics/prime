@@ -79,11 +79,11 @@ appears under it only while the item is checked. With either, `class` lands on a
 		{@render indicator({ checked })}
 	{:else}
 		<Icon
-			icon={checked ? mdiRadioboxMarked : mdiRadioboxBlank}
 			class={[
 				'group-aria-invalid:text-danger-dark group-data-disabled:text-disabled-dark',
 				{ 'text-default': checked, 'text-subtle-2': !checked }
 			]}
+			icon={checked ? mdiRadioboxMarked : mdiRadioboxBlank}
 		/>
 	{/if}
 	{@render label?.()}
@@ -114,9 +114,9 @@ appears under it only while the item is checked. With either, `class` lands on a
 		{value}
 		{disabled}
 		{...restProps}
-		aria-describedby={describedBy}
 		id={itemId}
 		class={[ITEM_CLASSES, extraClasses]}
+		aria-describedby={describedBy}
 	>
 		{#snippet children({ checked })}
 			{@render content({ checked })}

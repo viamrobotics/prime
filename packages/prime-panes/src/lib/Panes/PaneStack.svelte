@@ -27,10 +27,10 @@
 	{#each shownPanes as pane (pane.id)}
 		{@const isActive = pane.id === shownId}
 		<div
-			data-stack-pane={pane.id}
+			class="relative size-full min-h-0 min-w-0"
 			hidden={!isActive}
 			inert={!isActive}
-			class="relative size-full min-h-0 min-w-0"
+			data-stack-pane={pane.id}
 		>
 			<PaneFrame node={pane} stack={shownStack} />
 		</div>

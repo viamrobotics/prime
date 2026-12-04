@@ -76,12 +76,12 @@
 	<div
 		{...api.getResizeTriggerProps({ id: RESIZE_TRIGGER_ID })}
 		aria-label={RESIZE_HANDLE_LABEL}
-		aria-orientation={separatorOrientation}
-		inert={context.move.id !== undefined}
 		class={[
 			'relative z-10 focus-ring after:absolute after:bg-gray-6 after:opacity-0 hover:after:opacity-100 data-dragging:after:opacity-100',
 			TRIGGER_CLASSES_BY_ORIENTATION[orientation]
 		]}
+		inert={context.move.id !== undefined}
+		aria-orientation={separatorOrientation}
 	></div>
 	<div {...api.getPanelProps({ id: SECOND })}>
 		<PanesNode node={node.second} />

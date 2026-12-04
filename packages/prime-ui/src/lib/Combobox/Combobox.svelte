@@ -134,18 +134,18 @@ Built on [bits-ui `Combobox`](https://bits-ui.com/docs/components/combobox).
 <Combobox.Root
 	bind:value={() => value ?? '', select}
 	bind:open={() => isOpen, setOpen}
+	type="single"
 	inputValue={text}
 	{items}
 	{name}
 	{allowDeselect}
 	disabled={isDisabled}
 	required={isRequired}
-	type="single"
 >
 	{@render children?.()}
 </Combobox.Root>
 
-<div role="status" class="sr-only">
+<div class="sr-only" role="status">
 	{#if isOpen && combobox.matches.length === 0 && combobox.emptyMessage}
 		{@render combobox.emptyMessage()}
 	{/if}

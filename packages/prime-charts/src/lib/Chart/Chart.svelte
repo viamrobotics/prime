@@ -80,12 +80,12 @@ The root is a native `figure` and has no layout of its own. It requires an `aria
 
 <figure
 	{...rest}
+	class={className}
 	aria-describedby={hasOwnDescription ? rest['aria-describedby'] : summaryId}
 	aria-busy={loading || undefined}
-	class={className}
 >
 	{#if !hasOwnDescription}
-		<p id={summaryId} data-part="summary" class="sr-only">{summary}</p>
+		<p id={summaryId} class="sr-only" data-part="summary">{summary}</p>
 	{/if}
 	{@render children?.()}
 </figure>

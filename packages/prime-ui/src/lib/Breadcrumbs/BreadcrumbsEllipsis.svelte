@@ -25,13 +25,13 @@ glyph that sits on the text baseline, labeled `More`. Pass children to replace t
 
 <span
 	{...restProps}
+	aria-label={children ? ariaLabel : undefined}
 	class={['inline-block', extraClasses]}
 	role={children ? 'img' : undefined}
-	aria-label={children ? ariaLabel : undefined}
 >
 	{#if children}
 		{@render children()}
 	{:else}
-		<span role="img" aria-label={ariaLabel}>…</span>
+		<span aria-label={ariaLabel} role="img">…</span>
 	{/if}
 </span>

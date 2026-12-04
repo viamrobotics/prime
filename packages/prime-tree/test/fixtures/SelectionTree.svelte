@@ -30,10 +30,10 @@
 </script>
 
 <Tree
-	aria-label="Sample"
-	{nodes}
 	bind:expanded
 	bind:selected
+	aria-label="Sample"
+	{nodes}
 	{selectionMode}
 	{branchClick}
 	{...sampleAccessors}

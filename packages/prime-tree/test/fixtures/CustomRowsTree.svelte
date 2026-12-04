@@ -13,7 +13,7 @@
 	}
 </script>
 
-<Tree aria-label="Sample" nodes={sampleNodes} bind:expanded bind:selected {...sampleAccessors}>
+<Tree bind:expanded bind:selected aria-label="Sample" nodes={sampleNodes} {...sampleAccessors}>
 	{#snippet node(item, state)}
 		{#if state.isBranch}
 			<Tree.Branch aria-label={item.label}>

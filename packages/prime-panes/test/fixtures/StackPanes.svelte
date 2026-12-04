@@ -97,10 +97,10 @@
 				if (isAccepting) layout = next;
 			}
 		}
+		class="size-full"
 		{keepInactiveMounted}
 		{reorderable}
 		paneLabel={(node) => node.data.label}
-		class="size-full"
 	>
 		{#snippet pane(node, state)}
 			{#if hasStateProbe}
@@ -136,7 +136,7 @@
 				{/if}
 			{/if}
 			{#if hasPaneBody}
-				<Panes.PaneBody data-pane-body={node.id} class={bodyClass}>
+				<Panes.PaneBody class={bodyClass} data-pane-body={node.id}>
 					<input aria-label="Note for {node.data.label}" data-pane-id={node.id} />
 				</Panes.PaneBody>
 			{:else}

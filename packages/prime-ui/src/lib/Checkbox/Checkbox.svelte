@@ -98,6 +98,8 @@ Built on [bits-ui `Checkbox`](https://bits-ui.com/docs/components/checkbox).
 	bind:checked={() => checked ?? false, (next) => (checked = next)}
 	bind:indeterminate={() => indeterminate ?? false, (next) => (indeterminate = next)}
 	id={id ?? field?.controlId ?? uid}
+	aria-label={name['aria-label']}
+	aria-labelledby={name['aria-labelledby']}
 	class={[
 		'rounded-sm focus-ring',
 		isHeldBack ? 'cursor-not-allowed' : 'cursor-pointer',
@@ -107,8 +109,6 @@ Built on [bits-ui `Checkbox`](https://bits-ui.com/docs/components/checkbox).
 	required={isRequired}
 	aria-invalid={isError || undefined}
 	aria-describedby={describedBy ?? field?.describedBy}
-	aria-label={name['aria-label']}
-	aria-labelledby={name['aria-labelledby']}
 	onclick={(event) => {
 		if (isAriaDisabled) event.preventDefault();
 		else onclick?.(event);
@@ -127,13 +127,13 @@ Built on [bits-ui `Checkbox`](https://bits-ui.com/docs/components/checkbox).
 		{@render children({ checked: isChecked, indeterminate: isIndeterminate })}
 	{:else}
 		<Icon
-			icon={boxIcon}
 			class={{
 				'text-disabled-dark': isHeldBack,
 				'text-danger-dark': !isHeldBack && isError,
 				'text-default': !isHeldBack && !isError && (isChecked || isIndeterminate),
 				'text-subtle-2': !isHeldBack && !isError && !isChecked && !isIndeterminate
 			}}
+			icon={boxIcon}
 		/>
 	{/if}
 </Checkbox.Root>

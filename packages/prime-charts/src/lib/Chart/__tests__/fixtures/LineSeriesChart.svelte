@@ -28,7 +28,7 @@
 		<Chart.Plot class="min-h-0 flex-1">
 			{#each series as entry (entry.name)}
 				{#if isHiddenBound}
-					<Chart.Line name={entry.name} points={entry.points} bind:hidden={boundHidden} />
+					<Chart.Line bind:hidden={boundHidden} name={entry.name} points={entry.points} />
 				{:else}
 					<Chart.Line
 						name={entry.name}

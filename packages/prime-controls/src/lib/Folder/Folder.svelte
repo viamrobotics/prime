@@ -72,8 +72,8 @@ replaces with one before the title. -->
 <Collapsible
 	{...restProps}
 	bind:open={() => open ?? true, (next) => (open = next)}
-	{disabled}
 	class={extraClasses}
+	{disabled}
 >
 	<Collapsible.Trigger
 		class="min-h-6 rounded-sm px-1 text-xs font-semibold enabled:hover:bg-ghost-light enabled:active:bg-ghost-medium"
@@ -84,12 +84,12 @@ replaces with one before the title. -->
 				{@render indicator({ open: isOpen })}
 			{:else}
 				<Icon
-					icon={mdiChevronRight}
-					size="sm"
 					class={[
 						'shrink-0 text-subtle-2 transition-transform group-disabled:text-disabled-dark motion-reduce:transition-none',
 						isOpen && 'rotate-90'
 					]}
+					icon={mdiChevronRight}
+					size="sm"
 				/>
 			{/if}
 			<span class="min-w-0 truncate">{title}</span>

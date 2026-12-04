@@ -34,8 +34,8 @@ no open state, so handle `onclick` and remove the banner yourself.
 <button
 	type="button"
 	{...restProps}
-	class={['icon-button', 'banner-close', extraClasses]}
 	aria-label={label ?? ariaLabel}
+	class={['icon-button', 'banner-close', extraClasses]}
 >
 	{#if children}
 		{@render children()}

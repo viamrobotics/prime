@@ -33,7 +33,7 @@
 	}: Props = $props();
 </script>
 
-<div data-testid="frame" {dir} style:width="{width}px" style:height="{height}px">
+<div style:width="{width}px" style:height="{height}px" {dir} data-testid="frame">
 	<Chart aria-label="Readings" {...bounds} class="flex size-full flex-col">
 		<Chart.Plot class="min-h-0 flex-1">
 			{#each series as entry (entry.name)}
@@ -41,9 +41,9 @@
 			{/each}
 			{#if hasAxes}
 				<Chart.Grid class="grid-part" />
-				<Chart.XAxis format={formatX} class={['x-part', xClass]} />
+				<Chart.XAxis class={['x-part', xClass]} format={formatX} />
 				{#if hasYAxis}
-					<Chart.YAxis format={formatY} class={['y-part', yClass]} />
+					<Chart.YAxis class={['y-part', yClass]} format={formatY} />
 				{/if}
 			{/if}
 		</Chart.Plot>

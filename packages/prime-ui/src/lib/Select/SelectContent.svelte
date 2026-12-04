@@ -48,14 +48,14 @@ The floating panel of a [`Select`](./Select.svelte), portaled to the body. Rende
 
 <Select.Portal {...buildPortalProps(portal)}>
 	<Select.Content
-		{side}
-		{align}
-		{sideOffset}
-		{alignOffset}
 		class={[
 			'z-popover max-h-(--bits-select-content-available-height) w-(--bits-select-anchor-width) min-w-(--bits-select-anchor-width) overflow-hidden popover-panel',
 			extraClasses
 		]}
+		{side}
+		{align}
+		{sideOffset}
+		{alignOffset}
 		{...restProps}
 	>
 		{@render children?.()}

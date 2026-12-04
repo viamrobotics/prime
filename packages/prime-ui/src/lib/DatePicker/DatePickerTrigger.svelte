@@ -42,9 +42,9 @@ and `children` replace the icon.
 </script>
 
 <DatePicker.Trigger
-	disabled={disabled ?? (picker?.disabled || picker?.readonly) ?? false}
-	class={['input-button', extraClasses]}
 	aria-label={label}
+	class={['input-button', extraClasses]}
+	disabled={disabled ?? (picker?.disabled || picker?.readonly) ?? false}
 	{...restProps}
 >
 	{#if children}

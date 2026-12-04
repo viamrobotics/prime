@@ -26,12 +26,12 @@
 <!-- The width cap is against the viewport: a region pinned to one side has no width of its own for a percentage to resolve against. -->
 <div
 	{...api.getRootProps()}
-	role={ROLES[variant]}
 	class="toast-stack-item flex h-10 w-80 max-w-[calc(100vw-var(--spacing)*8)] items-center gap-2 rounded-sm border border-medium bg-medium px-3 focus-ring"
+	role={ROLES[variant]}
 >
 	<span {...api.getGhostBeforeProps()}></span>
 	<span {...api.getGhostAfterProps()}></span>
-	<Icon icon={glyph.path} size="base" class={['shrink-0', glyph.tone]} />
+	<Icon class={['shrink-0', glyph.tone]} icon={glyph.path} size="base" />
 	<span class="min-w-0 truncate text-sm text-default" {...api.getTitleProps()}>{api.title}</span>
 	{#if api.description}
 		<span class="min-w-0 truncate text-sm text-subtle-1" {...api.getDescriptionProps()}>

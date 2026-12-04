@@ -48,13 +48,13 @@ The value axis on the left of the plot. Its line and tick marks are SVG in the `
 
 {#snippet axis()}
 	<g>
-		<line y1="0" y2={layout.height} class="stroke-chart-axis" />
+		<line class="stroke-chart-axis" y1="0" y2={layout.height} />
 		{#each ticks as tick (tick)}
 			<line
+				class="stroke-chart-axis"
 				x2={-TICK_SIZE}
 				y1={layout.yScale(tick)}
 				y2={layout.yScale(tick)}
-				class="stroke-chart-axis"
 			/>
 		{/each}
 	</g>
@@ -65,7 +65,7 @@ The value axis on the left of the plot. Its line and tick marks are SVG in the `
 		class="absolute top-0 right-full w-max text-xs text-chart-axis-label"
 		style:padding-right="{Y_LABEL_GAP}px"
 	>
-		<div class={['grid', className]} bind:this={column} bind:borderBoxSize={columnBox}>
+		<div bind:this={column} bind:borderBoxSize={columnBox} class={['grid', className]}>
 			{#each ticks as tick (tick)}
 				<span
 					class="col-start-1 row-start-1 [justify-self:right] whitespace-nowrap"

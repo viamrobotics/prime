@@ -17,7 +17,7 @@
 
 <button type="button" onclick={() => (layout = undefined)}>Clear layout</button>
 {#snippet pane(node: PaneNode<PaneData>)}
-	<section aria-label={node.data.label} data-testid="pane" data-pane-id={node.id} class="size-full">
+	<section aria-label={node.data.label} class="size-full" data-testid="pane" data-pane-id={node.id}>
 		{node.data.label}
 	</section>
 {/snippet}
@@ -26,8 +26,8 @@
 {/snippet}
 <div style="width: 800px; height: 600px">
 	{#if withEmpty}
-		<Panes bind:layout class="size-full" data-testid="root" {pane} {empty} />
+		<Panes bind:layout class="size-full" {pane} {empty} data-testid="root" />
 	{:else}
-		<Panes bind:layout class="size-full" data-testid="root" {pane} />
+		<Panes bind:layout class="size-full" {pane} data-testid="root" />
 	{/if}
 </div>

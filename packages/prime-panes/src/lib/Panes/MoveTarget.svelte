@@ -319,10 +319,10 @@
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <div
 	bind:this={group}
-	role="group"
-	data-move-target={region}
 	aria-label={formatDestinationName(movingLabel, label)}
 	class="absolute inset-0 z-30"
+	role="group"
+	data-move-target={region}
 	onpointerenter={() => (isHovered = true)}
 	onpointerleave={() => (isHovered = false)}
 	{onpointerdown}
@@ -334,24 +334,24 @@
 >
 	{#if regions.includes('center')}
 		<button
-			type="button"
-			data-move-button="center"
-			tabindex={tabStopRegion === 'center' ? 0 : -1}
 			aria-label={formatName('center')}
 			class="absolute inset-0 z-10 cursor-pointer focus-ring-inset"
+			type="button"
+			tabindex={tabStopRegion === 'center' ? 0 : -1}
+			data-move-button="center"
 			onclick={() => onbuttonclick('center')}
 			onfocus={(event) => onbuttonfocus('center', event)}
 		></button>
 	{/if}
 	{#if isEngaged && !showsPreviewTab}
-		<div aria-hidden="true" class="pointer-events-none absolute inset-0">
+		<div class="pointer-events-none absolute inset-0" aria-hidden="true">
 			<div
-				data-move-preview={region}
-				style={region === 'stack' ? stackPreviewStyle : undefined}
 				class={[
 					'absolute flex items-center justify-center bg-info-medium/50 motion-safe:transition-all',
 					INDICATOR_CLASSES_BY_REGION[region]
 				]}
+				style={region === 'stack' ? stackPreviewStyle : undefined}
+				data-move-preview={region}
 			>
 				<span class="max-w-full truncate rounded-sm bg-info-light px-2 py-1 text-xs text-info-dark">
 					{movingLabel}
@@ -361,16 +361,16 @@
 	{/if}
 	{#each offeredMarks as { region: markRegion, buttonClasses, barClasses } (markRegion)}
 		<button
-			type="button"
-			data-move-button={markRegion}
-			tabindex={tabStopRegion === markRegion ? 0 : -1}
 			aria-label={formatName(markRegion)}
-			style={formatMarkStyle(markRegion)}
 			class={[
 				'absolute z-20 flex cursor-pointer rounded-sm focus-ring',
 				buttonClasses,
 				{ 'pointer-events-none opacity-0': !isEngaged }
 			]}
+			style={formatMarkStyle(markRegion)}
+			type="button"
+			tabindex={tabStopRegion === markRegion ? 0 : -1}
+			data-move-button={markRegion}
 			onclick={() => onbuttonclick(markRegion)}
 			onfocus={(event) => onbuttonfocus(markRegion, event)}
 		>

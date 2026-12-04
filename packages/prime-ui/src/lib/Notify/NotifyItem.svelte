@@ -61,9 +61,9 @@
 <Banner
 	{...rootProps}
 	id={rootProps.id ?? undefined}
-	role={undefined}
-	{variant}
 	class="toast-stack-item w-96 focus-ring"
+	{variant}
+	role={undefined}
 >
 	<Banner.Title {...titleProps} id={titleProps.id ?? undefined}>{item.title}</Banner.Title>
 	{#if description !== undefined}
@@ -80,8 +80,8 @@
 	{/if}
 	<Banner.Close {...closeProps} id={closeProps.id ?? undefined} aria-label="Dismiss" />
 	{#if progress !== undefined}
-		<Banner.Progress value={progress} label="Progress" />
+		<Banner.Progress label="Progress" value={progress} />
 	{:else if countdown}
-		<Banner.Progress value={countdown.value} max={countdown.max} label="Time until dismissed" />
+		<Banner.Progress label="Time until dismissed" max={countdown.max} value={countdown.value} />
 	{/if}
 </Banner>

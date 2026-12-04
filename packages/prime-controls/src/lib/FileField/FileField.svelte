@@ -81,14 +81,14 @@ to fit, and a button that clears them. A cleared field is an empty array.
 </script>
 
 <div class={['field-row', extraClasses]}>
-	<ControlLabel for={id} {label} {hint} disabled={Boolean(disabled)} />
+	<ControlLabel {label} for={id} {hint} disabled={Boolean(disabled)} />
 	<FileInput
 		{...restProps}
+		bind:value
 		{id}
+		class="min-w-0 flex-1 input-compact"
 		{disabled}
 		state={fieldState}
 		aria-describedby={describedBy}
-		bind:value
-		class="min-w-0 flex-1 input-compact"
 	/>
 </div>

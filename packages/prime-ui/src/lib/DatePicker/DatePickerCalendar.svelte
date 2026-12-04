@@ -108,7 +108,7 @@ chevrons. The calendar's accessible name is its `aria-label` followed by the mon
 					{#each month.weeks as week (week[0]?.toString())}
 						<DatePicker.GridRow class="flex">
 							{#each week as date (date.toString())}
-								<DatePicker.Cell {date} month={month.value} class="p-0">
+								<DatePicker.Cell class="p-0" {date} month={month.value}>
 									<DatePicker.Day class="calendar-day" />
 								</DatePicker.Cell>
 							{/each}

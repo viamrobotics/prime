@@ -156,12 +156,12 @@ The root has no default size, display, or styling. Size it with a `class`, or it
 
 <div
 	{...rest}
-	{@attach markAsRoot}
 	data-move-mode={isMoving ? '' : undefined}
 	data-dragging={context.drag.isDock ? '' : undefined}
 	onkeydown={onrootkeydown}
 	onfocusout={onrootfocusout}
 	onpointerdown={onrootpointerdown}
+	{@attach markAsRoot}
 >
 	{#if layout}
 		<PanesNode node={layout} />
@@ -171,5 +171,5 @@ The root has no default size, display, or styling. Size it with a `class`, or it
 	{#if context.drag.preview && context.drag.point}
 		<DragGhost point={context.drag.point} preview={context.drag.preview} {dragPreview} />
 	{/if}
-	<div role="status" class="sr-only">{context.move.announcement}</div>
+	<div class="sr-only" role="status">{context.move.announcement}</div>
 </div>

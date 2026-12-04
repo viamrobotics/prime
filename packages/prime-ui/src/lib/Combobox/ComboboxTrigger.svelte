@@ -52,8 +52,8 @@ A chevron is rendered by default. Pass an `indicator` snippet to replace it:
 
 <Combobox.Trigger
 	aria-label={label}
-	{tabindex}
 	class={['-my-0.5 input-button', extraClasses]}
+	{tabindex}
 	{...restProps}
 >
 	{#if indicator}

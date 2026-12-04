@@ -38,10 +38,10 @@ Three placements work: a visible strip over the tabs, a grip area, and an edge s
 
 <div
 	{...rest}
-	aria-hidden="true"
-	inert
-	data-tab-list-drop-region
 	class={['pointer-events-none', className]}
+	inert
+	aria-hidden="true"
+	data-tab-list-drop-region
 	{@attach register}
 >
 	{@render children?.()}

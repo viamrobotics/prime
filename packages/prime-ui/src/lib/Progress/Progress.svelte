@@ -41,9 +41,9 @@ aria value attributes, named by an `aria-label`, an `aria-labelledby`, or a `lab
 
 <div
 	{...restProps}
-	role="progressbar"
-	class={['progress', extraClasses]}
 	aria-label={label ?? ariaLabel}
+	class={['progress', extraClasses]}
+	role="progressbar"
 	aria-valuemin="0"
 	aria-valuemax={max}
 	aria-valuenow={clamped}

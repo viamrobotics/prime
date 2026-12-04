@@ -174,10 +174,10 @@ Give the list a name with `aria-label` or `aria-labelledby`, which the type requ
 
 <div
 	{...rest}
-	role={stack ? 'tablist' : undefined}
 	aria-label={stack ? ariaLabel : undefined}
 	aria-labelledby={stack ? ariaLabelledby : undefined}
 	class={['file-tabs', className, context.reorderable && 'touch-none']}
+	role={stack ? 'tablist' : undefined}
 	onkeydown={(event) => ontablistkeydown(event, stack?.panes ?? [])}
 	{@attach claimPresses}
 	{@attach joinPane}

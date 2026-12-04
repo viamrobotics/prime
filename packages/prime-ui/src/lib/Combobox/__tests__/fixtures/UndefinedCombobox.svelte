@@ -13,7 +13,7 @@
 </script>
 
 <Field aria-label="Size">
-	<Combobox {items} bind:value bind:query>
+	<Combobox bind:value bind:query {items}>
 		<Combobox.Input placeholder="Pick a size" />
 		<Combobox.Content>
 			<Combobox.Viewport>

@@ -55,6 +55,8 @@
 
 <Field label="Billing period">
 	<DateRangePicker
+		bind:value
+		bind:open
 		{disabled}
 		{required}
 		{name}
@@ -62,8 +64,6 @@
 		{max}
 		{readonly}
 		{locale}
-		bind:value
-		bind:open
 	>
 		<DateRangePicker.Field state={fieldState} {...fieldProps}>
 			<DateRangePicker.Trigger {...triggerProps} />

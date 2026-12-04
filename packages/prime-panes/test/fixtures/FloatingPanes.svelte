@@ -57,7 +57,7 @@
 	}
 </script>
 
-<div data-testid="frame" style="width: 800px; height: 600px">
+<div style="width: 800px; height: 600px" data-testid="frame">
 	<Panes
 		bind:layout={
 			() => layout,
@@ -67,9 +67,9 @@
 				layout = next;
 			}
 		}
+		class="size-full"
 		paneLabel={(node) => node.data.label}
 		floatMinSize={usesPackageMinSize ? undefined : floatMinSize}
-		class="size-full"
 	>
 		{#snippet pane(node, state)}
 			{#if handles}
@@ -84,24 +84,24 @@
 			{/if}
 			<section
 				aria-label={node.data.label}
+				class="size-full"
 				data-pane-id={node.id}
 				data-is-floating={state.isFloating}
-				class="size-full"
 			>
 				{node.data.label}
 				{#if withFields}
 					<input
-						type="text"
 						aria-label="Notes for {node.data.label}"
 						class="border border-medium"
+						type="text"
 					/>
 				{/if}
 				{#if state.floatEntryId !== undefined}
 					{@const entryId = state.floatEntryId}
 					<button
-						type="button"
-						class="absolute right-4 bottom-4 size-4 overflow-hidden"
 						aria-label="Close {node.data.label}"
+						class="absolute right-4 bottom-4 size-4 overflow-hidden"
+						type="button"
 						onclick={() => (layout = removeFloat(layout, entryId))}
 					>
 						x

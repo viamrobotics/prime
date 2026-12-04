@@ -25,10 +25,10 @@ Horizontal grid lines at the y axis ticks, across the plot area.
 	<g class={className}>
 		{#each ticks as tick (tick)}
 			<line
+				class="stroke-chart-grid"
 				x2={layout.width}
 				y1={layout.yScale(tick)}
 				y2={layout.yScale(tick)}
-				class="stroke-chart-grid"
 			/>
 		{/each}
 	</g>

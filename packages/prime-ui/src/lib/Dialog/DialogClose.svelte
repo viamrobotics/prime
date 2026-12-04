@@ -33,8 +33,8 @@ button, so no name is needed.
 </script>
 
 <Dialog.Close
-	class={[!children && 'icon-button', extraClasses]}
 	aria-label={label ?? ariaLabel}
+	class={[!children && 'icon-button', extraClasses]}
 	{...restProps}
 >
 	{#if children}

@@ -13,7 +13,7 @@
 	let { open = $bindable(true), disabled = false, summary, class: extraClasses }: Props = $props();
 </script>
 
-<Folder title="Lighting" {summary} bind:open {disabled} class={extraClasses}>
+<Folder bind:open title="Lighting" class={extraClasses} {summary} {disabled}>
 	<span>Intensity</span>
 </Folder>
 <output data-testid="open">{open}</output>

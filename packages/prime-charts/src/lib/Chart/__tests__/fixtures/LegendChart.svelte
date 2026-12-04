@@ -35,11 +35,11 @@
 			{#each series as entry, index (entry.name)}
 				{#if isBound}
 					<Chart.Line
+						bind:hidden={hidden[index]}
 						name={entry.name}
 						points={entry.points}
 						unit={entry.unit}
 						loading={entry.loading}
-						bind:hidden={hidden[index]}
 					/>
 				{:else}
 					<Chart.Line

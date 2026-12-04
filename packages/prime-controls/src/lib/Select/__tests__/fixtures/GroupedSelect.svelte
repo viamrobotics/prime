@@ -17,8 +17,8 @@
 		<Select.Viewport>
 			<Select.Group>
 				<Select.GroupHeading>Modes</Select.GroupHeading>
-				<Select.Item value="a" label="Alpha" class="item-extra" />
-				<Select.Item value="b" label="Beta" disabled />
+				<Select.Item label="Alpha" class="item-extra" value="a" />
+				<Select.Item label="Beta" value="b" disabled />
 			</Select.Group>
 		</Select.Viewport>
 	</Select.Content>

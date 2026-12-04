@@ -36,9 +36,9 @@
 <button type="button" onclick={loadRemote}>Load Remote</button>
 
 <Tree
+	bind:expanded
 	aria-label="Lazy"
 	{nodes}
-	bind:expanded
 	getValue={(node) => node.id}
 	getLabel={(node) => node.label}
 	getChildren={(node) => node.children}

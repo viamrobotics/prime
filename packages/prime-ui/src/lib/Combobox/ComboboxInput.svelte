@@ -60,21 +60,21 @@ Put it in an [`Input.Group`](../Input/InputGroup.svelte) beside a
 
 <Combobox.Input
 	id={id ?? field?.controlId}
-	aria-describedby={describedBy ?? field?.describedBy}
 	aria-label={name['aria-label']}
 	aria-labelledby={name['aria-labelledby']}
+	class={['input', extraClasses]}
+	aria-describedby={describedBy ?? field?.describedBy}
 	aria-invalid={currentState === FieldStates.Error || undefined}
 	aria-required={combobox.required || undefined}
 	data-field-state={currentState === FieldStates.None ? undefined : currentState}
-	class={['input', extraClasses]}
 	{oninput}
 	{...restProps}
 >
 	{#snippet child({ props })}
 		<input
 			{...props}
-			value={combobox.text}
 			bind:this={combobox.input}
+			value={combobox.text}
 			{@attach accessibleNameWarning('Combobox.Input')}
 		/>
 	{/snippet}

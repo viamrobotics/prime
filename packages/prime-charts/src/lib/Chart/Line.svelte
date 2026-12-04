@@ -64,10 +64,10 @@ One series, drawn as a line clipped to the plot area. A `null` `y` breaks the li
 {#snippet draw()}
 	{#if !hidden}
 		{#if path}
-			<path d={path} fill="none" style:stroke={series.color} class={['stroke-2', className]} />
+			<path class={['stroke-2', className]} style:stroke={series.color} d={path} fill="none" />
 		{/if}
 		{#each dots as dot, index (index)}
-			<circle cx={dot.x} cy={dot.y} r={DOT_RADIUS} style:fill={series.color} class={className} />
+			<circle class={className} style:fill={series.color} cx={dot.x} cy={dot.y} r={DOT_RADIUS} />
 		{/each}
 	{/if}
 {/snippet}

@@ -44,21 +44,21 @@
 				layout = next;
 			}
 		}
+		class="size-full"
 		{reorderable}
 		paneLabel={(node) => node.data.label}
-		class="size-full"
 	>
 		{#snippet pane(node, state)}
-			<section aria-label={node.data.label} data-pane-id={node.id} class="flex size-full flex-col">
+			<section aria-label={node.data.label} class="flex size-full flex-col" data-pane-id={node.id}>
 				<Panes.DragTrigger target={dragTarget}>
 					<div
-						data-header={node.data.label}
 						class="flex h-6 shrink-0 items-center gap-2 border-b border-medium bg-light px-4 text-xs"
+						data-header={node.data.label}
 					>
 						<button
-							type="button"
 							aria-label="Menu {node.data.label}"
 							class="size-4 border border-medium"
+							type="button"
 						>
 							+
 						</button>
@@ -72,9 +72,9 @@
 							</Panes.MoveTrigger>
 						{:else if floatingMoveTarget}
 							<Panes.MoveTrigger
-								target={floatingMoveTarget}
 								aria-label="Move {node.data.label}"
 								class="size-4 border border-medium"
+								target={floatingMoveTarget}
 							>
 								::
 							</Panes.MoveTrigger>

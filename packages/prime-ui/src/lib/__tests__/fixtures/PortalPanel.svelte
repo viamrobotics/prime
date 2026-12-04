@@ -35,7 +35,7 @@
 	let value = $state('sm');
 </script>
 
-<div data-testid="host" style="padding: 120px">
+<div style="padding: 120px" data-testid="host">
 	{#if kind === 'dialog'}
 		<Dialog bind:open>
 			<Dialog.Content {portal} data-testid="panel">
@@ -51,7 +51,7 @@
 	{:else if kind === 'popover'}
 		<Popover bind:open>
 			<Popover.Trigger class="button">Open</Popover.Trigger>
-			<Popover.Content {portal} aria-label="Details" data-testid="panel">Details</Popover.Content>
+			<Popover.Content aria-label="Details" {portal} data-testid="panel">Details</Popover.Content>
 		</Popover>
 	{:else if kind === 'tooltip'}
 		<Tooltip bind:open>
@@ -63,16 +63,16 @@
 	{:else if kind === 'menu'}
 		<Menu bind:open>
 			<Menu.Trigger class="button">Open</Menu.Trigger>
-			<Menu.Content {portal} aria-label="Actions" data-testid="panel">
+			<Menu.Content aria-label="Actions" {portal} data-testid="panel">
 				<Menu.Item>New</Menu.Item>
 			</Menu.Content>
 		</Menu>
 	{:else if kind === 'context-menu'}
 		<ContextMenu>
 			<ContextMenu.Trigger>
-				<div data-testid="opener" style="width: 100px; height: 100px">Area</div>
+				<div style="width: 100px; height: 100px" data-testid="opener">Area</div>
 			</ContextMenu.Trigger>
-			<ContextMenu.Content {portal} aria-label="Actions" data-testid="panel">
+			<ContextMenu.Content aria-label="Actions" {portal} data-testid="panel">
 				<ContextMenu.Item>Copy</ContextMenu.Item>
 			</ContextMenu.Content>
 		</ContextMenu>
@@ -80,19 +80,19 @@
 		<Menubar aria-label="Application">
 			<Menubar.Menu>
 				<Menubar.Trigger data-testid="opener">File</Menubar.Trigger>
-				<Menubar.Content {portal} aria-label="File" data-testid="panel">
+				<Menubar.Content aria-label="File" {portal} data-testid="panel">
 					<Menubar.Item>New</Menubar.Item>
 				</Menubar.Content>
 			</Menubar.Menu>
 		</Menubar>
 	{:else if kind === 'select'}
-		<Select {items} bind:value>
-			<Select.Trigger data-testid="opener" aria-label="Size">
+		<Select bind:value {items}>
+			<Select.Trigger aria-label="Size" data-testid="opener">
 				<Select.Value placeholder="Pick a size" />
 			</Select.Trigger>
 			<Select.Content {portal} data-testid="panel">
 				<Select.Viewport>
-					<Select.Item value="sm" label="Small" />
+					<Select.Item label="Small" value="sm" />
 				</Select.Viewport>
 			</Select.Content>
 		</Select>

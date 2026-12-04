@@ -131,8 +131,6 @@ Built on [bits-ui `DateRangePicker`](https://bits-ui.com/docs/components/date-ra
 <DateRangePicker.Root
 	bind:value={() => headlessRange.current, (next) => writeRange(next?.start, next?.end)}
 	bind:open={() => open ?? false, (next) => (open = next)}
-	onStartValueChange={(start) => writeRange(start, value?.end)}
-	onEndValueChange={(end) => writeRange(value?.start, end)}
 	minValue={min}
 	maxValue={max}
 	{granularity}
@@ -141,6 +139,8 @@ Built on [bits-ui `DateRangePicker`](https://bits-ui.com/docs/components/date-ra
 	disabled={isDisabled}
 	required={isRequired}
 	calendarLabel={picker.calendarName}
+	onStartValueChange={(start) => writeRange(start, value?.end)}
+	onEndValueChange={(end) => writeRange(value?.start, end)}
 >
 	{#snippet child({ props })}
 		<DateRangePickerFrameProps {props}>

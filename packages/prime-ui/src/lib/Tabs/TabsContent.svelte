@@ -27,6 +27,6 @@ selected.
 	$effect(() => tabs?.registerPanel(value));
 </script>
 
-<Tabs.Content {value} class={['focus-ring', extraClasses]} {...restProps}>
+<Tabs.Content class={['focus-ring', extraClasses]} {value} {...restProps}>
 	{@render children?.()}
 </Tabs.Content>

@@ -18,10 +18,10 @@
 	const { disabled, readonly, state, groupClass, actionDisabled, onpointerdown }: Props = $props();
 </script>
 
-<InputGroup data-testid="group" class={groupClass} {onpointerdown}>
+<InputGroup class={groupClass} data-testid="group" {onpointerdown}>
 	<Input aria-label="Weight" {disabled} {readonly} {state} />
 	<span data-testid="suffix">kg</span>
-	<span data-testid="editable" role="textbox" aria-label="Note" contenteditable="true"></span>
-	<span data-testid="role-button" role="button" aria-label="Unit"></span>
-	<button type="button" data-testid="action" disabled={actionDisabled}>Clear</button>
+	<span aria-label="Note" contenteditable="true" role="textbox" data-testid="editable"></span>
+	<span aria-label="Unit" role="button" data-testid="role-button"></span>
+	<button type="button" disabled={actionDisabled} data-testid="action">Clear</button>
 </InputGroup>

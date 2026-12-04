@@ -40,7 +40,7 @@
 
 <div style:width="400px" style:height="240px">
 	{#snippet body()}
-		{#if isTableFirst}<Chart.Table {caption} class={tableClass} {...tableProps} />{/if}
+		{#if isTableFirst}<Chart.Table class={tableClass} {caption} {...tableProps} />{/if}
 		<Chart.Plot class="h-40">
 			{#each series as entry (entry.name)}
 				<Chart.Line
@@ -55,7 +55,7 @@
 				<Chart.YAxis format={formatY} />
 			{/if}
 		</Chart.Plot>
-		{#if !isTableFirst}<Chart.Table {caption} class={tableClass} {...tableProps} />{/if}
+		{#if !isTableFirst}<Chart.Table class={tableClass} {caption} {...tableProps} />{/if}
 	{/snippet}
 	{#if isLabelled}
 		<span id="chart-title">Pump readings</span>

@@ -5,7 +5,7 @@
 	let value = $state('sm');
 </script>
 
-<RadioGroupRoot bind:value name="size" aria-label="Size">
+<RadioGroupRoot bind:value aria-label="Size" name="size">
 	<RadioGroupItem value="sm">
 		{#snippet indicator({ checked })}
 			<span data-testid="indicator">{checked ? 'on' : 'off'}</span>

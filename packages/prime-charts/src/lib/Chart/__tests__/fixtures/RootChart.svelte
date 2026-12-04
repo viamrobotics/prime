@@ -36,7 +36,7 @@
 	}: Props = $props();
 </script>
 
-<div data-testid="frame" style:width="{width}px" style:height="{height}px">
+<div style:width="{width}px" style:height="{height}px" data-testid="frame">
 	<Chart
 		aria-label="Readings"
 		{...bounds}
@@ -57,8 +57,8 @@
 				<Chart.Line name={entry.name} points={entry.points} hidden={entry.hidden} />
 			{/each}
 			{#if hasAxes}
-				<Chart.XAxis format={formatX} class="x-part" />
-				<Chart.YAxis format={formatY} class="y-part" />
+				<Chart.XAxis class="x-part" format={formatX} />
+				<Chart.YAxis class="y-part" format={formatY} />
 			{/if}
 		</Chart.Plot>
 	</Chart>

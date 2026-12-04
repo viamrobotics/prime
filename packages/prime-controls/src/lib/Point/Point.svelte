@@ -144,11 +144,11 @@ which shows a value that differs across a selection.
 
 <div
 	{...restProps}
-	role="group"
-	aria-labelledby={label ? labelId : ariaLabelledby}
 	aria-label={label ? undefined : ariaLabel}
-	aria-describedby={label && hint ? hintId : undefined}
+	aria-labelledby={label ? labelId : ariaLabelledby}
 	class={['relative flex flex-col gap-1', extraClasses]}
+	role="group"
+	aria-describedby={label && hint ? hintId : undefined}
 >
 	{#if label}
 		{#if hint}
@@ -164,14 +164,15 @@ which shows a value that differs across a selection.
 			</span>
 		{/if}
 	{/if}
-	<div {@attach stackWhenWrapped} class="pointer-events-none absolute inset-x-0 top-0 h-0"></div>
-	<div data-point-axes class="flex flex-wrap gap-1 data-stacked:flex-col data-stacked:flex-nowrap">
+	<div class="pointer-events-none absolute inset-x-0 top-0 h-0" {@attach stackWhenWrapped}></div>
+	<div class="flex flex-wrap gap-1 data-stacked:flex-col data-stacked:flex-nowrap" data-point-axes>
 		{#each shownAxes as axis (axis)}
 			<div class="flex flex-1 flex-col gap-1">
 				<NumberField
+					bind:value={() => value[axis], (next) => writeAxis(axis, next)}
 					label={labels?.[axis] ?? axis.toUpperCase()}
+					class="min-w-0"
 					labelPlacement="inset"
-					aria-describedby={axes?.[axis]?.describedBy}
 					min={axes?.[axis]?.min ?? min}
 					max={axes?.[axis]?.max ?? max}
 					step={axes?.[axis]?.step ?? step}
@@ -180,9 +181,8 @@ which shows a value that differs across a selection.
 					placeholder={axes?.[axis]?.placeholder}
 					clearable={axes?.[axis]?.clearable}
 					{disabled}
-					class="min-w-0"
 					action={resolveAction?.(axis)}
-					bind:value={() => value[axis], (next) => writeAxis(axis, next)}
+					aria-describedby={axes?.[axis]?.describedBy}
 				/>
 				{#if details}
 					<!-- Inline containment keeps `details` content from widening its axis. -->

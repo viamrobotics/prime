@@ -56,8 +56,8 @@ The plot measures the size its `class` gives it and has none of its own, so a pl
 	const plotName = $derived(attributes.role ? settings.accessibleName : {});
 </script>
 
-<div {...rest} data-part="plot" class={['focus-ring', className]} {...plotName} {...attributes}>
-	<div class="relative size-full" bind:clientWidth={plotWidth} bind:clientHeight={plotHeight}>
+<div {...rest} class={['focus-ring', className]} data-part="plot" {...plotName} {...attributes}>
+	<div bind:clientWidth={plotWidth} bind:clientHeight={plotHeight} class="relative size-full">
 		<LayerCake {xScale} {yScale} {xDomain} {yDomain} {padding}>
 			<Svg>
 				{#snippet defs()}
@@ -90,11 +90,11 @@ The plot measures the size its `class` gives it and has none of its own, so a pl
 			{@render children?.()}
 		</LayerCake>
 		{#if settings.loading}
-			<div data-part="loading" class="absolute inset-0 bg-white/60"></div>
+			<div class="absolute inset-0 bg-white/60" data-part="loading"></div>
 		{:else if isEmpty}
 			<div
-				data-part="empty"
 				class="absolute inset-0 flex items-center justify-center text-sm text-subtle-1"
+				data-part="empty"
 			>
 				{#if settings.empty}
 					{@render settings.empty()}

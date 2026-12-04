@@ -7,7 +7,7 @@
 </script>
 
 <label>
-	<input type="checkbox" bind:checked={lock} />
+	<input bind:checked={lock} type="checkbox" />
 	Lock
 </label>
 <Menu>

@@ -59,13 +59,13 @@
 				<Panes.TabListDropRegion class="absolute inset-0" />
 			</Panes.TabList>
 		{/if}
-		<div data-pane-id={node.id} class="size-full">
+		<div class="size-full" data-pane-id={node.id}>
 			{#if isOuter && node.id === 'outer-a'}
 				<Panes
 					bind:layout={innerLayout}
+					class="size-full"
 					paneLabel={(inner) => inner.data.label}
 					data-testid="inner-root"
-					class="size-full"
 				>
 					{#snippet pane(inner, innerState)}
 						{@render paneContent(inner, innerState, 'right-2 bottom-2', false)}
@@ -81,9 +81,9 @@
 <div style="width: 800px; height: 600px">
 	<Panes
 		bind:layout={outerLayout}
+		class="size-full"
 		paneLabel={(outer) => outer.data.label}
 		data-testid="outer-root"
-		class="size-full"
 	>
 		{#snippet pane(outer, outerState)}
 			{@render paneContent(outer, outerState, 'bottom-2 left-2', true)}

@@ -43,7 +43,7 @@
 		<CenterControls {storageKey} {readonly} aria-describedby={describedby} />
 	{/if}
 	{#if parts.includes('follow')}
-		<FollowControls {lng} {lat} bind:following />
+		<FollowControls bind:following {lng} {lat} />
 	{/if}
 	{#if parts.includes('navigation')}
 		<NavigationControls {showZoom} />

@@ -103,14 +103,14 @@ A read-only block of highlighted code with a copy button.
 				scrollRegion.tabindex === 0 && 'focus-ring'
 			]}><code>{@html html}</code></pre>
 		<button
-			type="button"
-			class="absolute top-1 right-1 icon-button"
 			aria-label={COPY_STATES[copyState].label}
+			class="absolute top-1 right-1 icon-button"
+			type="button"
 			onclick={copy}
 		>
 			<Icon icon={COPY_STATES[copyState].icon} />
 		</button>
-		<span role="status" class="sr-only">{COPY_STATES[copyState].status}</span>
+		<span class="sr-only" role="status">{COPY_STATES[copyState].status}</span>
 	</div>
 	{#if caption}
 		<figcaption id={captionId}>{@render caption()}</figcaption>

@@ -62,15 +62,15 @@ A cleared field is the empty string.
 </script>
 
 <div class={['field-row', extraClasses]}>
-	<ControlLabel for={id} {label} {hint} disabled={Boolean(disabled)} />
+	<ControlLabel {label} for={id} {hint} disabled={Boolean(disabled)} />
 	<Input
 		{...restProps}
+		bind:value
 		{id}
+		class="min-w-0 flex-1 input-compact"
+		type="text"
 		{disabled}
 		{state}
-		type="text"
 		aria-describedby={describedBy}
-		bind:value
-		class="min-w-0 flex-1 input-compact"
 	/>
 </div>

@@ -81,13 +81,13 @@ keeps the bits-ui behavior and `aria-checked` true, false, or mixed.
 <div class={['group/row flex items-center gap-2', extraClasses]}>
 	<PrimeCheckbox
 		{...restProps}
+		bind:checked
+		bind:indeterminate
 		{id}
+		class="group/box flex shrink-0"
 		{disabled}
 		{state}
 		aria-describedby={describedBy}
-		bind:checked
-		bind:indeterminate
-		class="group/box flex shrink-0"
 	>
 		{#snippet children({ checked: isChecked, indeterminate: isIndeterminate })}
 			{@const isFilled = isChecked || isIndeterminate}
@@ -111,13 +111,13 @@ keeps the bits-ui behavior and `aria-checked` true, false, or mixed.
 		{/snippet}
 	</PrimeCheckbox>
 	<ControlLabel
-		for={id}
 		{label}
-		{hint}
-		disabled={Boolean(disabled)}
 		class={[
 			isHeldBack ? 'cursor-not-allowed' : 'cursor-pointer',
 			buildDisabledLabelClasses(isHeldBack)
 		]}
+		for={id}
+		{hint}
+		disabled={Boolean(disabled)}
 	/>
 </div>

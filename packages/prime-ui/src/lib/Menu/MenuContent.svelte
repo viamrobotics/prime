@@ -79,13 +79,13 @@ The trigger names the panel unless you pass `aria-label` or `aria-labelledby`.
 		id={contentId}
 		aria-label={ariaLabel}
 		aria-labelledby={labelledBy}
+		class={['z-menu min-w-40 popover-panel p-1', extraClasses]}
 		{side}
 		{align}
 		{sideOffset}
 		{alignOffset}
 		onInteractOutside={captureTrigger}
 		onCloseAutoFocus={restoreFocus}
-		class={['z-menu min-w-40 popover-panel p-1', extraClasses]}
 		{...restProps}
 	>
 		{@render children?.()}

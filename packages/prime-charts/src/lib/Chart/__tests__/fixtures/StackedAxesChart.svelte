@@ -18,12 +18,12 @@
 
 <div class="flex w-[400px] flex-col">
 	{#each charts as chart (chart.name)}
-		<div data-testid={chart.name} class="h-40">
+		<div class="h-40" data-testid={chart.name}>
 			<Chart aria-label="Readings" class="flex size-full flex-col">
 				<Chart.Plot class="min-h-0 flex-1">
 					<Chart.Line name="Reading" {points} />
 					<Chart.XAxis />
-					<Chart.YAxis format={chart.format} class={['y-part', yClass]} />
+					<Chart.YAxis class={['y-part', yClass]} format={chart.format} />
 				</Chart.Plot>
 			</Chart>
 		</div>

@@ -62,9 +62,9 @@ Render it inside a root that has called `provideSelectItems`.
 {#snippet trigger(widthClasses: string)}
 	<SelectTrigger
 		id={triggerId}
-		class={[widthClasses, triggerClasses]}
 		aria-label={ariaLabel}
 		aria-labelledby={ariaLabelledby}
+		class={[widthClasses, triggerClasses]}
 		aria-describedby={describedBy}
 		aria-disabled={ariaDisabled}
 	>
@@ -73,7 +73,7 @@ Render it inside a root that has called `provideSelectItems`.
 {/snippet}
 {#if label}
 	<div class="field-row w-full">
-		<ControlLabel for={generatedId} {label} {hint} {disabled} />
+		<ControlLabel {label} for={generatedId} {hint} {disabled} />
 		{@render trigger('min-w-0 flex-1')}
 	</div>
 {:else if hint && hintedName}

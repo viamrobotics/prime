@@ -4,5 +4,5 @@
 	let value = $state('');
 </script>
 
-<Input aria-label="Name" bind:value />
+<Input bind:value aria-label="Name" />
 <span data-testid="owner">{value}</span>

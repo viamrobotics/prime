@@ -81,15 +81,15 @@ A trailing chevron is rendered by default. Pass an `indicator` snippet to replac
 <Select.Trigger
 	bind:ref={element}
 	id={id ?? field?.controlId}
-	aria-describedby={describedBy ?? field?.describedBy}
 	aria-label={name['aria-label']}
 	aria-labelledby={name['aria-labelledby']}
-	aria-invalid={currentState === FieldStates.Error || undefined}
-	data-field-state={currentState === FieldStates.None ? undefined : currentState}
 	class={[
 		'flex input items-center justify-between gap-2 data-[state=open]:border-gray-9',
 		extraClasses
 	]}
+	aria-describedby={describedBy ?? field?.describedBy}
+	aria-invalid={currentState === FieldStates.Error || undefined}
+	data-field-state={currentState === FieldStates.None ? undefined : currentState}
 	onpointerdown={(event) => {
 		if (isAriaDisabled) {
 			// preventDefault drops the compatibility mousedown that would focus the trigger.
@@ -115,6 +115,6 @@ A trailing chevron is rendered by default. Pass an `indicator` snippet to replac
 	{#if indicator}
 		{@render indicator()}
 	{:else}
-		<Icon icon={mdiChevronDown} size="sm" class="shrink-0 text-subtle-2" />
+		<Icon class="shrink-0 text-subtle-2" icon={mdiChevronDown} size="sm" />
 	{/if}
 </Select.Trigger>

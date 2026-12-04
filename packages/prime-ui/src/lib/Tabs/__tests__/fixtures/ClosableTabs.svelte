@@ -54,20 +54,20 @@
 <div style:width>
 	<Tabs bind:value {variant}>
 		<Tabs.List
-			aria-label="Details"
-			{reorderable}
-			closable
 			bind:order={
 				() => ids,
 				(next) => {
 					if (!isRefusing) ids = next;
 				}
 			}
+			aria-label="Details"
+			{reorderable}
+			closable
 		>
 			{#each ids as id (id)}
 				<Tabs.Trigger
-					value={id}
 					class={triggerClass}
+					value={id}
 					disabled={id === disabledTab}
 					status={id === statusTab ? unsaved : undefined}
 				>
@@ -75,8 +75,8 @@
 					{#snippet actions()}
 						{#if hasMenu}
 							<button
-								type="button"
 								aria-label="Options for {resolveLabel(id)}"
+								type="button"
 								onclick={(event) => event.stopPropagation()}
 							>
 								…

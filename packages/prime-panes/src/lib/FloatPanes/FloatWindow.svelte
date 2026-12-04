@@ -140,13 +140,13 @@
 	{...windowProps}
 	bind:this={element}
 	aria-label={label}
-	data-float-entry={entry.id}
 	class="absolute min-h-0 min-w-0 overflow-clip focus-ring-inset"
 	style:left="{drawnRect.x}px"
 	style:top="{drawnRect.y}px"
 	style:width="{drawnRect.width}px"
 	style:height="{drawnRect.height}px"
 	style:z-index={zIndex}
+	data-float-entry={entry.id}
 	onpointerdowncapture={raise}
 	onfocusincapture={raise}
 	onkeydowncapture={moveOrResizeByKey}
@@ -155,8 +155,8 @@
 	{#each FLOAT_RESIZE_AXES as axis (axis)}
 		<div
 			{...buildResizeTriggerProps(axis)}
-			data-float-resize={axis}
 			class={['z-10', HANDLE_CLASSES[axis]]}
+			data-float-resize={axis}
 		></div>
 	{/each}
 </div>

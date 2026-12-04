@@ -61,8 +61,8 @@ browser supports `field-sizing: content`, and shows `rows` lines elsewhere.
 	{...restProps}
 	{...control.attributes}
 	bind:value
-	{rows}
 	class={['field-sizing-content input', extraClasses]}
+	{rows}
 	{readonly}
 	{@attach accessibleNameWarning('Textarea')}
 ></textarea>

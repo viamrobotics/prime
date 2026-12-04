@@ -24,7 +24,7 @@
 
 <button type="button" onclick={appendToDocs}>Append to Docs</button>
 
-<Tree aria-label="Sample" {nodes} bind:expanded bind:selected {...sampleAccessors}>
+<Tree bind:expanded bind:selected aria-label="Sample" {nodes} {...sampleAccessors}>
 	{#snippet node(item, state)}
 		{#if state.isBranch}
 			<Tree.Branch

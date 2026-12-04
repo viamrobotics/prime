@@ -74,7 +74,6 @@ Built on [bits-ui `ToggleGroup`](https://bits-ui.com/docs/components/toggle-grou
 </script>
 
 <ToggleGroup.Root
-	type="single"
 	bind:ref={element}
 	bind:value={
 		() => value ?? '',
@@ -82,14 +81,15 @@ Built on [bits-ui `ToggleGroup`](https://bits-ui.com/docs/components/toggle-grou
 			if (next) value = next;
 		}
 	}
-	disabled={isDisabled}
-	aria-invalid={isError || undefined}
+	id={id ?? field?.controlId ?? uid}
 	aria-label={name['aria-label']}
 	aria-labelledby={name['aria-labelledby']}
-	aria-describedby={describedBy ?? field?.describedBy}
-	id={id ?? field?.controlId ?? uid}
 	class={['group button-group', extraClasses]}
+	type="single"
+	disabled={isDisabled}
 	loop
+	aria-invalid={isError || undefined}
+	aria-describedby={describedBy ?? field?.describedBy}
 	{...restProps}
 >
 	{#snippet child({ props })}
