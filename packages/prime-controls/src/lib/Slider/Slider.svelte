@@ -15,19 +15,17 @@ The visible `label` names both the range and the readout. Without it, pass `aria
 
 	import { type FieldState, FieldStates } from '@viamrobotics/prime-ui';
 
-	import { hintIdFor, joinDescribedBy } from '../Hint/described-by.ts';
-	import { disabledLabelClasses } from '../Hint/disabled-label-classes.ts';
+	import { formatHintId, joinDescribedBy } from '../Hint/described-by.ts';
+	import { buildDisabledLabelClasses } from '../Hint/disabled-label-classes.ts';
 	import Hint from '../Hint/Hint.svelte';
 	import NumberField from '../NumberField/NumberField.svelte';
-	import { longestValueLength } from '../NumberField/number-step.ts';
+	import { countLongestValueCharacters } from '../NumberField/number-step.ts';
+	import { LOCKED_KEYS, READOUT_CARET_ROOM_PX } from './slider.ts';
 
 	interface Props extends Omit<
 		HTMLAttributes<HTMLDivElement>,
 		'class' | 'children' | 'aria-label' | 'aria-labelledby'
 	> {
-		/** Current value. */
-		value: number;
-
 		/** Visible label, rendered before the range. Without it, pass `aria-label` or `aria-labelledby`. */
 		label?: string;
 
@@ -80,10 +78,12 @@ The visible `label` names both the range and the readout. Without it, pass `aria
 
 		/** Classes for the root element, which holds the label, the range, and the readout. */
 		class?: ClassValue;
+
+		/** Current value. */
+		value: number;
 	}
 
 	let {
-		value = $bindable(),
 		label,
 		hint,
 		'aria-label': ariaLabel,
@@ -97,56 +97,47 @@ The visible `label` names both the range and the readout. Without it, pass `aria
 		state,
 		disabled,
 		class: extraClasses,
+		value = $bindable(),
 		...restProps
 	}: Props & AccessibleName = $props();
 
-	const READOUT_CARET_ROOM_PX = 2;
-
 	const id = $props.id();
-	const hintId = hintIdFor(id);
+	const hintId = formatHintId(id);
 	// The readout's text box is as wide as the longest value in the range, so no value clips. The
 	// width is content-box, so the frame and a suffix add to it instead of eating into it.
 	const readoutStyle = $derived(
-		`box-sizing: content-box; width: calc(${longestValueLength(min, max, step)}ch + ${READOUT_CARET_ROOM_PX}px)`
+		`box-sizing: content-box; width: calc(${countLongestValueCharacters(min, max, step)}ch + ${READOUT_CARET_ROOM_PX}px)`
 	);
+
 	const describedBy = $derived(
 		joinDescribedBy([ariaDescribedby, label && hint ? hintId : undefined])
 	);
-	const heldBack = $derived(ariaDisabled === true || ariaDisabled === 'true');
-	const LOCKED_KEYS = new Set([
-		'ArrowUp',
-		'ArrowDown',
-		'ArrowLeft',
-		'ArrowRight',
-		'Home',
-		'End',
-		'PageUp',
-		'PageDown'
-	]);
 
-	function holdKeys(event: KeyboardEvent) {
-		if (heldBack && LOCKED_KEYS.has(event.key)) event.preventDefault();
-	}
-
-	// A drag or a track click writes `value` on every input event. The range shows `value` again
-	// after each one, so a held-back or vetoed move snaps back.
-	function writeFromRange(event: Event & { currentTarget: HTMLInputElement }) {
-		const range = event.currentTarget;
-		if (!heldBack) value = range.valueAsNumber;
-		range.value = String(value);
-	}
+	const isHeldBack = $derived(ariaDisabled === true || ariaDisabled === 'true');
 	const readoutName = $derived.by(() => {
 		const name = label ?? ariaLabel;
 		if (name) return { 'aria-label': name };
 		// AccessibleName guarantees a name here, but destructuring drops that narrowing.
 		return { 'aria-labelledby': ariaLabelledby ?? '' };
 	});
+
+	function onkeydown(event: KeyboardEvent) {
+		if (isHeldBack && LOCKED_KEYS.has(event.key)) event.preventDefault();
+	}
+
+	// A drag or a track click writes `value` on every input event. The range shows `value` again
+	// after each one, so a held-back or vetoed move snaps back.
+	function oninput(event: Event & { currentTarget: HTMLInputElement }) {
+		const range = event.currentTarget;
+		if (!isHeldBack) value = range.valueAsNumber;
+		range.value = String(value);
+	}
 </script>
 
 <div {...restProps} class={['field-row', extraClasses]}>
 	{#if label}
 		<span class="flex min-w-0 shrink-0 items-center gap-2">
-			<label for={id} class={['control-label', disabledLabelClasses(disabled || heldBack)]}
+			<label for={id} class={['control-label', buildDisabledLabelClasses(disabled || isHeldBack)]}
 				>{label}</label
 			>
 			{#if hint}
@@ -167,10 +158,10 @@ The visible `label` names both the range and the readout. Without it, pass `aria
 			{max}
 			{step}
 			{disabled}
-			aria-disabled={heldBack || undefined}
+			aria-disabled={isHeldBack || undefined}
 			{value}
-			oninput={writeFromRange}
-			onkeydown={holdKeys}
+			{oninput}
+			{onkeydown}
 			class={[
 				'min-h-6 min-w-0 flex-1 cursor-pointer appearance-none bg-transparent',
 				'slider-thumb-gray-7 slider-track-gray-3 aria-invalid:slider-track-danger-dark',
@@ -191,8 +182,8 @@ The visible `label` names both the range and the readout. Without it, pass `aria
 			{suffix}
 			{state}
 			{disabled}
-			aria-disabled={heldBack || undefined}
-			readonly={heldBack}
+			aria-disabled={isHeldBack || undefined}
+			readonly={isHeldBack}
 			style={readoutStyle}
 			class="min-w-16 shrink-0"
 			bind:value={

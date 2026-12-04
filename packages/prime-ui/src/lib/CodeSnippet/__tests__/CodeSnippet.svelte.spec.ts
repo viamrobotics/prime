@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 
-import { colorOf, textColor } from '../../../../test/computed-style.ts';
+import { resolveUtilityColor, readTextColor } from '../../../../test/computed-style.ts';
 import CodeSnippet from '../CodeSnippet.svelte';
 import DarkCodeSnippet from './fixtures/DarkCodeSnippet.svelte';
 import NarrowCodeSnippet from './fixtures/NarrowCodeSnippet.svelte';
@@ -12,7 +12,7 @@ const code = '{ "name": "viam", "count": 3 }';
 const COPIED_MS = 2000;
 const longLine = 'const roverName = "a very long string that cannot fit in a narrow box";';
 
-const darkColorOf = (utility: string) => {
+function resolveDarkColor(utility: string) {
 	const wrapper = document.createElement('div');
 	wrapper.className = 'dark';
 	const probe = document.createElement('span');
@@ -22,7 +22,7 @@ const darkColorOf = (utility: string) => {
 	const color = getComputedStyle(probe).color;
 	wrapper.remove();
 	return color;
-};
+}
 
 describe('CodeSnippet', () => {
 	afterEach(() => {
@@ -32,23 +32,24 @@ describe('CodeSnippet', () => {
 	it('paints string and number tokens with the code colors', () => {
 		const { container } = render(CodeSnippet, { props: { code, language: 'json' } });
 
-		expect(textColor(container.querySelector('.token.string')!)).toBe(
-			colorOf('text-code-string', 'color')
+		expect(readTextColor(container.querySelector('.token.string')!)).toBe(
+			resolveUtilityColor('text-code-string', 'color')
 		);
-		expect(textColor(container.querySelector('.token.number')!)).toBe(
-			colorOf('text-code-number', 'color')
+
+		expect(readTextColor(container.querySelector('.token.number')!)).toBe(
+			resolveUtilityColor('text-code-number', 'color')
 		);
 	});
 
 	it('resolves token colors to the dark values inside a dark scope', () => {
 		const { container } = render(DarkCodeSnippet, { props: { code } });
-		const string = textColor(container.querySelector('.token.string')!);
-		const number = textColor(container.querySelector('.token.number')!);
+		const string = readTextColor(container.querySelector('.token.string')!);
+		const number = readTextColor(container.querySelector('.token.number')!);
 
-		expect(string).toBe(darkColorOf('text-code-string'));
-		expect(number).toBe(darkColorOf('text-code-number'));
-		expect(string).not.toBe(colorOf('text-code-string', 'color'));
-		expect(number).not.toBe(colorOf('text-code-number', 'color'));
+		expect(string).toBe(resolveDarkColor('text-code-string'));
+		expect(number).toBe(resolveDarkColor('text-code-number'));
+		expect(string).not.toBe(resolveUtilityColor('text-code-string', 'color'));
+		expect(number).not.toBe(resolveUtilityColor('text-code-number', 'color'));
 	});
 
 	it('paints keyword, comment, and type tokens with the code colors', () => {
@@ -56,17 +57,20 @@ describe('CodeSnippet', () => {
 			props: { code: '// ready\nclass Rover {}\nconst speed: number = 1;', language: 'typescript' }
 		});
 
-		expect(textColor(container.querySelector('.token.keyword')!)).toBe(
-			colorOf('text-code-keyword', 'color')
+		expect(readTextColor(container.querySelector('.token.keyword')!)).toBe(
+			resolveUtilityColor('text-code-keyword', 'color')
 		);
-		expect(textColor(container.querySelector('.token.comment')!)).toBe(
-			colorOf('text-code-comment', 'color')
+
+		expect(readTextColor(container.querySelector('.token.comment')!)).toBe(
+			resolveUtilityColor('text-code-comment', 'color')
 		);
-		expect(textColor(container.querySelector('.token.class-name')!)).toBe(
-			colorOf('text-code-type', 'color')
+
+		expect(readTextColor(container.querySelector('.token.class-name')!)).toBe(
+			resolveUtilityColor('text-code-type', 'color')
 		);
-		expect(textColor(container.querySelector('.token.builtin')!)).toBe(
-			colorOf('text-code-type', 'color')
+
+		expect(readTextColor(container.querySelector('.token.builtin')!)).toBe(
+			resolveUtilityColor('text-code-type', 'color')
 		);
 	});
 
@@ -200,7 +204,10 @@ describe('CodeSnippet', () => {
 	});
 
 	it('gives a wrapLines snippet with a long line no region role and no tab stop', async () => {
-		const { container } = render(NarrowCodeSnippet, { props: { code: longLine, wrapLines: true } });
+		const { container } = render(NarrowCodeSnippet, {
+			props: { code: longLine, wrapLines: true }
+		});
+
 		const pre = container.querySelector('pre')!;
 
 		await expect.poll(() => pre.hasAttribute('role'), { message: 'pre has no role' }).toBe(false);

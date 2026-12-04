@@ -24,7 +24,7 @@ Put it in an [`Input.Group`](../Input/InputGroup.svelte) beside a
 
 	import { accessibleNameWarning } from '../accessible-name-warning.ts';
 	import { FieldStates, type FieldState } from '../Field/state.ts';
-	import { controlName, useField } from '../Field/useField.svelte.ts';
+	import { resolveControlName, useField } from '../Field/useField.svelte.ts';
 	import { useCombobox } from './useCombobox.svelte.ts';
 
 	interface Props extends Omit<HTMLInputAttributes, 'value'> {
@@ -42,23 +42,20 @@ Put it in an [`Input.Group`](../Input/InputGroup.svelte) beside a
 		'aria-labelledby': ariaLabelledBy,
 		state,
 		class: extraClasses,
-		oninput,
+		oninput: consumerOninput,
 		...restProps
 	}: Props = $props();
 
 	const field = useField();
-	const combobox = useCombobox();
-	const name = $derived(controlName(field, { ariaLabel, ariaLabelledBy }));
-	if (!combobox) {
-		throw new Error('Combobox.Input must be rendered inside a Combobox.');
-	}
+	const combobox = useCombobox('Combobox.Input');
+	const name = $derived(resolveControlName(field, { ariaLabel, ariaLabelledBy }));
 
 	const currentState = $derived(state ?? field?.state ?? FieldStates.None);
 
-	const handleInput = (event: Event & { currentTarget: EventTarget & HTMLInputElement }) => {
-		oninput?.(event);
+	function oninput(event: Event & { currentTarget: EventTarget & HTMLInputElement }) {
+		consumerOninput?.(event);
 		combobox.query = event.currentTarget.value;
-	};
+	}
 </script>
 
 <Combobox.Input
@@ -70,7 +67,7 @@ Put it in an [`Input.Group`](../Input/InputGroup.svelte) beside a
 	aria-required={combobox.required || undefined}
 	data-field-state={currentState === FieldStates.None ? undefined : currentState}
 	class={['input', extraClasses]}
-	oninput={handleInput}
+	{oninput}
 	{...restProps}
 >
 	{#snippet child({ props })}

@@ -23,8 +23,8 @@ chevrons. The calendar's accessible name is its `aria-label` followed by the mon
 	import { DatePicker } from 'bits-ui';
 
 	import Icon from '../Icon/Icon.svelte';
-	import { monthButtonName } from './month-button-name.ts';
-	import { useDatePicker } from './useDatePicker.svelte.ts';
+	import { formatMonthButtonName } from './month-button-name.ts';
+	import { useDatePicker } from './useDatePicker.ts';
 
 	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
 		/** Element id. `null` is not accepted. */
@@ -62,8 +62,8 @@ chevrons. The calendar's accessible name is its `aria-label` followed by the mon
 		};
 	});
 
-	const previousMonthName = $derived(monthButtonName(-1, picker?.locale));
-	const nextMonthName = $derived(monthButtonName(1, picker?.locale));
+	const previousMonthName = $derived(formatMonthButtonName(-1, picker?.locale));
+	const nextMonthName = $derived(formatMonthButtonName(1, picker?.locale));
 </script>
 
 <DatePicker.Calendar class={['text-sm text-default select-none', extraClasses]} {...restProps}>

@@ -30,7 +30,7 @@ When move mode ends, focus returns to the trigger. If the trigger has unmounted,
 	import type { AccessibleName } from './accessible-name.ts';
 	import { markAsGrip } from './classify-press.ts';
 	import type { DragSource } from './drag-source.ts';
-	import { usePane } from './usePane.svelte.ts';
+	import { usePane } from './usePane.ts';
 
 	interface Props extends Omit<HTMLButtonAttributes, 'children'> {
 		/**

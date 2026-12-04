@@ -10,7 +10,7 @@ The floating panel of a [`Combobox`](./Combobox.svelte), portaled to the body. R
 
 	import { Combobox } from 'bits-ui';
 
-	import { portalProps, type PortalTarget } from '../portal.ts';
+	import { buildPortalProps, type PortalTarget } from '../portal.ts';
 	import { useCombobox } from './useCombobox.svelte.ts';
 
 	interface Props extends HTMLAttributes<HTMLDivElement> {
@@ -48,16 +48,16 @@ The floating panel of a [`Combobox`](./Combobox.svelte), portaled to the body. R
 		...restProps
 	}: Props = $props();
 
-	const combobox = useCombobox();
+	const combobox = useCombobox('Combobox.Content');
 
 	// Inside an `Input.Group` the visible frame is the group, so the panel lines up with it.
 	const anchor = $derived.by(() => {
-		const frame = combobox?.input?.parentElement;
-		return frame?.classList.contains('input') ? frame : (combobox?.input ?? null);
+		const frame = combobox.input?.parentElement;
+		return frame?.classList.contains('input') ? frame : (combobox.input ?? null);
 	});
 </script>
 
-<Combobox.Portal {...portalProps(portal)}>
+<Combobox.Portal {...buildPortalProps(portal)}>
 	<Combobox.Content
 		{side}
 		{align}

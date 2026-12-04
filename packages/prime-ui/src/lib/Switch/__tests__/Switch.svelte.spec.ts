@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 
-import { backgroundColor, colorOf } from '../../../../test/computed-style.ts';
+import { readBackgroundColor, resolveUtilityColor } from '../../../../test/computed-style.ts';
+import { readOwner } from '../../../../test/readouts.ts';
 import { emulateReducedMotion } from '../../../../test/reduced-motion.ts';
 import { allowTransitions, blockTransitions } from '../../../../test/transitions.ts';
 import Switch from '../Switch.svelte';
@@ -10,10 +11,13 @@ import BoundSwitch from './fixtures/BoundSwitch.svelte';
 import ControlledSwitch from './fixtures/ControlledSwitch.svelte';
 import UndefinedSwitch from './fixtures/UndefinedSwitch.svelte';
 
-const toggle = (container: Element) =>
-	container.querySelector<HTMLButtonElement>('[role="switch"]')!;
-const thumb = (container: Element) => toggle(container).firstElementChild!;
-const owner = (container: Element) => container.querySelector('[data-testid="owner"]')?.textContent;
+function queryToggle(container: Element) {
+	return container.querySelector<HTMLButtonElement>('[role="switch"]')!;
+}
+
+function queryThumb(container: Element) {
+	return queryToggle(container).firstElementChild!;
+}
 
 afterEach(async () => {
 	blockTransitions();
@@ -25,7 +29,9 @@ describe('Switch', () => {
 		allowTransitions();
 		const { container } = render(Switch);
 
-		expect(parseFloat(getComputedStyle(thumb(container)).transitionDuration)).toBeGreaterThan(0);
+		expect(parseFloat(getComputedStyle(queryThumb(container)).transitionDuration)).toBeGreaterThan(
+			0
+		);
 	});
 
 	it('holds the thumb still under prefers-reduced-motion', async () => {
@@ -34,32 +40,34 @@ describe('Switch', () => {
 
 		const { container } = render(Switch);
 
-		expect(getComputedStyle(thumb(container)).transitionProperty).toBe('none');
+		expect(getComputedStyle(queryThumb(container)).transitionProperty).toBe('none');
 	});
 
 	it('renders an off, valid switch by default', () => {
 		const { container } = render(Switch);
 
-		expect(toggle(container).getAttribute('aria-checked')).toBe('false');
-		expect(toggle(container).getAttribute('aria-invalid')).toBeNull();
+		expect(queryToggle(container).getAttribute('aria-checked')).toBe('false');
+		expect(queryToggle(container).getAttribute('aria-invalid')).toBeNull();
 	});
 
 	it('disables the button when disabled', () => {
 		const { container } = render(Switch, { props: { disabled: true } });
 
-		expect(toggle(container).disabled, 'native disabled attribute').toBe(true);
+		expect(queryToggle(container).disabled, 'native disabled attribute').toBe(true);
 	});
 
 	it('wears the shared focus ring', () => {
 		const { container } = render(Switch);
 
-		expect(toggle(container).classList.contains('focus-ring'), 'focus-ring utility').toBe(true);
+		expect(queryToggle(container).classList.contains('focus-ring'), 'focus-ring utility').toBe(
+			true
+		);
 	});
 
 	it('is invalid in the error state', () => {
 		const { container } = render(Switch, { props: { state: 'error' } });
 
-		expect(toggle(container).getAttribute('aria-invalid')).toBe('true');
+		expect(queryToggle(container).getAttribute('aria-invalid')).toBe('true');
 	});
 
 	it.each([
@@ -73,7 +81,9 @@ describe('Switch', () => {
 	] as const)('paints the track $color for $props', ({ props, color }) => {
 		const { container } = render(Switch, { props });
 
-		expect(backgroundColor(toggle(container))).toBe(colorOf(color, 'backgroundColor'));
+		expect(readBackgroundColor(queryToggle(container))).toBe(
+			resolveUtilityColor(color, 'backgroundColor')
+		);
 	});
 
 	it.each([
@@ -84,13 +94,17 @@ describe('Switch', () => {
 	] as const)('paints the on track in $color under $tone', ({ tone, color }) => {
 		const { container } = render(Switch, { props: { checked: true, class: tone } });
 
-		expect(backgroundColor(toggle(container))).toBe(colorOf(color, 'backgroundColor'));
+		expect(readBackgroundColor(queryToggle(container))).toBe(
+			resolveUtilityColor(color, 'backgroundColor')
+		);
 	});
 
 	it('keeps the off track gray under a tone class', () => {
 		const { container } = render(Switch, { props: { class: 'switch-success' } });
 
-		expect(backgroundColor(toggle(container))).toBe(colorOf('bg-gray-6', 'backgroundColor'));
+		expect(readBackgroundColor(queryToggle(container))).toBe(
+			resolveUtilityColor('bg-gray-6', 'backgroundColor')
+		);
 	});
 
 	it('paints the error track over a tone class while on', () => {
@@ -98,7 +112,9 @@ describe('Switch', () => {
 			props: { checked: true, state: 'error', class: 'switch-success' }
 		});
 
-		expect(backgroundColor(toggle(container))).toBe(colorOf('bg-danger-dark', 'backgroundColor'));
+		expect(readBackgroundColor(queryToggle(container))).toBe(
+			resolveUtilityColor('bg-danger-dark', 'backgroundColor')
+		);
 	});
 
 	it.each([
@@ -108,7 +124,8 @@ describe('Switch', () => {
 		const { container } = render(Switch, { props: { checked } });
 
 		expect(
-			thumb(container).getBoundingClientRect().left - toggle(container).getBoundingClientRect().left
+			queryThumb(container).getBoundingClientRect().left -
+				queryToggle(container).getBoundingClientRect().left
 		).toBe(offset);
 	});
 
@@ -127,7 +144,7 @@ describe('Switch', () => {
 		const onblur = vi.fn();
 		const { container } = render(Switch, { props: { onclick, onfocus, onblur } });
 
-		await userEvent.click(toggle(container));
+		await userEvent.click(queryToggle(container));
 		await userEvent.click(document.body);
 
 		expect(onclick).toHaveBeenCalledTimes(1);
@@ -138,20 +155,20 @@ describe('Switch', () => {
 	it('two-way: bind:checked keeps the owner in sync', async () => {
 		const { container } = render(BoundSwitch);
 
-		await userEvent.click(toggle(container));
+		await userEvent.click(queryToggle(container));
 
-		expect(toggle(container).getAttribute('aria-checked')).toBe('true');
-		expect(owner(container)).toBe('true');
+		expect(queryToggle(container).getAttribute('aria-checked')).toBe('true');
+		expect(readOwner(container)).toBe('true');
 	});
 
 	it('two-way: renders off from undefined state and writes a boolean back', async () => {
 		const { container } = render(UndefinedSwitch);
-		expect(toggle(container).getAttribute('aria-checked')).toBe('false');
-		expect(owner(container)).toBe('undefined');
+		expect(queryToggle(container).getAttribute('aria-checked')).toBe('false');
+		expect(readOwner(container)).toBe('undefined');
 
-		await userEvent.click(toggle(container));
+		await userEvent.click(queryToggle(container));
 
-		expect(owner(container)).toBe('true');
+		expect(readOwner(container)).toBe('true');
 	});
 
 	it.each([
@@ -162,10 +179,10 @@ describe('Switch', () => {
 		async ({ accept, result }) => {
 			const { container } = render(ControlledSwitch, { props: { accept } });
 
-			await userEvent.click(toggle(container));
+			await userEvent.click(queryToggle(container));
 
-			expect(toggle(container).getAttribute('aria-checked')).toBe(result);
-			expect(owner(container)).toBe(result);
+			expect(queryToggle(container).getAttribute('aria-checked')).toBe(result);
+			expect(readOwner(container)).toBe(result);
 		}
 	);
 });

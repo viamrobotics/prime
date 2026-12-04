@@ -26,13 +26,12 @@ without the tab. Render the triggers from `order` in a keyed `{#each}`. Setting 
 	import { DEV } from 'esm-env';
 
 	import type { AccessibleName } from '../accessible-name.ts';
-	import type { TabsVariant } from './variant.ts';
 
 	import LandingChip from './LandingChip.svelte';
 	import { useTabs } from './useTabs.svelte.ts';
-	import { provideTabsDrag } from './useTabsDrag.svelte.ts';
+	import { GHOST_OFFSET_PX, provideTabsDrag } from './useTabsDrag.svelte.ts';
 	import { provideTabsReorder } from './useTabsReorder.svelte.ts';
-	import { DEFAULT_TABS_VARIANT } from './variant.ts';
+	import { DEFAULT_TABS_VARIANT, LIST_CLASSES } from './variant.ts';
 
 	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'aria-label' | 'aria-labelledby'> {
 		/** Element id. `null` is not accepted. */
@@ -61,9 +60,9 @@ without the tab. Render the triggers from `order` in a keyed `{#each}`. Setting 
 	const reorder = provideTabsReorder({
 		reorderable: () => reorderable,
 		closable: () => closable,
-		order: { get: () => order, set: (next) => (order = next) },
 		registered: () => tabs?.triggers ?? [],
-		selected: () => tabs?.value
+		selected: () => tabs?.value,
+		order: { get: () => order, set: (next) => (order = next) }
 	});
 
 	let hasWarnedUnbound = false;
@@ -78,17 +77,10 @@ without the tab. Render the triggers from `order` in a keyed `{#each}`. Setting 
 	});
 
 	const drag = provideTabsDrag(reorder);
-
-	const GHOST_OFFSET_PX = 12;
-
-	const listClasses: Record<TabsVariant, string> = {
-		underline: 'underline-tabs',
-		file: 'file-tabs'
-	};
 </script>
 
 <Tabs.List
-	class={[listClasses[tabs?.variant ?? DEFAULT_TABS_VARIANT], extraClasses]}
+	class={[LIST_CLASSES[tabs?.variant ?? DEFAULT_TABS_VARIANT], extraClasses]}
 	aria-label={label ?? ariaLabel}
 	{...restProps}
 >

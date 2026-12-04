@@ -6,10 +6,9 @@ A button that closes its [`Takeover`](./Takeover.svelte). It renders a close ico
 button, so no name is needed.
 -->
 <script lang="ts">
-	import type { Snippet } from 'svelte';
 	import type { HTMLButtonAttributes } from 'svelte/elements';
 
-	import type { AccessibleName } from '../accessible-name.ts';
+	import type { CloseName } from '../accessible-name.ts';
 
 	import DialogClose from '../Dialog/DialogClose.svelte';
 
@@ -20,15 +19,6 @@ button, so no name is needed.
 		/** Element id. `null` is not accepted. */
 		id?: string;
 	}
-
-	type CloseName =
-		| ({ children?: undefined } & AccessibleName)
-		| {
-				children: Snippet;
-				label?: string;
-				'aria-label'?: string;
-				'aria-labelledby'?: string;
-		  };
 
 	const props: Props & CloseName = $props();
 </script>

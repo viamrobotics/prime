@@ -22,8 +22,8 @@ A row of mutually exclusive buttons at a tool panel's scale, one of which is sel
 
 	import { ToggleButtons, type ToggleButtonsOption } from '@viamrobotics/prime-ui';
 
-	import { hintIdFor } from '../Hint/described-by.ts';
-	import { disabledLabelClasses } from '../Hint/disabled-label-classes.ts';
+	import { formatHintId } from '../Hint/described-by.ts';
+	import { buildDisabledLabelClasses } from '../Hint/disabled-label-classes.ts';
 	import Hint from '../Hint/Hint.svelte';
 	import Item from './ToggleButtonsItem.svelte';
 
@@ -31,9 +31,6 @@ A row of mutually exclusive buttons at a tool panel's scale, one of which is sel
 		HTMLAttributes<HTMLDivElement>,
 		'class' | 'children' | 'aria-label' | 'aria-labelledby' | 'aria-describedby'
 	> {
-		/** The selected value. Two-way bindable. */
-		value?: string;
-
 		/** Options rendered as items, in order. Omit to compose `ToggleButtons.Item` children. */
 		items?: ToggleButtonsOption[];
 
@@ -58,6 +55,9 @@ A row of mutually exclusive buttons at a tool panel's scale, one of which is sel
 		/** Classes for the root element, which holds the label and the buttons. */
 		class?: ClassValue;
 
+		/** The selected value. Two-way bindable. */
+		value?: string;
+
 		/** `ToggleButtons.Item` parts, when `items` is omitted. */
 		children?: Snippet;
 	}
@@ -76,13 +76,15 @@ A row of mutually exclusive buttons at a tool panel's scale, one of which is sel
 	}: Props & AccessibleName = $props();
 
 	const labelId = $props.id();
-	const hintId = hintIdFor(labelId);
+	const hintId = formatHintId(labelId);
 </script>
 
 <div {...restProps} class={['field-row', extraClasses]}>
 	{#if label}
 		<span class="flex min-w-0 shrink-0 items-center gap-2">
-			<span id={labelId} class={['control-label', disabledLabelClasses(disabled)]}>{label}</span>
+			<span id={labelId} class={['control-label', buildDisabledLabelClasses(disabled)]}
+				>{label}</span
+			>
 			{#if hint}
 				<Hint {label} {hint} descriptionId={hintId} {disabled} />
 			{/if}

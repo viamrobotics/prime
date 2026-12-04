@@ -1,6 +1,6 @@
 import type { Attachment } from 'svelte/attachments';
 
-import { startsInsideDragIgnore } from './drag-ignore.ts';
+import { isDragIgnored } from './ignore-drag.ts';
 
 export const HOLD_TO_DRAG_MS = 250;
 
@@ -25,7 +25,7 @@ export function markAsGrip(element: Element): () => void {
 }
 
 export function classifyPress(event: Event, boundary: Element): PressKind {
-	if (startsInsideDragIgnore(event)) return 'ignored';
+	if (isDragIgnored(event)) return 'ignored';
 
 	const path = event.composedPath();
 	const insideBoundary = path

@@ -3,24 +3,24 @@ import { describe, expect, it } from 'vitest';
 import {
 	type Bounds,
 	clamp,
-	longestValueLength,
+	countLongestValueCharacters,
 	settle,
-	startingValue,
-	stepMultiplier,
-	stepTarget
+	resolveStartingValue,
+	resolveStepMultiplier,
+	computeStepTarget
 } from '../number-step.ts';
 
-const UNBOUNDED: Bounds = { min: undefined, max: undefined };
-const ZERO_TO_TEN: Bounds = { min: 0, max: 10 };
+const unbounded: Bounds = { min: undefined, max: undefined };
+const zeroToTen: Bounds = { min: 0, max: 10 };
 
-describe('stepMultiplier', () => {
+describe('resolveStepMultiplier', () => {
 	it.each([
 		{ keys: 'no modifier', shiftKey: false, altKey: false, expected: 1 },
 		{ keys: 'Shift', shiftKey: true, altKey: false, expected: 10 },
 		{ keys: 'Alt', shiftKey: false, altKey: true, expected: 0.1 },
 		{ keys: 'Shift and Alt together', shiftKey: true, altKey: true, expected: 10 }
 	])('multiplies the step by $expected for $keys', ({ shiftKey, altKey, expected }) => {
-		const multiplier = stepMultiplier({ shiftKey, altKey });
+		const multiplier = resolveStepMultiplier({ shiftKey, altKey });
 
 		expect(multiplier).toBe(expected);
 	});
@@ -28,9 +28,9 @@ describe('stepMultiplier', () => {
 
 describe('clamp', () => {
 	it.each([
-		{ amount: 12, bounds: ZERO_TO_TEN, expected: 10, rule: 'lowers a value above max to max' },
-		{ amount: -3, bounds: ZERO_TO_TEN, expected: 0, rule: 'raises a value below min to min' },
-		{ amount: 7, bounds: ZERO_TO_TEN, expected: 7, rule: 'keeps a value inside the bounds' },
+		{ amount: 12, bounds: zeroToTen, expected: 10, rule: 'lowers a value above max to max' },
+		{ amount: -3, bounds: zeroToTen, expected: 0, rule: 'raises a value below min to min' },
+		{ amount: 7, bounds: zeroToTen, expected: 7, rule: 'keeps a value inside the bounds' },
 		{
 			amount: -500,
 			bounds: { min: undefined, max: 10 },
@@ -95,19 +95,19 @@ describe('settle', () => {
 			rule: 'caps a step with endless decimals at 15 places'
 		}
 	])('$rule', ({ amount, step, multiplier, expected }) => {
-		const settled = settle(amount, step, multiplier, UNBOUNDED);
+		const settled = settle(amount, step, multiplier, unbounded);
 
 		expect(settled).toBe(expected);
 	});
 
 	it('clamps the settled value to the bounds', () => {
-		const settled = settle(12.34, 0.1, 1, ZERO_TO_TEN);
+		const settled = settle(12.34, 0.1, 1, zeroToTen);
 
 		expect(settled).toBe(10);
 	});
 });
 
-describe('stepTarget', () => {
+describe('computeStepTarget', () => {
 	it.each([
 		{
 			from: 5,
@@ -206,30 +206,30 @@ describe('stepTarget', () => {
 			rule: 'snaps an Alt press to the finer grid'
 		}
 	])('$rule', ({ from, direction, step, multiplier, expected }) => {
-		const target = stepTarget(from, direction, step, multiplier, UNBOUNDED);
+		const target = computeStepTarget(from, direction, step, multiplier, unbounded);
 
-		expect(settle(target, step, multiplier, UNBOUNDED)).toBe(expected);
+		expect(settle(target, step, multiplier, unbounded)).toBe(expected);
 	});
 
 	it('starts the grid at min', () => {
-		const target = stepTarget(4, 1, 2, 1, { min: 3, max: undefined });
+		const target = computeStepTarget(4, 1, 2, 1, { min: 3, max: undefined });
 
 		expect(target).toBe(5);
 	});
 });
 
-describe('startingValue', () => {
+describe('resolveStartingValue', () => {
 	it.each([
-		{ value: 4, bounds: ZERO_TO_TEN, expected: 4, rule: 'starts from the current value' },
+		{ value: 4, bounds: zeroToTen, expected: 4, rule: 'starts from the current value' },
 		{
 			value: 20,
-			bounds: ZERO_TO_TEN,
+			bounds: zeroToTen,
 			expected: 20,
 			rule: 'leaves a typed value past max unclamped'
 		},
 		{
 			value: undefined,
-			bounds: UNBOUNDED,
+			bounds: unbounded,
 			expected: 0,
 			rule: 'starts an empty unbounded field at 0'
 		},
@@ -246,13 +246,13 @@ describe('startingValue', () => {
 			rule: 'starts an empty field below 0 at max'
 		}
 	])('$rule', ({ value, bounds, expected }) => {
-		const start = startingValue(value, bounds);
+		const start = resolveStartingValue(value, bounds);
 
 		expect(start).toBe(expected);
 	});
 });
 
-describe('longestValueLength', () => {
+describe('countLongestValueCharacters', () => {
 	it.each([
 		{ min: 0, max: 100, step: 0.1, expected: 5, rule: 'counts max at the step decimals, as 100.0' },
 		{
@@ -277,7 +277,7 @@ describe('longestValueLength', () => {
 			rule: 'reads a step with float residue, such as 0.07, at its two decimals'
 		}
 	])('$rule', ({ min, max, step, expected }) => {
-		const length = longestValueLength(min, max, step);
+		const length = countLongestValueCharacters(min, max, step);
 
 		expect(length).toBe(expected);
 	});

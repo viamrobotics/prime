@@ -4,13 +4,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 
-import { boxShadow, shapeOf } from '../../../../test/computed-style.ts';
+import { readBoxShadow, resolveUtilityShape } from '../../../../test/computed-style.ts';
 import { Select } from '../select.ts';
 import PlacedSelect from './fixtures/PlacedSelect.svelte';
 
-const listbox = () => document.querySelector<HTMLElement>('[role="listbox"]');
+function queryListbox() {
+	return document.querySelector<HTMLElement>('[role="listbox"]');
+}
 
-const openPanel = async (props: ComponentProps<typeof Select.Content> = {}) => {
+async function openPanel(props: ComponentProps<typeof Select.Content> = {}) {
 	const { container } = render(PlacedSelect, { placement: props });
 	await userEvent.click(container.querySelector('button')!);
 	const panel = await vi.waitFor(() => {
@@ -18,11 +20,12 @@ const openPanel = async (props: ComponentProps<typeof Select.Content> = {}) => {
 		expect(content, 'panel rendered').not.toBeNull();
 		return content!;
 	});
+
 	return { container, panel };
-};
+}
 
 afterEach(async () => {
-	if (listbox()) await userEvent.keyboard('{Escape}');
+	if (queryListbox()) await userEvent.keyboard('{Escape}');
 });
 
 describe('Select.Content', () => {
@@ -57,14 +60,14 @@ describe('Select.Content', () => {
 	it('stacks the panel on the popover layer', async () => {
 		await openPanel();
 
-		expect(getComputedStyle(listbox()!).zIndex).toBe('1200');
+		expect(getComputedStyle(queryListbox()!).zIndex).toBe('1200');
 	});
 
 	it('wears the popover shadow token', async () => {
 		await openPanel();
 
-		const expected = shapeOf('shadow-popover', 'boxShadow');
+		const expected = resolveUtilityShape('shadow-popover', 'boxShadow');
 		expect(expected).not.toBe('none');
-		expect(boxShadow(listbox()!)).toBe(expected);
+		expect(readBoxShadow(queryListbox()!)).toBe(expected);
 	});
 });

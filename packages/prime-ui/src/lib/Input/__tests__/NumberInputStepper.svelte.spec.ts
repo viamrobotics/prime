@@ -5,6 +5,7 @@ import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 
 import '../../../../test/tailwind.css';
+import { queryInput } from '../../../../test/locators.ts';
 import NumberInput from '../NumberInput.svelte';
 import ControlledNumberInput from './fixtures/ControlledNumberInput.svelte';
 import FieldsetNumberInput from './fixtures/FieldsetNumberInput.svelte';
@@ -13,23 +14,28 @@ import TallTrailingNumberInput from './fixtures/TallTrailingNumberInput.svelte';
 
 type Direction = 'up' | 'down';
 
-const input = (container: Element) => container.querySelector('input')!;
-const stepper = (container: Element) =>
-	container.querySelector<HTMLElement>('[data-number-stepper]')!;
-const stepButton = (container: Element, direction: Direction) =>
-	container.querySelector<HTMLButtonElement>(`[data-number-stepper] [data-step="${direction}"]`)!;
+function queryStepper(container: Element) {
+	return container.querySelector<HTMLElement>('[data-number-stepper]')!;
+}
 
-const hold = (button: HTMLButtonElement) =>
+function queryStepButton(container: Element, direction: Direction) {
+	return container.querySelector<HTMLButtonElement>(
+		`[data-number-stepper] [data-step="${direction}"]`
+	)!;
+}
+
+function hold(button: HTMLButtonElement) {
 	button.dispatchEvent(
 		new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0 })
 	);
+}
 
-const press = (button: HTMLButtonElement) => {
+function press(button: HTMLButtonElement) {
 	hold(button);
 	window.dispatchEvent(new PointerEvent('pointerup'));
-};
+}
 
-const renderRecorded = (props: Omit<ComponentProps<typeof NumberInput>, 'aria-label'> = {}) => {
+function renderRecorded(props: Omit<ComponentProps<typeof NumberInput>, 'aria-label'> = {}) {
 	const inputs: string[] = [];
 	const changes: string[] = [];
 	const screen = render(NumberInput, {
@@ -40,27 +46,28 @@ const renderRecorded = (props: Omit<ComponentProps<typeof NumberInput>, 'aria-la
 			onchange: (event) => changes.push(event.currentTarget.value)
 		}
 	});
-	return { ...screen, inputs, changes };
-};
 
-const useFakeTimers = () => {
+	return { ...screen, inputs, changes };
+}
+
+function useFakeTimers() {
 	vi.useFakeTimers();
 	onTestFinished(() => {
 		vi.useRealTimers();
 	});
-};
+}
 
-const stepperInset = (container: Element) => {
-	const frame = stepper(container).parentElement!;
+function measureStepperInset(container: Element) {
+	const frame = queryStepper(container).parentElement!;
 	const border = Number.parseFloat(getComputedStyle(frame).borderTopWidth);
 	const outer = frame.getBoundingClientRect();
-	const box = stepper(container).getBoundingClientRect();
+	const box = queryStepper(container).getBoundingClientRect();
 	return {
 		right: outer.right - border - box.right,
 		top: box.top - outer.top - border,
 		bottom: outer.bottom - border - box.bottom
 	};
-};
+}
 
 describe('NumberInput.Stepper', () => {
 	it.each([
@@ -69,16 +76,16 @@ describe('NumberInput.Stepper', () => {
 	] as const)('steps $direction by one step', ({ direction, expected }) => {
 		const { container } = renderRecorded({ value: 5, step: 0.5 });
 
-		press(stepButton(container, direction));
+		press(queryStepButton(container, direction));
 
-		expect(input(container).value).toBe(expected);
+		expect(queryInput(container).value).toBe(expected);
 	});
 
 	it('fires input and then change on each step, as a native spin button does', () => {
 		const { container, inputs, changes } = renderRecorded({ value: 2 });
 
-		press(stepButton(container, 'up'));
-		press(stepButton(container, 'up'));
+		press(queryStepButton(container, 'up'));
+		press(queryStepButton(container, 'up'));
 
 		expect(inputs).toEqual(['3', '4']);
 		expect(changes).toEqual(['3', '4']);
@@ -92,10 +99,10 @@ describe('NumberInput.Stepper', () => {
 		({ direction, value, bounds, expected }) => {
 			const { container, inputs } = renderRecorded({ value, ...bounds });
 
-			press(stepButton(container, direction));
-			press(stepButton(container, direction));
+			press(queryStepButton(container, direction));
+			press(queryStepButton(container, direction));
 
-			expect(input(container).value).toBe(expected);
+			expect(queryInput(container).value).toBe(expected);
 			expect(inputs).toEqual([expected]);
 		}
 	);
@@ -103,18 +110,18 @@ describe('NumberInput.Stepper', () => {
 	it('steps by 1 under step="any"', () => {
 		const { container } = renderRecorded({ value: 2, step: 'any' });
 
-		press(stepButton(container, 'up'));
+		press(queryStepButton(container, 'up'));
 
-		expect(input(container).value).toBe('3');
-		expect(input(container).getAttribute('step')).toBe('any');
+		expect(queryInput(container).value).toBe('3');
+		expect(queryInput(container).getAttribute('step')).toBe('any');
 	});
 
 	it('writes the stepped number to a bound value', async () => {
 		const { container } = render(GroupedNumberInput, { props: { value: 4 } });
 
-		press(stepButton(container, 'up'));
+		press(queryStepButton(container, 'up'));
 
-		await vi.waitFor(() => expect(input(container).value).toBe('5'));
+		await vi.waitFor(() => expect(queryInput(container).value).toBe('5'));
 	});
 
 	it.each([
@@ -123,9 +130,9 @@ describe('NumberInput.Stepper', () => {
 	])('a function-binding setter $mode a step', async ({ accept, shown }) => {
 		const { container } = render(ControlledNumberInput, { props: { accept } });
 
-		press(stepButton(container, 'up'));
+		press(queryStepButton(container, 'up'));
 
-		await vi.waitFor(() => expect(input(container).value).toBe(shown));
+		await vi.waitFor(() => expect(queryInput(container).value).toBe(shown));
 		expect(container.querySelector('[data-testid="owner"]')?.textContent).toBe(shown);
 	});
 
@@ -133,7 +140,7 @@ describe('NumberInput.Stepper', () => {
 		useFakeTimers();
 		const { container, inputs } = renderRecorded({ value: 5 });
 
-		hold(stepButton(container, 'up'));
+		hold(queryStepButton(container, 'up'));
 		vi.advanceTimersByTime(399);
 		expect(inputs, 'one step before the delay').toEqual(['6']);
 
@@ -148,7 +155,7 @@ describe('NumberInput.Stepper', () => {
 	])('stops repeating on $end', ({ event }) => {
 		useFakeTimers();
 		const { container, inputs } = renderRecorded({ value: 5 });
-		hold(stepButton(container, 'up'));
+		hold(queryStepButton(container, 'up'));
 		vi.advanceTimersByTime(460);
 
 		window.dispatchEvent(event());
@@ -163,71 +170,71 @@ describe('NumberInput.Stepper', () => {
 	])('hides and ignores a press while the input is $lock', ({ props }) => {
 		const { container, inputs } = renderRecorded({ value: 5, ...props });
 
-		press(stepButton(container, 'up'));
+		press(queryStepButton(container, 'up'));
 
-		expect(getComputedStyle(stepper(container)).visibility).toBe('hidden');
-		expect(input(container).value).toBe('5');
+		expect(getComputedStyle(queryStepper(container)).visibility).toBe('hidden');
+		expect(queryInput(container).value).toBe('5');
 		expect(inputs).toEqual([]);
 	});
 
 	it('hides and ignores a press inside a disabled fieldset', () => {
 		const { container } = render(FieldsetNumberInput);
 
-		press(stepButton(container, 'up'));
+		press(queryStepButton(container, 'up'));
 
-		expect(getComputedStyle(stepper(container)).visibility).toBe('hidden');
-		expect(input(container).value).toBe('3');
+		expect(getComputedStyle(queryStepper(container)).visibility).toBe('hidden');
+		expect(queryInput(container).value).toBe('3');
 	});
 
 	it('is hidden from assistive technology and takes no tab stop', async () => {
 		const { container } = renderRecorded({ value: 5 });
 
-		expect(stepper(container).closest('[aria-hidden="true"]')).toBe(stepper(container));
+		expect(queryStepper(container).closest('[aria-hidden="true"]')).toBe(queryStepper(container));
 		expect(
-			[...stepper(container).querySelectorAll('button')].map((button) => button.tabIndex)
+			[...queryStepper(container).querySelectorAll('button')].map((button) => button.tabIndex)
 		).toEqual([-1, -1]);
 
-		input(container).focus();
+		queryInput(container).focus();
 		await userEvent.tab();
 		expect(document.activeElement?.closest('[data-number-stepper]')).toBeNull();
 	});
 
 	it('keeps focus on the input after a press', async () => {
 		const { container } = renderRecorded({ value: 5 });
-		input(container).focus();
+		queryInput(container).focus();
 
-		await userEvent.click(stepButton(container, 'up'));
+		await userEvent.click(queryStepButton(container, 'up'));
 
-		expect(input(container).value).toBe('6');
-		expect(document.activeElement).toBe(input(container));
+		expect(queryInput(container).value).toBe('6');
+		expect(document.activeElement).toBe(queryInput(container));
 	});
 
 	it('shows while the frame is hovered and hides at rest', async () => {
 		const { container } = renderRecorded({ value: 5 });
 
-		expect(getComputedStyle(stepper(container)).opacity).toBe('0');
+		expect(getComputedStyle(queryStepper(container)).opacity).toBe('0');
 
-		await userEvent.hover(input(container));
-		expect(getComputedStyle(stepper(container)).opacity).toBe('1');
+		await userEvent.hover(queryInput(container));
+		expect(getComputedStyle(queryStepper(container)).opacity).toBe('1');
 	});
 
 	it('renders one stepper on its own and hides the native spin buttons', () => {
 		const { container } = renderRecorded({ value: 5 });
 
 		expect(container.querySelectorAll('[data-number-stepper]')).toHaveLength(1);
-		expect(getComputedStyle(input(container)).appearance).toBe('textfield');
+		expect(getComputedStyle(queryInput(container)).appearance).toBe('textfield');
 	});
 
 	it('renders the stepper last in an Input.Group that places none, after the suffix, hiding the native spin buttons', () => {
 		const { container } = render(GroupedNumberInput, { props: { hasStepper: false } });
 		const group = container.querySelector('[data-testid="group"]')!;
 
-		press(stepButton(container, 'up'));
+		press(queryStepButton(container, 'up'));
 
 		expect(container.querySelectorAll('[data-number-stepper]')).toHaveLength(1);
 		expect(group.lastElementChild).toHaveAttribute('data-number-stepper');
-		expect(getComputedStyle(input(container)).appearance).toBe('textfield');
-		expect(input(container).value).toBe('2');
+		expect(getComputedStyle(queryInput(container)).appearance).toBe('textfield');
+		expect(queryInput(container).value).toBe('2');
 	});
 
 	it('renders one stepper when the group places it', () => {
@@ -240,11 +247,11 @@ describe('NumberInput.Stepper', () => {
 		const { container } = render(GroupedNumberInput);
 		const suffix = container.querySelector('[data-testid="suffix"]')!;
 
-		press(stepButton(container, 'up'));
+		press(queryStepButton(container, 'up'));
 
 		expect(container.querySelectorAll('[data-number-stepper]')).toHaveLength(1);
-		expect(input(container).value).toBe('2');
-		expect(stepper(container).getBoundingClientRect().left).toBeGreaterThanOrEqual(
+		expect(queryInput(container).value).toBe('2');
+		expect(queryStepper(container).getBoundingClientRect().left).toBeGreaterThanOrEqual(
 			suffix.getBoundingClientRect().right
 		);
 	});
@@ -259,6 +266,6 @@ describe('NumberInput.Stepper', () => {
 	])('fills the $frame frame flush right at full height', ({ renderFrame }) => {
 		const { container } = renderFrame();
 
-		expect(stepperInset(container)).toEqual({ right: 0, top: 0, bottom: 0 });
+		expect(measureStepperInset(container)).toEqual({ right: 0, top: 0, bottom: 0 });
 	});
 });

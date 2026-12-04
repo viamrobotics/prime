@@ -8,7 +8,7 @@ The floating panel of a [`Select`](./Select.svelte), portaled to the body. Rende
 
 	import { Select } from 'bits-ui';
 
-	import { portalProps, type PortalTarget } from '../portal.ts';
+	import { buildPortalProps, type PortalTarget } from '../portal.ts';
 
 	interface Props extends HTMLAttributes<HTMLDivElement> {
 		/** Element id. `null` is not accepted. */
@@ -46,7 +46,7 @@ The floating panel of a [`Select`](./Select.svelte), portaled to the body. Rende
 	}: Props = $props();
 </script>
 
-<Select.Portal {...portalProps(portal)}>
+<Select.Portal {...buildPortalProps(portal)}>
 	<Select.Content
 		{side}
 		{align}

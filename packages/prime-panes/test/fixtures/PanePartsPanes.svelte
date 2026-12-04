@@ -9,7 +9,7 @@
 	import type { PaneData } from '../layouts.ts';
 	import type { LayoutNode } from '../../src/lib/layout.ts';
 	import type { DragPreview } from '../../src/lib/Panes/drag-preview.ts';
-	import { dragIgnore } from '../../src/lib/Panes/drag-ignore.ts';
+	import { ignoreDrag } from '../../src/lib/Panes/ignore-drag.ts';
 	import { Panes } from '../../src/lib/Panes/panes.ts';
 	import MenuPane from './MenuPane.svelte';
 	import RemovableDragHeader from './RemovableDragHeader.svelte';
@@ -83,7 +83,7 @@
 						>
 							Caption
 						</div>
-						<canvas aria-label="Plot of {label}" width="40" height="16" {@attach dragIgnore}
+						<canvas aria-label="Plot of {label}" width="40" height="16" {@attach ignoreDrag}
 						></canvas>
 						<Panes.MoveTrigger aria-label="Move {label}">Move</Panes.MoveTrigger>
 					</header>

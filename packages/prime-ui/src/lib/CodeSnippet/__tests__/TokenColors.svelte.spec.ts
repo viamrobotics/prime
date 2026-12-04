@@ -2,10 +2,10 @@ import Prism from 'prismjs';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 
-import { colorOf, textColor } from '../../../../test/computed-style.ts';
+import { resolveUtilityColor, readTextColor } from '../../../../test/computed-style.ts';
 import CodeSnippet from '../CodeSnippet.svelte';
 import '../highlight.ts';
-import { codeSnippetLanguages } from '../language.ts';
+import { CODE_SNIPPET_LANGUAGES } from '../language.ts';
 
 const TOKEN_GROUPS = {
 	'text-code-boolean': ['boolean'],
@@ -80,10 +80,15 @@ const PLAIN_TOKEN_CLASSES = [
 
 const GRAMMAR_KEYS = new Set(['pattern', 'lookbehind', 'greedy', 'alias', 'inside', 'rest']);
 
-const tokenClassesOf = (grammar: Prism.Grammar): Set<string> => {
+const KNOWN_TOKEN_CLASSES = new Set([
+	...Object.values(TOKEN_GROUPS).flat(),
+	...PLAIN_TOKEN_CLASSES
+]);
+
+function collectTokenClasses(grammar: Prism.Grammar): Set<string> {
 	const names = new Set<string>();
 	const seen = new Set<object>();
-	const walk = (node: unknown) => {
+	function walk(node: unknown) {
 		if (node === null || typeof node !== 'object' || seen.has(node)) return;
 		seen.add(node);
 		for (const [key, value] of Object.entries(node)) {
@@ -91,6 +96,7 @@ const tokenClassesOf = (grammar: Prism.Grammar): Set<string> => {
 				walk(value);
 				continue;
 			}
+
 			if (!GRAMMAR_KEYS.has(key)) names.add(key);
 			for (const entry of Array.isArray(value) ? value : [value]) {
 				if (entry instanceof RegExp || typeof entry !== 'object' || entry === null) continue;
@@ -98,25 +104,21 @@ const tokenClassesOf = (grammar: Prism.Grammar): Set<string> => {
 				walk(entry.inside);
 			}
 		}
-	};
+	}
+
 	walk(grammar);
 	return names;
-};
+}
 
-const KNOWN_TOKEN_CLASSES = new Set([
-	...Object.values(TOKEN_GROUPS).flat(),
-	...PLAIN_TOKEN_CLASSES
-]);
-
-const colorOfTokenClass = (tokenClass: string): string => {
+function readTokenColor(tokenClass: string): string {
 	const { container } = render(CodeSnippet, { props: { code: '', language: 'json' } });
 	const code = container.querySelector('code')!;
 	const span = document.createElement('span');
 	span.className = `token ${tokenClass}`;
 	span.textContent = 'x';
 	code.append(span);
-	return textColor(span);
-};
+	return readTextColor(span);
+}
 
 describe('CodeSnippet token colors', () => {
 	it.each(
@@ -124,7 +126,7 @@ describe('CodeSnippet token colors', () => {
 			classes.map((tokenClass) => ({ utility, tokenClass }))
 		)
 	)('paints .token.$tokenClass with the $utility token', ({ utility, tokenClass }) => {
-		expect(colorOfTokenClass(tokenClass)).toBe(colorOf(utility, 'color'));
+		expect(readTokenColor(tokenClass)).toBe(resolveUtilityColor(utility, 'color'));
 	});
 
 	it.each(PLAIN_TOKEN_CLASSES.map((tokenClass) => ({ tokenClass })))(
@@ -132,14 +134,14 @@ describe('CodeSnippet token colors', () => {
 		({ tokenClass }) => {
 			const { container } = render(CodeSnippet, { props: { code: '', language: 'json' } });
 
-			expect(colorOfTokenClass(tokenClass)).toBe(textColor(container.querySelector('pre')!));
+			expect(readTokenColor(tokenClass)).toBe(readTextColor(container.querySelector('pre')!));
 		}
 	);
 
-	it.each(codeSnippetLanguages.map((language) => ({ language })))(
+	it.each(CODE_SNIPPET_LANGUAGES.map((language) => ({ language })))(
 		'$language emits no token class the stylesheet has not decided on',
 		({ language }) => {
-			const undecided = [...tokenClassesOf(Prism.languages[language])].filter(
+			const undecided = [...collectTokenClasses(Prism.languages[language])].filter(
 				(name) => !KNOWN_TOKEN_CLASSES.has(name)
 			);
 

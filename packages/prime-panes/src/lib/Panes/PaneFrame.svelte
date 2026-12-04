@@ -23,7 +23,7 @@
 	import type { PaneState } from './pane-state.ts';
 	import { isInSameRoot } from './root-scope.ts';
 	import type { TabInsertion } from './tab-list.ts';
-	import { providePane } from './usePane.svelte.ts';
+	import { providePane } from './usePane.ts';
 	import { usePanes } from './usePanes.svelte.ts';
 
 	interface Props {

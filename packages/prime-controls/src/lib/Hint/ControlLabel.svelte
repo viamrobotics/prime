@@ -12,8 +12,8 @@ and a control inside a disabled `fieldset` both dim the label.
 <script lang="ts">
 	import type { ClassValue, HTMLLabelAttributes } from 'svelte/elements';
 
-	import { hintIdFor } from './described-by.ts';
-	import { disabledLabelClasses } from './disabled-label-classes.ts';
+	import { formatHintId } from './described-by.ts';
+	import { buildDisabledLabelClasses } from './disabled-label-classes.ts';
 	import Hint from './Hint.svelte';
 
 	interface Props extends Omit<HTMLLabelAttributes, 'for' | 'class' | 'children'> {
@@ -50,14 +50,14 @@ and a control inside a disabled `fieldset` both dim the label.
 			for={controlId}
 			class={[
 				'flex min-h-6 min-w-6 items-center control-label',
-				disabledLabelClasses(disabled),
+				buildDisabledLabelClasses(disabled),
 				extraClasses
 			]}
 		>
 			{label}
 		</label>
 		{#if hint}
-			<Hint {label} {hint} descriptionId={hintIdFor(controlId)} {disabled} />
+			<Hint {label} {hint} descriptionId={formatHintId(controlId)} {disabled} />
 		{/if}
 	</span>
 {/if}

@@ -696,7 +696,7 @@ describe('Panes.DragTrigger: a press that starts on a text field', () => {
 	});
 });
 
-describe('Panes dragIgnore: an element inside a Panes.DragTrigger', () => {
+describe('Panes ignoreDrag: an element inside a Panes.DragTrigger', () => {
 	it('arms no pane and moves no pane when it is dragged onto another pane', async () => {
 		const { component } = render(PanePartsPanes, { props: { variant: 'header' } });
 

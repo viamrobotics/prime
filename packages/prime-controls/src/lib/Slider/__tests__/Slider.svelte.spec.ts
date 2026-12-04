@@ -5,80 +5,87 @@ import { render } from 'vitest-browser-svelte';
 import { commands, page, userEvent } from 'vitest/browser';
 
 import '../../../../test/tailwind.css';
+import { resolveClassStyle } from '../../../../test/computed-style.ts';
+import { addExternalLabel } from '../../../../test/external-label.ts';
+import { readOwner } from '../../../../test/readouts.ts';
 import Slider from '../Slider.svelte';
 import BoundSlider from './fixtures/BoundSlider.svelte';
 import ControlledSlider from './fixtures/ControlledSlider.svelte';
 import SliderInPanel from './fixtures/SliderInPanel.svelte';
 
-const range = (container: Element) =>
-	container.querySelector<HTMLInputElement>('input[type=range]')!;
-const readout = (container: Element) =>
-	container.querySelector<HTMLInputElement>('input[type=number]')!;
-const owner = (container: Element) => container.querySelector('[data-testid="owner"]')?.textContent;
-
-function probeStyle(className: string, read: (style: CSSStyleDeclaration) => string) {
-	const probe = document.createElement('span');
-	probe.className = className;
-	document.body.append(probe);
-	const value = read(getComputedStyle(probe));
-	probe.remove();
-	return value;
-}
-
 const TRACK = '::-webkit-slider-runnable-track';
+
 const THUMB = '::-webkit-slider-thumb';
 
-function cascadedPseudoBackground(element: Element, pseudo: string) {
+const SLIDER_MAX = 100;
+
+const THUMB_CENTER_AT_ZERO_X = 6;
+
+const moves = [10, 20, 30, 40, 50];
+
+const MIDDLE = '50%';
+
+const READOUT_MIN_WIDTH_PX = 64;
+
+const fractions = moves.map((move) => move / SLIDER_MAX);
+
+type ControlledOptions = Pick<ComponentProps<typeof Slider>, 'disabled' | 'aria-disabled'> & {
+	initial?: number;
+	shouldAccept?: boolean;
+};
+
+function queryRange(container: Element) {
+	return container.querySelector<HTMLInputElement>('input[type=range]')!;
+}
+
+function queryReadout(container: Element) {
+	return container.querySelector<HTMLInputElement>('input[type=number]')!;
+}
+
+function resolvePseudoBackground(element: Element, pseudo: string) {
 	let background = '';
-	const visit = (rules: CSSRuleList, scope: string) => {
+	function visit(rules: CSSRuleList, scope: string) {
 		for (const rule of rules) {
 			if (!(rule instanceof CSSStyleRule)) {
 				if ('cssRules' in rule) visit((rule as CSSGroupingRule).cssRules, scope);
 				continue;
 			}
+
 			const selector = scope ? rule.selectorText.replaceAll('&', scope) : rule.selectorText;
 			if (!selector.endsWith(pseudo)) {
 				if (element.matches(selector)) visit(rule.cssRules, selector);
 				continue;
 			}
+
 			if (element.matches(selector.slice(0, -pseudo.length)) && rule.style.background) {
 				background = rule.style.background;
 			}
 		}
-	};
+	}
+
 	for (const sheet of document.styleSheets) visit(sheet.cssRules, '');
 	return background;
 }
 
-function pseudoBackgroundColor(element: Element, pseudo: string) {
+function resolvePseudoBackgroundColor(element: Element, pseudo: string) {
 	const probe = document.createElement('span');
-	probe.style.background = cascadedPseudoBackground(element, pseudo);
+	probe.style.background = resolvePseudoBackground(element, pseudo);
 	document.body.append(probe);
 	const color = getComputedStyle(probe).backgroundColor;
 	probe.remove();
 	return color;
 }
 
-const SLIDER_MAX = 100;
-const THUMB_CENTER_AT_ZERO_X = 6;
-const MOVES = [10, 20, 30, 40, 50];
-const MIDDLE = '50%';
-const READOUT_MIN_WIDTH_PX = 64;
-
 async function drag(container: Element, fractions: number[]) {
-	const width = range(container).getBoundingClientRect().width;
+	const width = queryRange(container).getBoundingClientRect().width;
 	await commands.mouseMove('input[type=range]', { x: THUMB_CENTER_AT_ZERO_X, y: MIDDLE });
 	await commands.mouseDown();
 	for (const fraction of fractions) {
 		await commands.mouseMove('input[type=range]', { x: fraction * width, y: MIDDLE });
 	}
+
 	await commands.mouseUp();
 }
-
-type ControlledOptions = Pick<ComponentProps<typeof Slider>, 'disabled' | 'aria-disabled'> & {
-	initial?: number;
-	shouldAccept?: boolean;
-};
 
 function renderControlled(
 	Component: typeof ControlledSlider | typeof SliderInPanel,
@@ -96,19 +103,9 @@ function renderControlled(
 			...props
 		}
 	});
+
 	return { ...screen, values: () => record.mock.calls.map(([next]) => next) };
 }
-
-function addExternalLabel(text: string) {
-	const element = document.createElement('span');
-	element.id = 'external-label';
-	element.textContent = text;
-	document.body.append(element);
-	onTestFinished(() => element.remove());
-	return element.id;
-}
-
-const FRACTIONS = MOVES.map((move) => move / SLIDER_MAX);
 
 describe('Slider', () => {
 	it('names the range and the readout from label', async () => {
@@ -136,20 +133,20 @@ describe('Slider', () => {
 			props: { label: 'Opacity', initial: 50, min: 0, max: 100, step: 5 }
 		});
 
-		range(container).focus();
+		queryRange(container).focus();
 		await userEvent.keyboard(keys);
 
-		expect([range(container).value, readout(container).value, owner(container)]).toEqual([
-			expected,
-			expected,
-			expected
-		]);
+		expect([
+			queryRange(container).value,
+			queryReadout(container).value,
+			readOwner(container)
+		]).toEqual([expected, expected, expected]);
 	});
 
 	it('defaults the range to 0 through 100 in steps of 1', () => {
 		const { container } = render(Slider, { props: { label: 'Opacity', value: 5 } });
 
-		const field = range(container);
+		const field = queryRange(container);
 
 		expect([field.min, field.max, field.step]).toEqual(['0', '100', '1']);
 	});
@@ -159,7 +156,7 @@ describe('Slider', () => {
 			props: { label: 'Opacity', min: 10, max: 20, step: 2, value: 12 }
 		});
 
-		const field = readout(container);
+		const field = queryReadout(container);
 
 		expect([field.min, field.max, field.step]).toEqual(['10', '20', '2']);
 	});
@@ -177,38 +174,40 @@ describe('Slider', () => {
 			props: { label: 'Opacity', initial: 50, step: 5 }
 		});
 
-		await userEvent.click(readout(container));
+		await userEvent.click(queryReadout(container));
 		await userEvent.keyboard('{ArrowUp}');
 
-		expect(range(container).value).toBe('55');
-		expect(owner(container)).toBe('55');
+		expect(queryRange(container).value).toBe('55');
+		expect(readOwner(container)).toBe('55');
 	});
 
 	it('leaves typing in the readout unclamped', async () => {
 		const { container } = render(BoundSlider, { props: { label: 'Opacity', initial: 50 } });
 
-		await userEvent.fill(readout(container), '250');
+		await userEvent.fill(queryReadout(container), '250');
 
-		expect(owner(container)).toBe('250');
-		expect(readout(container).value).toBe('250');
+		expect(readOwner(container)).toBe('250');
+		expect(queryReadout(container).value).toBe('250');
 	});
 
 	it('writes once per pointer move during a drag', async () => {
 		const { container, values } = renderControlled(ControlledSlider);
 
-		await drag(container, FRACTIONS);
+		await drag(container, fractions);
 
 		const writes = values();
-		expect(writes, 'one write per move, none on the press').toHaveLength(MOVES.length);
+		expect(writes, 'one write per move, none on the press').toHaveLength(moves.length);
 		expect(
 			writes.every((write) => write >= 0 && write <= SLIDER_MAX),
 			'every write is inside the range'
 		).toBe(true);
+
 		expect(
 			writes.every((write, index) => index === 0 || write > writes[index - 1]!),
 			'writes rise with the pointer'
 		).toBe(true);
-		expect(owner(container)).toBe(String(writes.at(-1)));
+
+		expect(readOwner(container)).toBe(String(writes.at(-1)));
 	});
 
 	it('keeps the panel and its controls in place during a drag', async () => {
@@ -216,17 +215,17 @@ describe('Slider', () => {
 		const group = page.getByRole('group', { name: 'Scene' }).element();
 		const before = {
 			group,
-			range: range(container),
-			readout: readout(container),
+			range: queryRange(container),
+			readout: queryReadout(container),
 			sibling: container.querySelector('[data-testid="sibling"]')!
 		};
 
-		await drag(container, FRACTIONS);
+		await drag(container, fractions);
 
-		expect(values()).toHaveLength(MOVES.length);
+		expect(values()).toHaveLength(moves.length);
 		expect(page.getByRole('group', { name: 'Scene' }).element()).toBe(before.group);
-		expect(range(container)).toBe(before.range);
-		expect(readout(container)).toBe(before.readout);
+		expect(queryRange(container)).toBe(before.range);
+		expect(queryReadout(container)).toBe(before.readout);
 		expect(container.querySelector('[data-testid="sibling"]')).toBe(before.sibling);
 		expect(
 			Object.values(before).every((node) => node.isConnected),
@@ -240,14 +239,14 @@ describe('Slider', () => {
 			shouldAccept: false
 		});
 
-		await drag(container, FRACTIONS);
+		await drag(container, fractions);
 
-		expect(values(), 'the binding saw every move').toHaveLength(MOVES.length);
-		expect([range(container).value, readout(container).value, owner(container)]).toEqual([
-			'30',
-			'30',
-			'30'
-		]);
+		expect(values(), 'the binding saw every move').toHaveLength(moves.length);
+		expect([
+			queryRange(container).value,
+			queryReadout(container).value,
+			readOwner(container)
+		]).toEqual(['30', '30', '30']);
 	});
 
 	it('keeps the original value when the binding vetoes a key press', async () => {
@@ -256,15 +255,15 @@ describe('Slider', () => {
 			shouldAccept: false
 		});
 
-		range(container).focus();
+		queryRange(container).focus();
 		await userEvent.keyboard('{ArrowRight}');
 
 		expect(values()).toEqual([31]);
-		expect([range(container).value, readout(container).value, owner(container)]).toEqual([
-			'30',
-			'30',
-			'30'
-		]);
+		expect([
+			queryRange(container).value,
+			queryReadout(container).value,
+			readOwner(container)
+		]).toEqual(['30', '30', '30']);
 	});
 
 	it('blocks the range and the readout when disabled', async () => {
@@ -273,16 +272,16 @@ describe('Slider', () => {
 			disabled: true
 		});
 
-		expect(range(container).disabled, 'range is disabled').toBe(true);
-		expect(readout(container).disabled, 'readout is disabled').toBe(true);
+		expect(queryRange(container).disabled, 'range is disabled').toBe(true);
+		expect(queryReadout(container).disabled, 'readout is disabled').toBe(true);
 
-		await drag(container, FRACTIONS);
-		range(container).focus();
-		readout(container).focus();
+		await drag(container, fractions);
+		queryRange(container).focus();
+		queryReadout(container).focus();
 		await userEvent.keyboard('{ArrowRight}{ArrowUp}');
 
 		expect(values()).toEqual([]);
-		expect(owner(container)).toBe('30');
+		expect(readOwner(container)).toBe('30');
 	});
 
 	it('with aria-disabled, keeps focus and writes nothing on an arrow key or a track click', async () => {
@@ -292,28 +291,30 @@ describe('Slider', () => {
 			'aria-disabled': true
 		});
 
-		expect(range(container).disabled, 'range is not natively disabled').toBe(false);
-		expect(range(container)).toHaveAttribute('aria-disabled', 'true');
-		expect(readout(container)).toHaveAttribute('aria-disabled', 'true');
-		expect(readout(container), 'readout is readonly').toHaveAttribute('readonly');
+		expect(queryRange(container).disabled, 'range is not natively disabled').toBe(false);
+		expect(queryRange(container)).toHaveAttribute('aria-disabled', 'true');
+		expect(queryReadout(container)).toHaveAttribute('aria-disabled', 'true');
+		expect(queryReadout(container), 'readout is readonly').toHaveAttribute('readonly');
 
-		range(container).focus();
-		expect(range(container), 'range keeps focus').toHaveFocus();
+		queryRange(container).focus();
+		expect(queryRange(container), 'range keeps focus').toHaveFocus();
 		await userEvent.keyboard(
 			'{ArrowRight}{ArrowLeft}{ArrowUp}{ArrowDown}{Home}{End}{PageUp}{PageDown}'
 		);
-		await drag(container, FRACTIONS);
+
+		await drag(container, fractions);
 		await commands.mouseMove('input[type=range]', { x: 100, y: MIDDLE });
 		await commands.mouseDown();
 		await commands.mouseUp();
 
 		expect(values()).toEqual([]);
-		expect([range(container).value, readout(container).value, owner(container)]).toEqual([
-			'30',
-			'30',
-			'30'
-		]);
-		expect(range(container), 'range still has focus').toHaveFocus();
+		expect([
+			queryRange(container).value,
+			queryReadout(container).value,
+			readOwner(container)
+		]).toEqual(['30', '30', '30']);
+
+		expect(queryRange(container), 'range still has focus').toHaveFocus();
 	});
 
 	it('names aria-describedby on the range and the readout', async () => {
@@ -325,18 +326,20 @@ describe('Slider', () => {
 				value: 5
 			}
 		});
+
 		const reason = document.createElement('span');
 		reason.id = 'why';
 		reason.textContent = 'Busy';
 		container.append(reason);
 
-		for (const field of [range(container), readout(container)]) {
+		for (const field of [queryRange(container), queryReadout(container)]) {
 			const ids = field.getAttribute('aria-describedby')?.split(' ');
 			expect(ids).toContain('why');
 			expect(ids).toHaveLength(2);
 		}
-		await expect.element(range(container)).toHaveAccessibleDescription(/Busy/);
-		await expect.element(readout(container)).toHaveAccessibleDescription(/Busy/);
+
+		await expect.element(queryRange(container)).toHaveAccessibleDescription(/Busy/);
+		await expect.element(queryReadout(container)).toHaveAccessibleDescription(/Busy/);
 	});
 
 	it('requires an accessible name', () => {
@@ -352,6 +355,7 @@ describe('Slider', () => {
 			hint: 'Help',
 			'aria-label': 'Opacity'
 		};
+
 		expect(props).toBeDefined();
 	});
 });
@@ -389,6 +393,7 @@ describe('Slider hint', () => {
 			page.getByRole('button', { name: 'About Opacity' }).query(),
 			'no hint button'
 		).toBeNull();
+
 		await expect
 			.element(page.getByRole('slider', { name: 'Opacity' }))
 			.not.toHaveAttribute('aria-describedby');
@@ -408,7 +413,7 @@ describe('Slider suffix', () => {
 		const { container } = render(Slider, { props: { label: 'Opacity', suffix: '%', value: 50 } });
 
 		await expect.element(page.getByText('%', { exact: true })).toBeInTheDocument();
-		await expect.element(readout(container)).toHaveAccessibleDescription('%');
+		await expect.element(queryReadout(container)).toHaveAccessibleDescription('%');
 	});
 
 	it('keeps the readout writing the value with a suffix', async () => {
@@ -418,7 +423,7 @@ describe('Slider suffix', () => {
 
 		await page.getByRole('spinbutton', { name: 'Opacity' }).fill('70');
 
-		expect(owner(container)).toBe('70');
+		expect(readOwner(container)).toBe('70');
 	});
 });
 
@@ -428,25 +433,25 @@ describe('Slider state', () => {
 			props: { label: 'Opacity', state: 'error', value: 50 }
 		});
 
-		await expect.element(readout(container)).toHaveAttribute('data-field-state', 'error');
-		await expect.element(readout(container)).toHaveAttribute('aria-invalid', 'true');
-		await expect.element(range(container)).toHaveAttribute('aria-invalid', 'true');
+		await expect.element(queryReadout(container)).toHaveAttribute('data-field-state', 'error');
+		await expect.element(queryReadout(container)).toHaveAttribute('aria-invalid', 'true');
+		await expect.element(queryRange(container)).toHaveAttribute('aria-invalid', 'true');
 	});
 
 	it('marks a warn on the readout without aria-invalid', async () => {
 		const { container } = render(Slider, { props: { label: 'Opacity', state: 'warn', value: 50 } });
 
-		await expect.element(readout(container)).toHaveAttribute('data-field-state', 'warn');
-		await expect.element(readout(container)).not.toHaveAttribute('aria-invalid');
-		await expect.element(range(container)).not.toHaveAttribute('aria-invalid');
+		await expect.element(queryReadout(container)).toHaveAttribute('data-field-state', 'warn');
+		await expect.element(queryReadout(container)).not.toHaveAttribute('aria-invalid');
+		await expect.element(queryRange(container)).not.toHaveAttribute('aria-invalid');
 	});
 
 	it('sets neither attribute without a state', async () => {
 		const { container } = render(Slider, { props: { label: 'Opacity', value: 50 } });
 
-		await expect.element(readout(container)).not.toHaveAttribute('data-field-state');
-		await expect.element(readout(container)).not.toHaveAttribute('aria-invalid');
-		await expect.element(range(container)).not.toHaveAttribute('aria-invalid');
+		await expect.element(queryReadout(container)).not.toHaveAttribute('data-field-state');
+		await expect.element(queryReadout(container)).not.toHaveAttribute('aria-invalid');
+		await expect.element(queryRange(container)).not.toHaveAttribute('aria-invalid');
 	});
 
 	it.each([
@@ -455,7 +460,7 @@ describe('Slider state', () => {
 	] as const)('draws the $state border on the readout', ({ state, color, token }) => {
 		const { container } = render(Slider, { props: { label: 'Opacity', state, value: 50 } });
 
-		expect(getComputedStyle(readout(container)).borderTopColor, token).toBe(color);
+		expect(getComputedStyle(queryReadout(container)).borderTopColor, token).toBe(color);
 	});
 });
 
@@ -486,12 +491,13 @@ describe('Slider readout width', () => {
 			style.borderLeftWidth,
 			style.borderRightWidth
 		].reduce((total, length) => total + Number.parseFloat(length), 0);
+
 		return field.getBoundingClientRect().width - frame - textWidth;
 	}
 
 	it('keeps the 64 px readout when the range is short', () => {
 		const { container } = render(Slider, { props: { label: 'Opacity', value: 50 } });
-		const frame = readout(container).closest('div')!;
+		const frame = queryReadout(container).closest('div')!;
 
 		expect(frame.getBoundingClientRect().width).toBe(READOUT_MIN_WIDTH_PX);
 	});
@@ -500,11 +506,12 @@ describe('Slider readout width', () => {
 		const { container } = render(Slider, {
 			props: { label: 'Opacity', suffix: '%', value: SLIDER_MAX }
 		});
-		const frame = readout(container).closest('div')!;
+
+		const frame = queryReadout(container).closest('div')!;
 
 		expect(frame.getBoundingClientRect().width).toBeGreaterThan(READOUT_MIN_WIDTH_PX);
 		expect(
-			spareWidthAfterValue(readout(container)),
+			spareWidthAfterValue(queryReadout(container)),
 			'negative width is clipped text'
 		).toBeGreaterThanOrEqual(0);
 	});
@@ -513,7 +520,8 @@ describe('Slider readout width', () => {
 		const { container } = render(Slider, {
 			props: { label: 'Joint 1', suffix: '°', min: -180, max: 180, step: 0.1, value: 0 }
 		});
-		const frame = readout(container).closest('div')!;
+
+		const frame = queryReadout(container).closest('div')!;
 
 		expect(frame.getBoundingClientRect().width).toBeGreaterThan(READOUT_MIN_WIDTH_PX);
 	});
@@ -527,9 +535,9 @@ describe('Slider readout width', () => {
 			props: { label: 'Joint 1', suffix: '°', min: -180, max: 180, step, value }
 		});
 
-		expect(readout(container).value).toBe(String(value));
+		expect(queryReadout(container).value).toBe(String(value));
 		expect(
-			spareWidthAfterValue(readout(container)),
+			spareWidthAfterValue(queryReadout(container)),
 			'negative width is clipped text'
 		).toBeGreaterThanOrEqual(0);
 	});
@@ -540,7 +548,7 @@ describe('Slider readout width', () => {
 		});
 
 		expect(
-			spareWidthAfterValue(readout(container)),
+			spareWidthAfterValue(queryReadout(container)),
 			'negative width is clipped text'
 		).toBeGreaterThanOrEqual(0);
 	});
@@ -555,7 +563,7 @@ describe('Slider root and style', () => {
 		const root = container.firstElementChild!;
 		expect(root).toHaveAttribute('id', 'opacity-root');
 		expect(root).toHaveAttribute('data-extra', 'yes');
-		expect(range(container)).not.toHaveAttribute('id', 'opacity-root');
+		expect(queryRange(container)).not.toHaveAttribute('id', 'opacity-root');
 	});
 
 	it('draws the label at 12 px in the subtle-1 text color', () => {
@@ -564,21 +572,23 @@ describe('Slider root and style', () => {
 		const style = getComputedStyle(container.querySelector('label')!);
 
 		expect(style.fontSize).toBe('12px');
-		expect(style.color).toBe(probeStyle('text-subtle-1', (probe) => probe.color));
+		expect(style.color).toBe(resolveClassStyle('text-subtle-1', (probe) => probe.color));
 	});
 
 	it('paints a disabled track and thumb with the disabled colors at full opacity', () => {
 		const { container } = render(Slider, {
 			props: { label: 'Opacity', value: 50, disabled: true }
 		});
-		const input = range(container);
+
+		const input = queryRange(container);
 
 		expect(getComputedStyle(input).opacity).toBe('1');
-		expect(pseudoBackgroundColor(input, TRACK)).toBe(
-			probeStyle('bg-disabled-light', (probe) => probe.backgroundColor)
+		expect(resolvePseudoBackgroundColor(input, TRACK)).toBe(
+			resolveClassStyle('bg-disabled-light', (probe) => probe.backgroundColor)
 		);
-		expect(pseudoBackgroundColor(input, THUMB)).toBe(
-			probeStyle('bg-disabled-dark', (probe) => probe.backgroundColor)
+
+		expect(resolvePseudoBackgroundColor(input, THUMB)).toBe(
+			resolveClassStyle('bg-disabled-dark', (probe) => probe.backgroundColor)
 		);
 	});
 
@@ -586,10 +596,10 @@ describe('Slider root and style', () => {
 		const error = render(Slider, { props: { label: 'Opacity', value: 50, state: 'error' } });
 		const plain = render(Slider, { props: { label: 'Opacity', value: 50 } });
 
-		const errorTrack = pseudoBackgroundColor(range(error.container), TRACK);
-		const plainTrack = pseudoBackgroundColor(range(plain.container), TRACK);
+		const errorTrack = resolvePseudoBackgroundColor(queryRange(error.container), TRACK);
+		const plainTrack = resolvePseudoBackgroundColor(queryRange(plain.container), TRACK);
 
-		expect(errorTrack).toBe(probeStyle('bg-danger-dark', (probe) => probe.backgroundColor));
+		expect(errorTrack).toBe(resolveClassStyle('bg-danger-dark', (probe) => probe.backgroundColor));
 		expect(plainTrack).not.toBe(errorTrack);
 	});
 
@@ -625,15 +635,15 @@ describe('Slider cleared readout', () => {
 			props: { label: 'Opacity', min: 0, max: 1, step: 0.01, initial: 1 }
 		});
 
-		await userEvent.clear(readout(container));
+		await userEvent.clear(queryReadout(container));
 
-		expect(readout(container).value).toBe('');
-		expect(owner(container)).toBe('1');
+		expect(queryReadout(container).value).toBe('');
+		expect(readOwner(container)).toBe('1');
 
 		await userEvent.keyboard('0.35');
 
-		expect(owner(container)).toBe('0.35');
-		expect(readout(container).value).toBe('0.35');
-		expect(range(container).value).toBe('0.35');
+		expect(readOwner(container)).toBe('0.35');
+		expect(queryReadout(container).value).toBe('0.35');
+		expect(queryRange(container).value).toBe('0.35');
 	});
 });

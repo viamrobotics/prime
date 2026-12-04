@@ -7,9 +7,9 @@
 
 	interface Props {
 		value: string;
-		label?: string;
 		selected: boolean;
 		highlighted: boolean;
+		label?: string;
 		content?: Snippet<[{ selected: boolean; highlighted: boolean }]>;
 	}
 

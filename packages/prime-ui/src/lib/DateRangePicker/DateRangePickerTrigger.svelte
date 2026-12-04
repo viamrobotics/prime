@@ -17,7 +17,7 @@ calendar icon, and `children` replace the icon.
 	import { DateRangePicker } from 'bits-ui';
 
 	import Icon from '../Icon/Icon.svelte';
-	import { useDateRangePicker } from './useDateRangePicker.svelte.ts';
+	import { useDateRangePicker } from './useDateRangePicker.ts';
 
 	interface Props extends HTMLButtonAttributes {
 		/** Element id. `null` is not accepted. */

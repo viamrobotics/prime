@@ -15,12 +15,9 @@ A cleared field is the empty string.
 	import { type FieldState, Input } from '@viamrobotics/prime-ui';
 
 	import ControlLabel from '../Hint/ControlLabel.svelte';
-	import { hintIdFor, joinDescribedBy } from '../Hint/described-by.ts';
+	import { formatHintId, joinDescribedBy } from '../Hint/described-by.ts';
 
 	interface Props extends Omit<HTMLInputAttributes, 'value' | 'type' | 'children' | 'class'> {
-		/** Current text, `undefined` until set. A cleared field writes the empty string. */
-		value?: string;
-
 		/**
 		 * Visible label, rendered before the input. Without it, pass `aria-label` or
 		 * `aria-labelledby`.
@@ -41,6 +38,9 @@ A cleared field is the empty string.
 
 		/** Classes for the root element, which holds the label and the input. */
 		class?: ClassValue;
+
+		/** Current text, `undefined` until set. A cleared field writes the empty string. */
+		value?: string;
 	}
 
 	let {
@@ -57,7 +57,7 @@ A cleared field is the empty string.
 
 	const generatedId = $props.id();
 	const id = $derived(providedId ?? generatedId);
-	const hintId = $derived(hintIdFor(id));
+	const hintId = $derived(formatHintId(id));
 	const describedBy = $derived(joinDescribedBy([ariaDescribedby, label && hint && hintId]));
 </script>
 

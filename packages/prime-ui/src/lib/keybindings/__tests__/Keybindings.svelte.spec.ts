@@ -5,13 +5,16 @@ import { userEvent } from 'vitest/browser';
 import HotkeyChild from './fixtures/HotkeyChild.svelte';
 import KeybindingsHost from './fixtures/KeybindingsHost.svelte';
 
-const recordDefaultPrevented = () => {
+function recordDefaultPrevented() {
 	const seen: boolean[] = [];
-	const record = (event: KeyboardEvent) => seen.push(event.defaultPrevented);
+	function record(event: KeyboardEvent) {
+		seen.push(event.defaultPrevented);
+	}
+
 	window.addEventListener('keydown', record);
 	onTestFinished(() => window.removeEventListener('keydown', record));
 	return seen;
-};
+}
 
 describe('provideKeybindings', () => {
 	it.each([

@@ -17,11 +17,11 @@ A choice in a [`Menu.RadioGroup`](./MenuRadioGroup.svelte). Selecting it sets th
 	import Icon from '../Icon/Icon.svelte';
 
 	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
-		/** Element id. `null` is not accepted. */
-		id?: string;
-
 		/** The value this item selects in its `Menu.RadioGroup`. */
 		value: string;
+
+		/** Element id. `null` is not accepted. */
+		id?: string;
 
 		/** Prevent the item from being selected. @default false */
 		disabled?: boolean;

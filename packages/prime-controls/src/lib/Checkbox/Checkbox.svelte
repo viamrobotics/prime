@@ -17,19 +17,13 @@ keeps the bits-ui behavior and `aria-checked` true, false, or mixed.
 	import type { ComponentProps } from 'svelte';
 
 	import ControlLabel from '../Hint/ControlLabel.svelte';
-	import { hintIdFor, joinDescribedBy } from '../Hint/described-by.ts';
-	import { disabledLabelClasses } from '../Hint/disabled-label-classes.ts';
+	import { formatHintId, joinDescribedBy } from '../Hint/described-by.ts';
+	import { buildDisabledLabelClasses } from '../Hint/disabled-label-classes.ts';
 
 	interface Props extends Omit<
 		ComponentProps<typeof PrimeCheckbox>,
 		'children' | 'class' | 'state'
 	> {
-		/** Checked state. @default false */
-		checked?: boolean;
-
-		/** Indeterminate ("mixed") state. Wins over `checked`, and a press clears it. @default false */
-		indeterminate?: boolean;
-
 		/**
 		 * Visible label, rendered after the box. Without it, pass `aria-label` or
 		 * `aria-labelledby`.
@@ -50,6 +44,12 @@ keeps the bits-ui behavior and `aria-checked` true, false, or mixed.
 
 		/** Classes for the root element, which holds the box and the label. */
 		class?: ClassValue;
+
+		/** Checked state. @default false */
+		checked?: boolean;
+
+		/** Indeterminate ("mixed") state. Wins over `checked`, and a press clears it. @default false */
+		indeterminate?: boolean;
 	}
 
 	let {
@@ -73,7 +73,8 @@ keeps the bits-ui behavior and `aria-checked` true, false, or mixed.
 			restProps['aria-disabled'] === true ||
 			restProps['aria-disabled'] === 'true'
 	);
-	const hintId = $derived(hintIdFor(id));
+
+	const hintId = $derived(formatHintId(id));
 	const describedBy = $derived(joinDescribedBy([ariaDescribedby, label && hint && hintId]));
 </script>
 
@@ -114,6 +115,9 @@ keeps the bits-ui behavior and `aria-checked` true, false, or mixed.
 		{label}
 		{hint}
 		disabled={Boolean(disabled)}
-		class={[isHeldBack ? 'cursor-not-allowed' : 'cursor-pointer', disabledLabelClasses(isHeldBack)]}
+		class={[
+			isHeldBack ? 'cursor-not-allowed' : 'cursor-pointer',
+			buildDisabledLabelClasses(isHeldBack)
+		]}
 	/>
 </div>

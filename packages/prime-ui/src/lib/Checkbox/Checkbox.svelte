@@ -24,14 +24,10 @@ Built on [bits-ui `Checkbox`](https://bits-ui.com/docs/components/checkbox).
 
 	import { warnIfUnnamed } from '../accessible-name-warning.ts';
 	import { fieldState, FieldStates, type FieldState } from '../Field/state.ts';
-	import { controlName, useField } from '../Field/useField.svelte.ts';
+	import { resolveControlName, useField } from '../Field/useField.svelte.ts';
 	import Icon from '../Icon/Icon.svelte';
 
 	interface Props extends Omit<HTMLButtonAttributes, 'children' | 'form' | 'value'> {
-		/** Checked state. @default false */
-		checked?: boolean;
-		/** Indeterminate ("mixed") state. Wins over `checked` visually. @default false */
-		indeterminate?: boolean;
 		/** Value submitted when checked and a `name` is given. */
 		value?: string;
 		/** Mark the box required. With a `name`, the form does not submit until it is checked. Defaults to the enclosing field's `required`. */
@@ -40,6 +36,10 @@ Built on [bits-ui `Checkbox`](https://bits-ui.com/docs/components/checkbox).
 		state?: FieldState;
 		/** Id of the form to submit with. bits-ui accepts a string only, so `null` is dropped. */
 		form?: string;
+		/** Checked state. @default false */
+		checked?: boolean;
+		/** Indeterminate ("mixed") state. Wins over `checked` visually. @default false */
+		indeterminate?: boolean;
 		/** Custom content instead of the default icon. Receives `{ checked, indeterminate }`. */
 		children?: Snippet<[{ checked: boolean; indeterminate: boolean }]>;
 	}
@@ -66,7 +66,7 @@ Built on [bits-ui `Checkbox`](https://bits-ui.com/docs/components/checkbox).
 	const uid = $props.id();
 	let element = $state<HTMLButtonElement | null>(null);
 
-	const name = $derived(controlName(field, { ariaLabel, ariaLabelledBy }));
+	const name = $derived(resolveControlName(field, { ariaLabel, ariaLabelledBy }));
 
 	$effect(() => {
 		if (element) warnIfUnnamed(element, 'Checkbox');
@@ -77,6 +77,7 @@ Built on [bits-ui `Checkbox`](https://bits-ui.com/docs/components/checkbox).
 	const isAriaDisabled = $derived(
 		restProps['aria-disabled'] === true || restProps['aria-disabled'] === 'true'
 	);
+
 	const isHeldBack = $derived(isDisabled || isAriaDisabled);
 	const isRequired = $derived(required ?? field?.required ?? false);
 

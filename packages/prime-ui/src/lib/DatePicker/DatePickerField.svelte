@@ -27,8 +27,8 @@ When the picker has a `name`, the field renders the form input after its frame.
 
 	import { accessibleNameWarning } from '../accessible-name-warning.ts';
 	import { FieldStates, type FieldState } from '../Field/state.ts';
-	import { controlName, useField } from '../Field/useField.svelte.ts';
-	import { useDatePicker } from './useDatePicker.svelte.ts';
+	import { resolveControlName, useField } from '../Field/useField.svelte.ts';
+	import { useDatePicker } from './useDatePicker.ts';
 
 	interface Props extends HTMLAttributes<HTMLDivElement> {
 		/** Element id. `null` is not accepted. */
@@ -50,7 +50,7 @@ When the picker has a `name`, the field renders the form input after its frame.
 	}: Props = $props();
 
 	const field = useField();
-	const accessibleName = $derived(controlName(field, { ariaLabel, ariaLabelledBy }));
+	const accessibleName = $derived(resolveControlName(field, { ariaLabel, ariaLabelledBy }));
 	const picker = useDatePicker();
 	const currentState = $derived(state ?? field?.state ?? FieldStates.None);
 	const openState = $derived.by(() => {
@@ -59,13 +59,13 @@ When the picker has a `name`, the field renders the form input after its frame.
 	});
 
 	// bits-ui marks a segment invalid only for a date outside the bounds, and never required.
-	const segmentState = (part: string) => {
+	function resolveSegmentState(part: string) {
 		if (part === 'literal') return {};
 		return {
 			'aria-invalid': currentState === FieldStates.Error || undefined,
 			'aria-required': picker?.required || undefined
 		};
-	};
+	}
 </script>
 
 <DatePicker.Input
@@ -90,7 +90,7 @@ When the picker has a `name`, the field renders the form input after its frame.
 		>
 			<span class="flex items-center">
 				{#each segments as { part, value }, index (index)}
-					<DatePicker.Segment {part} class="date-segment" {...segmentState(part)}>
+					<DatePicker.Segment {part} class="date-segment" {...resolveSegmentState(part)}>
 						{value}
 					</DatePicker.Segment>
 				{/each}

@@ -3,13 +3,18 @@ import { mdiAlert } from '@mdi/js';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 
-import { colorOf, textColor } from '../../../../test/computed-style.ts';
+import { resolveUtilityColor, readTextColor } from '../../../../test/computed-style.ts';
 import Icon from '../Icon.svelte';
 import { ViamService } from '../icons/index.ts';
 import HardcodedHiddenIcon from './fixtures/HardcodedHiddenIcon.svelte';
 
-const svg = (container: Element) => container.querySelector('svg')!;
-const width = (element: Element) => getComputedStyle(element).width;
+function querySvg(container: Element) {
+	return container.querySelector('svg')!;
+}
+
+function readWidth(element: Element) {
+	return getComputedStyle(element).width;
+}
 
 describe('Icon', () => {
 	it('renders a path string as a single path with that d', () => {
@@ -23,7 +28,7 @@ describe('Icon', () => {
 	it('sizes a component icon', () => {
 		const { container } = render(Icon, { props: { icon: Rocket, size: 'lg' } });
 
-		expect(width(svg(container))).toBe('20px');
+		expect(readWidth(querySvg(container))).toBe('20px');
 	});
 
 	it.each([
@@ -39,7 +44,7 @@ describe('Icon', () => {
 	] as const)('draws size $size $expected wide', ({ size, expected }) => {
 		const { container } = render(Icon, { props: { icon: mdiAlert, size } });
 
-		expect(width(svg(container))).toBe(expected);
+		expect(readWidth(querySvg(container))).toBe(expected);
 	});
 
 	it('keeps the size when a class sets the color', () => {
@@ -47,8 +52,10 @@ describe('Icon', () => {
 			props: { icon: mdiAlert, size: 'xl', class: 'text-danger-dark' }
 		});
 
-		expect(width(svg(container))).toBe('24px');
-		expect(textColor(svg(container))).toBe(colorOf('text-danger-dark', 'color'));
+		expect(readWidth(querySvg(container))).toBe('24px');
+		expect(readTextColor(querySvg(container))).toBe(
+			resolveUtilityColor('text-danger-dark', 'color')
+		);
 	});
 
 	it.each([
@@ -64,8 +71,8 @@ describe('Icon', () => {
 	])('with $name has role $role and aria-hidden $hidden', ({ props, role, hidden }) => {
 		const { container } = render(Icon, { props: { icon: mdiAlert, ...props } });
 
-		expect(svg(container).getAttribute('role')).toBe(role);
-		expect(svg(container).getAttribute('aria-hidden')).toBe(hidden);
+		expect(querySvg(container).getAttribute('role')).toBe(role);
+		expect(querySvg(container).getAttribute('aria-hidden')).toBe(hidden);
 	});
 
 	it.each([
@@ -76,8 +83,8 @@ describe('Icon', () => {
 		({ props, role, hidden }) => {
 			const { container } = render(Icon, { props: { icon: HardcodedHiddenIcon, ...props } });
 
-			expect(svg(container).getAttribute('role'), 'role').toBe(role);
-			expect(svg(container).getAttribute('aria-hidden'), 'aria-hidden').toBe(hidden);
+			expect(querySvg(container).getAttribute('role'), 'role').toBe(role);
+			expect(querySvg(container).getAttribute('aria-hidden'), 'aria-hidden').toBe(hidden);
 		}
 	);
 
@@ -86,10 +93,10 @@ describe('Icon', () => {
 			props: { icon: ViamService, size: 'xl', 'aria-label': 'Service' }
 		});
 
-		expect(svg(container).querySelectorAll('path')).toHaveLength(2);
-		expect(width(svg(container))).toBe('24px');
-		expect(svg(container).getAttribute('role')).toBe('img');
-		expect(svg(container).getAttribute('aria-hidden')).toBeNull();
+		expect(querySvg(container).querySelectorAll('path')).toHaveLength(2);
+		expect(readWidth(querySvg(container))).toBe('24px');
+		expect(querySvg(container).getAttribute('role')).toBe('img');
+		expect(querySvg(container).getAttribute('aria-hidden')).toBeNull();
 	});
 
 	it.each([
@@ -100,9 +107,9 @@ describe('Icon', () => {
 		({ label, role, hidden }) => {
 			const { container } = render(ViamService, { props: { 'aria-label': label } });
 
-			expect(svg(container).getAttribute('viewBox')).toBe('0 0 24 24');
-			expect(svg(container).getAttribute('role')).toBe(role);
-			expect(svg(container).getAttribute('aria-hidden')).toBe(hidden);
+			expect(querySvg(container).getAttribute('viewBox')).toBe('0 0 24 24');
+			expect(querySvg(container).getAttribute('role')).toBe(role);
+			expect(querySvg(container).getAttribute('aria-hidden')).toBe(hidden);
 		}
 	);
 });

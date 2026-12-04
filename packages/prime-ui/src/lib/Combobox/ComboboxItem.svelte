@@ -23,11 +23,11 @@ Pass a children snippet to render custom content:
 	import ListboxItemBody from '../Select/ListboxItemBody.svelte';
 
 	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
-		/** Element id. `null` is not accepted. */
-		id?: string;
-
 		/** The value this item selects when chosen. */
 		value: string;
+
+		/** Element id. `null` is not accepted. */
+		id?: string;
 
 		/**
 		 * Text shown for the item. Falls back to `value`. Once the item is selected, the input shows

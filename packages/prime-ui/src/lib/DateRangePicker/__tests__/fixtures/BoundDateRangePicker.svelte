@@ -41,6 +41,7 @@
 		start: new CalendarDate(2026, 3, 10),
 		end: new CalendarDate(2026, 3, 20)
 	});
+
 	let open = $state(false);
 </script>
 

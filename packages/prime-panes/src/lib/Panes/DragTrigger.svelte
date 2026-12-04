@@ -11,7 +11,7 @@ Drags run on pointer events, so mouse, pen, and touch all drag. While `reorderab
 	import type { Attachment } from 'svelte/attachments';
 
 	import type { DragSource } from './drag-source.ts';
-	import { usePane } from './usePane.svelte.ts';
+	import { usePane } from './usePane.ts';
 	import { usePanes } from './usePanes.svelte.ts';
 	import { watchDragPress } from './watch-drag-press.ts';
 

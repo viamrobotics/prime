@@ -13,8 +13,8 @@ default. Its own `aria-label` or `aria-labelledby` replaces that.
 	import { DateRangePicker, Portal } from 'bits-ui';
 
 	import { focusDayWithoutScrolling } from '../DatePicker/focus-day-without-scrolling.ts';
-	import { portalProps, type PortalTarget } from '../portal.ts';
-	import { useDateRangePicker } from './useDateRangePicker.svelte.ts';
+	import { buildPortalProps, type PortalTarget } from '../portal.ts';
+	import { useDateRangePicker } from './useDateRangePicker.ts';
 
 	interface Props extends HTMLAttributes<HTMLDivElement> {
 		/** Element id. `null` is not accepted. */
@@ -58,7 +58,7 @@ default. Its own `aria-label` or `aria-labelledby` replaces that.
 	const accessibleName = $derived(label ?? (labelledBy ? undefined : picker?.calendarName));
 </script>
 
-<Portal {...portalProps(portal)}>
+<Portal {...buildPortalProps(portal)}>
 	<DateRangePicker.Content
 		{side}
 		{align}

@@ -21,14 +21,14 @@ browser supports `field-sizing: content`, and shows `rows` lines elsewhere.
 	import { useInputControl } from './useInputControl.svelte.ts';
 
 	interface Props extends Omit<HTMLTextareaAttributes, 'value' | 'children' | 'rows'> {
-		/** The text in the textarea. */
-		value?: string;
-
 		/** Visible lines where the browser cannot size the box to its content. @default 3 */
 		rows?: number;
 
 		/** Contextual state. Defaults to the enclosing field's `state`. */
 		state?: FieldState;
+
+		/** The text in the textarea. */
+		value?: string;
 	}
 
 	let {

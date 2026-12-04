@@ -22,17 +22,11 @@ state, so render it inside an `{#if}` to show and hide it.
 <script lang="ts">
 	import type { HTMLAttributes } from 'svelte/elements';
 
-	import {
-		mdiAlertCircleOutline,
-		mdiAlertOutline,
-		mdiCheckCircleOutline,
-		mdiInformationOutline
-	} from '@mdi/js';
-
 	import type { BannerVariant } from './variant.ts';
 
 	import Icon from '../Icon/Icon.svelte';
 	import { provideBanner } from './useBanner.svelte.ts';
+	import { GLYPHS, ROLES, TONE_CLASSES } from './variant.ts';
 
 	interface Props extends HTMLAttributes<HTMLDivElement> {
 		/** Element id. `null` is not accepted. */
@@ -53,30 +47,6 @@ state, so render it inside an `{#if}` to show and hide it.
 		children,
 		...restProps
 	}: Props = $props();
-
-	// `pending` has no glyph: its chip holds the spinner.
-	const GLYPHS: Record<Exclude<BannerVariant, 'pending'>, string> = {
-		info: mdiInformationOutline,
-		success: mdiCheckCircleOutline,
-		warning: mdiAlertOutline,
-		danger: mdiAlertCircleOutline
-	};
-
-	const TONE_CLASSES: Record<BannerVariant, string> = {
-		info: 'banner-info',
-		success: 'banner-success',
-		warning: 'banner-warning',
-		danger: 'banner-danger',
-		pending: 'banner-pending'
-	};
-
-	const ROLES: Record<BannerVariant, 'status' | 'alert'> = {
-		info: 'status',
-		success: 'status',
-		warning: 'alert',
-		danger: 'alert',
-		pending: 'status'
-	};
 
 	const context = provideBanner();
 </script>

@@ -2,7 +2,7 @@
 	import { untrack } from 'svelte';
 
 	import Notify from '../../Notify.svelte';
-	import { provideNotify } from '../../useNotify.svelte.ts';
+	import { provideNotify } from '../../useNotify.ts';
 
 	interface Props {
 		duration?: number;

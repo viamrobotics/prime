@@ -17,7 +17,7 @@ and `children` replace the icon.
 	import { DatePicker } from 'bits-ui';
 
 	import Icon from '../Icon/Icon.svelte';
-	import { useDatePicker } from './useDatePicker.svelte.ts';
+	import { useDatePicker } from './useDatePicker.ts';
 
 	interface Props extends HTMLButtonAttributes {
 		/** Element id. `null` is not accepted. */

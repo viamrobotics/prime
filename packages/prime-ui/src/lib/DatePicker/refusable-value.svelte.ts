@@ -1,9 +1,9 @@
 import { tick } from 'svelte';
 
 interface RefusableValueOptions<TOwned, THanded> {
-	owner: { get: () => TOwned; set: (next: TOwned) => void };
 	copy: (value: TOwned) => THanded;
 	holds: (held: TOwned, next: TOwned) => boolean;
+	owner: { get: () => TOwned; set: (next: TOwned) => void };
 }
 
 interface RefusableValue<TOwned, THanded> {
@@ -12,11 +12,11 @@ interface RefusableValue<TOwned, THanded> {
 }
 
 // bits-ui keeps edited dates in its own state and re-reads the bound value only when its identity changes, so a refused write hands it a fresh copy.
-export const refusableValue = <TOwned, THanded>({
-	owner,
+export function createRefusableValue<TOwned, THanded>({
 	copy,
-	holds
-}: RefusableValueOptions<TOwned, THanded>): RefusableValue<TOwned, THanded> => {
+	holds,
+	owner
+}: RefusableValueOptions<TOwned, THanded>): RefusableValue<TOwned, THanded> {
 	let refusedWrites = $state(0);
 	let bounced = $state.raw<{ value: THanded }>();
 
@@ -30,7 +30,7 @@ export const refusableValue = <TOwned, THanded>({
 		get current() {
 			return current;
 		},
-		write(next) {
+		write: (next) => {
 			if (holds(owner.get(), next)) return;
 			owner.set(next);
 			if (holds(owner.get(), next)) return;
@@ -44,4 +44,4 @@ export const refusableValue = <TOwned, THanded>({
 			});
 		}
 	};
-};
+}

@@ -15,10 +15,10 @@ content.
 	import { useToggleButtons } from './useToggleButtons.svelte.ts';
 
 	interface Props extends Omit<HTMLButtonAttributes, 'value'> {
-		/** Element id. bits-ui accepts a string only, so `null` is not accepted. */
-		id?: string;
 		/** The value the group holds when this option is selected. */
 		value: string;
+		/** Element id. bits-ui accepts a string only, so `null` is not accepted. */
+		id?: string;
 	}
 
 	const {
@@ -32,7 +32,9 @@ content.
 
 	const group = useToggleButtons();
 
-	const selectedStop = (state: unknown) => (state === 'on' ? 0 : -1);
+	function resolveTabIndex(state: unknown) {
+		return state === 'on' ? 0 : -1;
+	}
 
 	// `aria-disabled` keeps the item focusable, so bits-ui does not hold it back as it does `disabled`.
 	const isAriaDisabled = $derived(
@@ -66,7 +68,7 @@ content.
 	{#snippet child({ props })}
 		<button
 			{...props}
-			{...group?.hasEnabledSelection ? { tabindex: selectedStop(props['data-state']) } : {}}
+			{...group?.hasEnabledSelection ? { tabindex: resolveTabIndex(props['data-state']) } : {}}
 			{@attach () => {
 				if (props['data-state'] === 'on') return group?.reportSelected(props.disabled === true);
 			}}

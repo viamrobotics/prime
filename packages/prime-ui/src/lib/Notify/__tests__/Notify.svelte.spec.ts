@@ -10,23 +10,34 @@ import NotifyHost from './fixtures/NotifyHost.svelte';
 
 const LONG_DURATION_MS = 3000;
 
-const region = () =>
-	document.querySelector<HTMLElement>('[data-scope="toast"][data-part="group"]')!;
-const items = () => [...region().querySelectorAll<HTMLElement>('[data-part="root"]')];
-const titleOf = (item: HTMLElement) => item.querySelector('.banner-title')?.textContent;
-const remainingOf = (item: HTMLElement) =>
-	Number(item.querySelector('[role="progressbar"]')!.getAttribute('aria-valuenow'));
-const wait = (milliseconds: number) =>
-	new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
+function queryRegion() {
+	return document.querySelector<HTMLElement>('[data-scope="toast"][data-part="group"]')!;
+}
 
-const create = async (container: Element, testId: string) => {
+function queryItems() {
+	return [...queryRegion().querySelectorAll<HTMLElement>('[data-part="root"]')];
+}
+
+function readTitle(item: HTMLElement) {
+	return item.querySelector('.banner-title')?.textContent;
+}
+
+function readRemaining(item: HTMLElement) {
+	return Number(item.querySelector('[role="progressbar"]')!.getAttribute('aria-valuenow'));
+}
+
+function wait(milliseconds: number) {
+	return new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
+}
+
+async function create(container: Element, testId: string) {
 	await userEvent.click(container.querySelector<HTMLElement>(`[data-testid="${testId}"]`)!);
-};
+}
 
-const firstItem = async () => {
-	await vi.waitFor(() => expect(items()).toHaveLength(1));
-	return items()[0];
-};
+async function waitForFirstItem() {
+	await vi.waitFor(() => expect(queryItems()).toHaveLength(1));
+	return queryItems()[0];
+}
 
 afterEach(async () => {
 	blockTransitions();
@@ -37,15 +48,15 @@ describe('Notify', () => {
 	it('passes extra attributes to the region', () => {
 		render(NotifyHost);
 
-		expect(region().getAttribute('data-testid')).toBe('region');
-		expect(region().getAttribute('id')).toMatch(/^toast-group:/);
+		expect(queryRegion().getAttribute('data-testid')).toBe('region');
+		expect(queryRegion().getAttribute('id')).toMatch(/^toast-group:/);
 	});
 
 	it('adds no tone text of its own', async () => {
 		const { container } = render(NotifyHost);
 		await create(container, 'danger');
 
-		const item = await firstItem();
+		const item = await waitForFirstItem();
 
 		expect(item.querySelector('.sr-only')).toBeNull();
 	});
@@ -61,7 +72,7 @@ describe('Notify', () => {
 			const { container } = render(NotifyHost);
 			await create(container, 'info');
 
-			const item = await firstItem();
+			const item = await waitForFirstItem();
 
 			expect(getComputedStyle(item).transitionProperty).toBe(property);
 		}
@@ -70,7 +81,7 @@ describe('Notify', () => {
 	it('names the region before any notification arrives', () => {
 		render(NotifyHost);
 
-		expect(region().getAttribute('aria-label')).toBe('Notifications, top-end (alt+T)');
+		expect(queryRegion().getAttribute('aria-label')).toBe('Notifications, top-end (alt+T)');
 	});
 
 	it.each([
@@ -80,17 +91,17 @@ describe('Notify', () => {
 		const { container } = render(NotifyHost);
 		await create(container, testId);
 
-		const item = await firstItem();
+		const item = await waitForFirstItem();
 
 		expect(item.getAttribute('role')).toBe(role);
-		expect(titleOf(item)).toBe(title);
+		expect(readTitle(item)).toBe(title);
 	});
 
 	it('shows the description under the title', async () => {
 		const { container } = render(NotifyHost);
 		await create(container, 'danger');
 
-		const item = await firstItem();
+		const item = await waitForFirstItem();
 
 		expect(item.querySelector('.banner-description')?.textContent?.trim()).toBe(
 			'The module is unreachable.'
@@ -100,36 +111,36 @@ describe('Notify', () => {
 	it('counts the progress bar down while the timer runs', async () => {
 		const { container } = render(NotifyHost, { props: { duration: LONG_DURATION_MS } });
 		await create(container, 'info');
-		const item = await firstItem();
-		const atCreation = remainingOf(item);
+		const item = await waitForFirstItem();
+		const atCreation = readRemaining(item);
 
 		await wait(200);
 
-		expect(remainingOf(item)).toBeLessThan(atCreation);
+		expect(readRemaining(item)).toBeLessThan(atCreation);
 	});
 
 	it('holds the progress bar while the region is hovered and resumes after', async () => {
 		const { container } = render(NotifyHost, { props: { duration: LONG_DURATION_MS } });
 		await create(container, 'info');
-		const item = await firstItem();
+		const item = await waitForFirstItem();
 
 		await userEvent.hover(item);
 		await vi.waitFor(() => expect(item.hasAttribute('data-paused')).toBe(true));
-		const held = remainingOf(item);
+		const held = readRemaining(item);
 		await wait(200);
 
-		expect(remainingOf(item)).toBe(held);
+		expect(readRemaining(item)).toBe(held);
 
 		await userEvent.unhover(item);
 
-		await vi.waitFor(() => expect(remainingOf(item)).toBeLessThan(held));
+		await vi.waitFor(() => expect(readRemaining(item)).toBeLessThan(held));
 	});
 
 	it('shows a spinner and no progress bar while pending', async () => {
 		const { container } = render(NotifyHost, { props: { duration: LONG_DURATION_MS } });
 		await create(container, 'pending');
 
-		const item = await firstItem();
+		const item = await waitForFirstItem();
 
 		expect(item.querySelector('.banner-chip .progress-dots')).toBeTruthy();
 		expect(item.querySelector('[role="progressbar"]')).toBeNull();
@@ -139,23 +150,23 @@ describe('Notify', () => {
 		const onDismiss = vi.fn();
 		const { container } = render(NotifyHost, { props: { onDismiss } });
 		await create(container, 'dismissable');
-		const item = await firstItem();
+		const item = await waitForFirstItem();
 
 		await userEvent.click(item.querySelector<HTMLElement>('button[aria-label="Dismiss"]')!);
 
-		await vi.waitFor(() => expect(items()).toHaveLength(0));
+		await vi.waitFor(() => expect(queryItems()).toHaveLength(0));
 		await vi.waitFor(() => expect(onDismiss).toHaveBeenCalledOnce());
 	});
 
 	it('dismisses on Escape with focus inside', async () => {
 		const { container } = render(NotifyHost, { props: { duration: LONG_DURATION_MS } });
 		await create(container, 'info');
-		const item = await firstItem();
+		const item = await waitForFirstItem();
 
 		item.focus();
 		await userEvent.keyboard('{Escape}');
 
-		await vi.waitFor(() => expect(items()).toHaveLength(0));
+		await vi.waitFor(() => expect(queryItems()).toHaveLength(0));
 	});
 
 	it('wears the focus ring on each notification', async () => {
@@ -163,7 +174,7 @@ describe('Notify', () => {
 
 		await create(container, 'info');
 
-		const item = await firstItem();
+		const item = await waitForFirstItem();
 		item.focus();
 		await userEvent.keyboard('{Shift}');
 
@@ -182,9 +193,9 @@ describe('Notify', () => {
 		async (testId) => {
 			const { container } = render(NotifyHost);
 			await create(container, testId);
-			const item = await firstItem();
+			const item = await waitForFirstItem();
 
-			const liveRegions = region().querySelectorAll('[role="status"], [role="alert"]');
+			const liveRegions = queryRegion().querySelectorAll('[role="status"], [role="alert"]');
 
 			expect([...liveRegions]).toEqual([item]);
 		}
@@ -193,7 +204,7 @@ describe('Notify', () => {
 	it('starts the countdown when an update takes a notification out of pending', async () => {
 		const { container } = render(NotifyHost, { props: { duration: LONG_DURATION_MS } });
 		await create(container, 'resolve-pending');
-		const item = await firstItem();
+		const item = await waitForFirstItem();
 
 		expect(item.querySelector('.banner-chip .progress-dots')).toBeNull();
 		expect(item.querySelector('[role="progressbar"]')).toBeTruthy();
@@ -202,7 +213,7 @@ describe('Notify', () => {
 	it('shows progress along the bottom of a pending notification and takes updates to it', async () => {
 		const { container } = render(NotifyHost, { props: { duration: LONG_DURATION_MS } });
 		await create(container, 'progress');
-		const item = await firstItem();
+		const item = await waitForFirstItem();
 
 		expect(item.querySelector('.banner-chip .progress-dots')).toBeTruthy();
 		expect(item.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')).toBe('60');
@@ -211,7 +222,7 @@ describe('Notify', () => {
 	it('keeps a persisted notification open when an update changes its variant', async () => {
 		const { container } = render(NotifyHost, { props: { duration: LONG_DURATION_MS } });
 		await create(container, 'resolve-persisted');
-		const item = await firstItem();
+		const item = await waitForFirstItem();
 
 		expect(item.getAttribute('data-type')).toBe('success');
 		expect(item.querySelector('[role="progressbar"]')).toBeNull();
@@ -220,7 +231,7 @@ describe('Notify', () => {
 	it('renders the actions snippet in the banner action row', async () => {
 		const { container } = render(NotifyHost, { props: { duration: LONG_DURATION_MS } });
 		await create(container, 'actions');
-		const item = await firstItem();
+		const item = await waitForFirstItem();
 
 		expect(item.querySelector('.banner-actions [data-testid="view"]')?.textContent).toBe('View');
 	});
@@ -230,8 +241,8 @@ describe('Notify', () => {
 		await create(container, 'info');
 		await create(container, 'danger');
 
-		await vi.waitFor(() => expect(items()).toHaveLength(2));
+		await vi.waitFor(() => expect(queryItems()).toHaveLength(2));
 
-		expect(items().map(titleOf)).toEqual(['Failed to publish', 'Deployed']);
+		expect(queryItems().map(readTitle)).toEqual(['Failed to publish', 'Deployed']);
 	});
 });

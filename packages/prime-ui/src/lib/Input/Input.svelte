@@ -33,9 +33,6 @@ To add an icon or a suffix, put the input in an [`Input.Group`](./InputGroup.sve
 	import { useInputControl } from './useInputControl.svelte.ts';
 
 	interface Props extends Omit<HTMLInputAttributes, 'value' | 'children' | 'type'> {
-		/** The text in the input. */
-		value?: string;
-
 		/**
 		 * A native type whose value is a string. Listed out, because Svelte's
 		 * `HTMLInputTypeAttribute` admits any string. `number` and `range` bind a number, so they
@@ -59,6 +56,9 @@ To add an icon or a suffix, put the input in an [`Input.Group`](./InputGroup.sve
 
 		/** Contextual state. Defaults to the enclosing field's `state`. */
 		state?: FieldState;
+
+		/** The text in the input. */
+		value?: string;
 	}
 
 	let {

@@ -3,6 +3,8 @@ import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 
 import '../../../../test/tailwind.css';
+import { readRootProperty, resolveFontSize } from '../../../../test/computed-style.ts';
+import { queryListbox, queryOption } from '../../../../test/locators.ts';
 import { Select } from '../select.ts';
 import BoundSelect from './fixtures/BoundSelect.svelte';
 import ChildlessSelect from './fixtures/ChildlessSelect.svelte';
@@ -16,105 +18,106 @@ import LabelledSelect from './fixtures/LabelledSelect.svelte';
 import OrphanItems from './fixtures/OrphanItems.svelte';
 
 const MIN_ROW_HEIGHT_PX = 24;
+
 const MAX_ROW_HEIGHT_PX = 28;
 
-const trigger = () => page.getByRole('combobox', { name: 'Mode' });
-const option = (name: string) => page.getByRole('option', { name, exact: true });
-const owner = (container: Element) => container.querySelector('[data-testid="owner"]')!.textContent;
-const listbox = () => document.querySelector('[role="listbox"]');
-const rootProperty = (name: string) =>
-	getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+function queryTrigger() {
+	return page.getByRole('combobox', { name: 'Mode' });
+}
 
-const resolvedFontSize = (size: string) => {
-	const node = document.createElement('span');
-	node.style.fontSize = size;
-	document.body.append(node);
-	const resolved = getComputedStyle(node).fontSize;
-	node.remove();
-	return resolved;
-};
+function readOwner(container: Element) {
+	return container.querySelector('[data-testid="owner"]')!.textContent;
+}
+
+async function renderOpened() {
+	const screen = render(GroupedSelect);
+	await queryTrigger().click();
+	await expect.element(queryOption('Alpha')).toBeInTheDocument();
+	return screen;
+}
 
 afterEach(async () => {
-	if (listbox()) await userEvent.keyboard('{Escape}');
+	if (queryListbox()) await userEvent.keyboard('{Escape}');
 });
 
 describe('Select', () => {
 	it.each(['Move', 'Rotate', 'Scale'])('lists the %s item when it opens on click', async (name) => {
 		render(BoundSelect);
 
-		await trigger().click();
+		await queryTrigger().click();
 
-		await expect.element(option(name)).toBeInTheDocument();
+		await expect.element(queryOption(name)).toBeInTheDocument();
 	});
 
 	it('opens with ArrowDown from the focused trigger', async () => {
 		render(BoundSelect);
-		(trigger().element() as HTMLElement).focus();
+		(queryTrigger().element() as HTMLElement).focus();
 
 		await userEvent.keyboard('{ArrowDown}');
 
-		await expect.element(option('Move')).toBeInTheDocument();
+		await expect.element(queryOption('Move')).toBeInTheDocument();
 	});
 
 	it('picks the highlighted item with Enter and closes the list', async () => {
 		const { container } = render(BoundSelect);
-		(trigger().element() as HTMLElement).focus();
+		(queryTrigger().element() as HTMLElement).focus();
 		await userEvent.keyboard('{ArrowDown}');
-		await expect.element(option('Move')).toBeInTheDocument();
+		await expect.element(queryOption('Move')).toBeInTheDocument();
 
 		await userEvent.keyboard('{ArrowDown}{Enter}');
 
-		await vi.waitFor(() => expect(owner(container)).toBe('rotate'));
-		await vi.waitFor(() => expect(listbox()).toBeNull());
+		await vi.waitFor(() => expect(readOwner(container)).toBe('rotate'));
+		await vi.waitFor(() => expect(queryListbox()).toBeNull());
 	});
 
 	it('writes the picked item to the bound value and shows its label when closed', async () => {
 		const { container } = render(BoundSelect);
 
-		await trigger().click();
-		await option('Scale').click();
+		await queryTrigger().click();
+		await queryOption('Scale').click();
 
-		await vi.waitFor(() => expect(owner(container)).toBe('scale'));
-		await expect.element(trigger()).toHaveTextContent('Scale');
+		await vi.waitFor(() => expect(readOwner(container)).toBe('scale'));
+		await expect.element(queryTrigger()).toHaveTextContent('Scale');
 	});
 
 	it('does not open when disabled', async () => {
 		render(BoundSelect, { props: { disabled: true } });
 
-		await trigger().click({ force: true });
+		await queryTrigger().click({ force: true });
 
-		expect(listbox(), 'the list stays closed').toBeNull();
+		expect(queryListbox(), 'the list stays closed').toBeNull();
 	});
 
 	describe('without children', () => {
 		it('names the trigger and shows the placeholder', async () => {
 			render(ChildlessSelect);
 
-			await expect.element(trigger()).toBeInTheDocument();
-			await expect.element(trigger()).toHaveTextContent('Pick a mode');
+			await expect.element(queryTrigger()).toBeInTheDocument();
+			await expect.element(queryTrigger()).toHaveTextContent('Pick a mode');
 		});
 
 		it('lists one option per item, in order', async () => {
 			render(ChildlessSelect);
 
-			await trigger().click();
-			await expect.element(option('Move')).toBeInTheDocument();
+			await queryTrigger().click();
+			await expect.element(queryOption('Move')).toBeInTheDocument();
 
-			const names = [...listbox()!.querySelectorAll('[role="option"]')].map((node) =>
+			const names = [...queryListbox()!.querySelectorAll('[role="option"]')].map((node) =>
 				node.textContent?.trim()
 			);
+
 			expect(names).toEqual(['Move', 'Rotate', 'Scale']);
 		});
 
 		it('writes the picked item to the bound value and shows its label when closed', async () => {
 			const { container } = render(ChildlessSelect);
 
-			await trigger().click();
-			await option('Rotate').click();
+			await queryTrigger().click();
+			await queryOption('Rotate').click();
 
-			await vi.waitFor(() => expect(owner(container)).toBe('rotate'));
-			await vi.waitFor(() => expect(listbox()).toBeNull());
-			await expect.element(trigger()).toHaveTextContent('Rotate');
+			await vi.waitFor(() => expect(readOwner(container)).toBe('rotate'));
+			await vi.waitFor(() => expect(queryListbox()).toBeNull());
+			await expect.element(queryTrigger()).toHaveTextContent('Rotate');
 		});
 	});
 
@@ -122,24 +125,28 @@ describe('Select', () => {
 		it('renders the trigger between 24px and 28px tall in text-xs', () => {
 			render(BoundSelect);
 
-			const element = trigger().element();
+			const element = queryTrigger().element();
 			const { height } = element.getBoundingClientRect();
 
 			expect(height).toBeGreaterThanOrEqual(MIN_ROW_HEIGHT_PX);
 			expect(height).toBeLessThanOrEqual(MAX_ROW_HEIGHT_PX);
-			expect(getComputedStyle(element).fontSize).toBe(resolvedFontSize(rootProperty('--text-xs')));
+			expect(getComputedStyle(element).fontSize).toBe(
+				resolveFontSize(readRootProperty('--text-xs'))
+			);
 		});
 
 		it('renders an open item between 24px and 28px tall in text-xs', async () => {
 			render(BoundSelect);
 
-			await trigger().click();
-			const element = option('Rotate').element();
+			await queryTrigger().click();
+			const element = queryOption('Rotate').element();
 			const { height } = element.getBoundingClientRect();
 
 			expect(height).toBeGreaterThanOrEqual(MIN_ROW_HEIGHT_PX);
 			expect(height).toBeLessThanOrEqual(MAX_ROW_HEIGHT_PX);
-			expect(getComputedStyle(element).fontSize).toBe(resolvedFontSize(rootProperty('--text-xs')));
+			expect(getComputedStyle(element).fontSize).toBe(
+				resolveFontSize(readRootProperty('--text-xs'))
+			);
 		});
 	});
 });
@@ -188,7 +195,7 @@ describe('Select label', () => {
 	it('names the trigger from the visible label', async () => {
 		render(LabelledSelect);
 
-		await expect.element(trigger()).toHaveTextContent('Pick a mode');
+		await expect.element(queryTrigger()).toHaveTextContent('Pick a mode');
 		await expect.element(page.getByText('Mode', { exact: true })).toHaveClass('control-label');
 	});
 
@@ -197,31 +204,31 @@ describe('Select label', () => {
 
 		const label = page.getByText('Mode', { exact: true }).element();
 
-		expect(label.getAttribute('for')).toBe(trigger().element().id);
+		expect(label.getAttribute('for')).toBe(queryTrigger().element().id);
 	});
 
 	it('writes the picked item to the bound value', async () => {
 		const { container } = render(LabelledSelect);
 
-		await trigger().click();
-		await option('Scale').click();
+		await queryTrigger().click();
+		await queryOption('Scale').click();
 
-		await vi.waitFor(() => expect(owner(container)).toBe('scale'));
+		await vi.waitFor(() => expect(readOwner(container)).toBe('scale'));
 	});
 
 	it('does not open when disabled', async () => {
 		render(LabelledSelect, { props: { disabled: true } });
 
-		await trigger().click({ force: true });
+		await queryTrigger().click({ force: true });
 
-		expect(listbox(), 'the list stays closed').toBeNull();
+		expect(queryListbox(), 'the list stays closed').toBeNull();
 	});
 
 	it('sits the trigger 8px after the label, centered on the row', () => {
 		render(LabelledSelect);
 
 		const label = page.getByText('Mode', { exact: true }).element().getBoundingClientRect();
-		const field = trigger().element().getBoundingClientRect();
+		const field = queryTrigger().element().getBoundingClientRect();
 
 		expect(field.left - label.right).toBe(LABEL_GAP_PX);
 		expect(field.top + field.height / 2).toBeCloseTo(label.top + label.height / 2, 0);
@@ -231,7 +238,7 @@ describe('Select label', () => {
 		render(LabelledRows);
 
 		const input = page.getByRole('textbox', { name: 'Mode' }).element().getBoundingClientRect();
-		const field = trigger().element().getBoundingClientRect();
+		const field = queryTrigger().element().getBoundingClientRect();
 
 		expect(field.left).toBe(input.left);
 		expect(field.width).toBe(input.width);
@@ -242,7 +249,7 @@ describe('Select label', () => {
 
 		await expect.element(page.getByRole('button', { name: 'About Mode' })).toBeInTheDocument();
 		expect(page.getByRole('tooltip').query()).toBeNull();
-		await expect.element(trigger()).toHaveAccessibleDescription(HINT);
+		await expect.element(queryTrigger()).toHaveAccessibleDescription(HINT);
 	});
 
 	it('shows the hint in a tooltip when the button takes focus, before the trigger', async () => {
@@ -261,24 +268,17 @@ describe('Select label', () => {
 });
 
 describe('Select parts', () => {
-	const opened = async () => {
-		const screen = render(GroupedSelect);
-		await trigger().click();
-		await expect.element(option('Alpha')).toBeInTheDocument();
-		return screen;
-	};
-
 	it('sets item padding to 6px across and 2px down', async () => {
-		await opened();
+		await renderOpened();
 
-		const item = getComputedStyle(option('Alpha').element());
+		const item = getComputedStyle(queryOption('Alpha').element());
 
 		expect(item.paddingLeft).toBe('6px');
 		expect(item.paddingTop).toBe('2px');
 	});
 
 	it('sets group heading padding to 6px across and 2px down', async () => {
-		await opened();
+		await renderOpened();
 
 		const heading = getComputedStyle(page.getByText('Modes', { exact: true }).element());
 
@@ -290,32 +290,32 @@ describe('Select parts', () => {
 		render(GroupedSelect);
 
 		expect(
-			trigger().element().classList.contains('trigger-extra'),
+			queryTrigger().element().classList.contains('trigger-extra'),
 			'trigger carries the class'
 		).toBe(true);
 	});
 
 	it('puts the class prop on a hand-built item', async () => {
-		await opened();
+		await renderOpened();
 
 		expect(
-			option('Alpha').element().classList.contains('item-extra'),
+			queryOption('Alpha').element().classList.contains('item-extra'),
 			'item carries the class'
 		).toBe(true);
 	});
 
 	it('marks a disabled item aria-disabled', async () => {
-		await opened();
+		await renderOpened();
 
-		await expect.element(option('Beta')).toHaveAttribute('aria-disabled', 'true');
+		await expect.element(queryOption('Beta')).toHaveAttribute('aria-disabled', 'true');
 	});
 
 	it('does not pick a disabled item', async () => {
-		const { container } = await opened();
+		const { container } = await renderOpened();
 
-		await option('Beta').click({ force: true });
+		await queryOption('Beta').click({ force: true });
 
-		expect(owner(container)).toBe('');
+		expect(readOwner(container)).toBe('');
 	});
 });
 
@@ -323,9 +323,9 @@ describe('Select.Items', () => {
 	it('renders the children snippet for each item with its selected state', async () => {
 		render(CustomItemSelect);
 
-		await trigger().click();
+		await queryTrigger().click();
 
-		await expect.element(option('Alpha:false')).toBeInTheDocument();
+		await expect.element(queryOption('Alpha:false')).toBeInTheDocument();
 		await expect
 			.element(page.getByRole('option', { name: /Beta/ }))
 			.toHaveTextContent('Beta:false');
@@ -334,7 +334,7 @@ describe('Select.Items', () => {
 	it('passes disabled through to the item', async () => {
 		render(CustomItemSelect);
 
-		await trigger().click();
+		await queryTrigger().click();
 
 		await expect
 			.element(page.getByRole('option', { name: /Beta/ }))
@@ -343,12 +343,12 @@ describe('Select.Items', () => {
 
 	it('marks the picked item selected in the children snippet', async () => {
 		render(CustomItemSelect);
-		await trigger().click();
-		await option('Alpha:false').click();
+		await queryTrigger().click();
+		await queryOption('Alpha:false').click();
 
-		await trigger().click();
+		await queryTrigger().click();
 
-		await expect.element(option('Alpha:true')).toBeInTheDocument();
+		await expect.element(queryOption('Alpha:true')).toBeInTheDocument();
 	});
 
 	it('throws outside a Select', () => {
@@ -361,13 +361,14 @@ describe('Select width', () => {
 		{ value: 'move', label: 'Move' },
 		{ value: 'rotate', label: 'Rotate' }
 	];
+
 	const CONTAINER_WIDTH = '256px';
 
 	it("fills its container's width without children", () => {
 		const { container } = render(ChildlessSelect);
 		container.style.width = CONTAINER_WIDTH;
 
-		expect(trigger().element().getBoundingClientRect().width).toBe(
+		expect(queryTrigger().element().getBoundingClientRect().width).toBe(
 			container.getBoundingClientRect().width
 		);
 	});
@@ -376,14 +377,14 @@ describe('Select width', () => {
 		const { container } = render(HintedSelect);
 		container.style.width = CONTAINER_WIDTH;
 
-		const row = trigger().element().parentElement!;
+		const row = queryTrigger().element().parentElement!;
 		expect(row.getBoundingClientRect().width).toBe(container.getBoundingClientRect().width);
 	});
 
 	it('puts class on the trigger', async () => {
 		render(Select, { props: { items, 'aria-label': 'Mode', class: 'min-w-0 flex-1' } });
 
-		await expect.element(trigger()).toHaveClass('min-w-0', 'flex-1');
+		await expect.element(queryTrigger()).toHaveClass('min-w-0', 'flex-1');
 	});
 });
 

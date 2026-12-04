@@ -53,7 +53,7 @@ export interface KeybindingsContext {
 	/** Every shortcut present right now, in registration order. */
 	readonly bindings: readonly Keybinding[];
 	/** The shortcuts a press should run, in registration order. Skips those registered without a handler. */
-	matching: (press: Press) => MatchedHotkey[];
+	collectMatches: (press: Press) => MatchedHotkey[];
 	/** Adds a shortcut and returns the function that removes it. Without a handler it is listed and never run. */
 	register: (binding: Keybinding, handler?: HotkeyHandler) => () => void;
 }

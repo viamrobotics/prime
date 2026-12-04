@@ -10,7 +10,7 @@ Renders the `items` of the enclosing [`Select`](./Select.svelte) as
 
 	import ListboxItems from './ListboxItems.svelte';
 	import SelectItem from './SelectItem.svelte';
-	import { useSelect } from './useSelect.svelte.ts';
+	import { useSelect } from './useSelect.ts';
 
 	interface Props {
 		/** Replaces each item's label and check. Receives `{ item, selected, highlighted }`. */
@@ -19,10 +19,7 @@ Renders the `items` of the enclosing [`Select`](./Select.svelte) as
 
 	const { children }: Props = $props();
 
-	const select = useSelect();
-	if (!select) {
-		throw new Error('Select.Items must be rendered inside a Select.');
-	}
+	const select = useSelect('Select.Items');
 </script>
 
 <ListboxItems options={select.items} Item={SelectItem} {children} />

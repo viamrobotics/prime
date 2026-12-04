@@ -16,18 +16,12 @@ to fit, and a button that clears them. A cleared field is an empty array.
 	import { type FieldState, FileInput } from '@viamrobotics/prime-ui';
 
 	import ControlLabel from '../Hint/ControlLabel.svelte';
-	import { hintIdFor, joinDescribedBy } from '../Hint/described-by.ts';
+	import { formatHintId, joinDescribedBy } from '../Hint/described-by.ts';
 
 	interface Props extends Omit<
 		HTMLInputAttributes,
 		'value' | 'files' | 'type' | 'children' | 'class' | 'placeholder' | 'readonly'
 	> {
-		/**
-		 * The chosen files, in the order the browser lists them. Without `multiple` it holds at most
-		 * one. A cleared field is an empty array.
-		 */
-		value?: File[];
-
 		/**
 		 * Visible label, rendered before the input. Without it, pass `aria-label` or
 		 * `aria-labelledby`.
@@ -52,14 +46,20 @@ to fit, and a button that clears them. A cleared field is an empty array.
 		 */
 		state?: FieldState;
 
+		/** Classes for the root element, which holds the label and the input. */
+		class?: ClassValue;
+
+		/**
+		 * The chosen files, in the order the browser lists them. Without `multiple` it holds at most
+		 * one. A cleared field is an empty array.
+		 */
+		value?: File[];
+
 		/**
 		 * Replaces the prompt, an upload icon and "Choose file". It is decoration, hidden from
 		 * assistive technology, which reads the native input.
 		 */
 		children?: Snippet;
-
-		/** Classes for the root element, which holds the label and the input. */
-		class?: ClassValue;
 	}
 
 	let {
@@ -76,7 +76,7 @@ to fit, and a button that clears them. A cleared field is an empty array.
 
 	const generatedId = $props.id();
 	const id = $derived(providedId ?? generatedId);
-	const hintId = $derived(hintIdFor(id));
+	const hintId = $derived(formatHintId(id));
 	const describedBy = $derived(joinDescribedBy([ariaDescribedby, label && hint && hintId]));
 </script>
 

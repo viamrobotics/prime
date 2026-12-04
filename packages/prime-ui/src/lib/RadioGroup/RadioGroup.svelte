@@ -30,12 +30,9 @@ item.
 
 	import { warnIfUnnamed } from '../accessible-name-warning.ts';
 	import { fieldState, FieldStates, type FieldState } from '../Field/state.ts';
-	import { controlName, useField } from '../Field/useField.svelte.ts';
+	import { resolveControlName, useField } from '../Field/useField.svelte.ts';
 
 	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'onchange'> {
-		/** The selected value. Two-way bindable. */
-		value?: string;
-
 		/** Direction the items are laid out. @default 'vertical' */
 		orientation?: 'vertical' | 'horizontal';
 
@@ -50,6 +47,9 @@ item.
 
 		/** Contextual state. Defaults to the enclosing field's `state`. */
 		state?: FieldState;
+
+		/** The selected value. Two-way bindable. */
+		value?: string;
 	}
 
 	let {
@@ -72,7 +72,7 @@ item.
 	const uid = $props.id();
 	let element = $state<HTMLDivElement | null>(null);
 
-	const accessibleName = $derived(controlName(field, { ariaLabel, ariaLabelledBy }));
+	const accessibleName = $derived(resolveControlName(field, { ariaLabel, ariaLabelledBy }));
 
 	$effect(() => {
 		if (element) warnIfUnnamed(element, 'RadioGroup');

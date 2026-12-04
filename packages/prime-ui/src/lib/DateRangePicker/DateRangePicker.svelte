@@ -33,21 +33,12 @@ Built on [bits-ui `DateRangePicker`](https://bits-ui.com/docs/components/date-ra
 
 	import type { DateRange } from './date-range.ts';
 
-	import { refusableValue } from '../DatePicker/refusable-value.svelte.ts';
+	import { createRefusableValue } from '../DatePicker/refusable-value.svelte.ts';
 	import { useField } from '../Field/useField.svelte.ts';
 	import DateRangePickerFrameProps from './DateRangePickerFrameProps.svelte';
-	import { provideDateRangePicker } from './useDateRangePicker.svelte.ts';
+	import { provideDateRangePicker } from './useDateRangePicker.ts';
 
 	interface Props {
-		/**
-		 * The selected range. Two-way bindable. `undefined` until a date is chosen, and the
-		 * unchosen end is `undefined` while only one is set.
-		 */
-		value?: DateRange;
-
-		/** Whether the calendar is open. Two-way bindable. */
-		open?: boolean;
-
 		/** The earliest selectable date. */
 		min?: DateValue;
 
@@ -81,6 +72,15 @@ Built on [bits-ui `DateRangePicker`](https://bits-ui.com/docs/components/date-ra
 		/** Make the field read-only. @default false */
 		readonly?: boolean;
 
+		/**
+		 * The selected range. Two-way bindable. `undefined` until a date is chosen, and the
+		 * unchosen end is `undefined` while only one is set.
+		 */
+		value?: DateRange;
+
+		/** Whether the calendar is open. Two-way bindable. */
+		open?: boolean;
+
 		/** The `DateRangePicker.*` parts. */
 		children?: Snippet;
 	}
@@ -104,14 +104,15 @@ Built on [bits-ui `DateRangePicker`](https://bits-ui.com/docs/components/date-ra
 	const isRequired = $derived(required ?? field?.required ?? false);
 
 	// bits-ui mutates the range it holds when an end is cleared, so it always gets its own object.
-	const headlessRange = refusableValue({
-		owner: { get: () => value, set: (next) => (value = next) },
+	const headlessRange = createRefusableValue({
 		copy: (range): DateRange => ({ start: range?.start, end: range?.end }),
-		holds: (held, next) => held?.start === next?.start && held?.end === next?.end
+		holds: (held, next) => held?.start === next?.start && held?.end === next?.end,
+		owner: { get: () => value, set: (next) => (value = next) }
 	});
 
-	const writeRange = (start: DateValue | undefined, end: DateValue | undefined) =>
+	function writeRange(start: DateValue | undefined, end: DateValue | undefined) {
 		headlessRange.write(start === undefined && end === undefined ? undefined : { start, end });
+	}
 
 	let calendarLabel = $state<string>();
 

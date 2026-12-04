@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 
-import { colorOf, textColor } from '../../../../test/computed-style.ts';
+import { resolveUtilityColor, readTextColor } from '../../../../test/computed-style.ts';
 import Trail from './fixtures/Trail.svelte';
 
 describe('Breadcrumbs', () => {
@@ -70,7 +70,7 @@ describe('Breadcrumbs', () => {
 		const { container } = render(Trail);
 
 		const separator = container.querySelector('li[role="presentation"]')!;
-		expect(textColor(separator)).toBe(colorOf('text-subtle-2', 'color'));
+		expect(readTextColor(separator)).toBe(resolveUtilityColor('text-subtle-2', 'color'));
 	});
 
 	it('draws a chevron in a separator without children', () => {
@@ -90,11 +90,13 @@ describe('Breadcrumbs', () => {
 	it('mutes a link and darkens it on hover', async () => {
 		const { container } = render(Trail);
 		const link = container.querySelector('a')!;
-		expect(textColor(link)).toBe(colorOf('text-subtle-1', 'color'));
+		expect(readTextColor(link)).toBe(resolveUtilityColor('text-subtle-1', 'color'));
 
 		await userEvent.hover(link);
 
-		await vi.waitFor(() => expect(textColor(link)).toBe(colorOf('text-default', 'color')));
+		await vi.waitFor(() =>
+			expect(readTextColor(link)).toBe(resolveUtilityColor('text-default', 'color'))
+		);
 	});
 
 	it('wears the shared focus ring on a link', () => {
@@ -110,7 +112,7 @@ describe('Breadcrumbs', () => {
 		const { container } = render(Trail);
 
 		const page = container.querySelector('[aria-current="page"]')!;
-		expect(textColor(page)).toBe(colorOf('text-default', 'color'));
+		expect(readTextColor(page)).toBe(resolveUtilityColor('text-default', 'color'));
 	});
 
 	it('announces the ellipsis as More', () => {

@@ -6,13 +6,12 @@ A button that closes the enclosing [`Popover`](./Popover.svelte). It renders a c
 button, so no name is needed.
 -->
 <script lang="ts">
-	import type { Snippet } from 'svelte';
 	import type { HTMLButtonAttributes } from 'svelte/elements';
 
 	import { mdiClose } from '@mdi/js';
 	import { Popover } from 'bits-ui';
 
-	import type { AccessibleName } from '../accessible-name.ts';
+	import type { CloseName } from '../accessible-name.ts';
 
 	import Icon from '../Icon/Icon.svelte';
 
@@ -23,15 +22,6 @@ button, so no name is needed.
 		/** Element id. `null` is not accepted. */
 		id?: string;
 	}
-
-	type CloseName =
-		| ({ children?: undefined } & AccessibleName)
-		| {
-				children: Snippet;
-				label?: string;
-				'aria-label'?: string;
-				'aria-labelledby'?: string;
-		  };
 
 	const {
 		class: extraClasses,

@@ -1,6 +1,6 @@
 <!--
 @component
-The region that shows the toasts a [`provideToast`](./useToast.svelte.ts) stack creates. Render one
+The region that shows the toasts a [`provideToast`](./useToast.ts) stack creates. Render one
 near the app root, below the `provideToast` call. It is a labeled `region` fixed to the viewport
 at the provider's `placement`, and each toast inside it announces itself as a `status`, or as an
 `alert` for `warning` and `danger`. Hovering the region or focusing a toast holds every timer.
@@ -22,7 +22,7 @@ at the provider's `placement`, and each toast inside it announces itself as a `s
 	import * as toast from '@zag-js/toast';
 
 	import ToastItem from './ToastItem.svelte';
-	import { useToastStore } from './useToast.svelte.ts';
+	import { useToastStore } from './useToast.ts';
 
 	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'class' | 'children'> {
 		/** The region's accessible name. Its placement and the Alt+T shortcut that focuses it are read after the name. @default 'Notifications' */

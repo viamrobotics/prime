@@ -1,6 +1,7 @@
 import { cdp } from 'vitest/browser';
 
-export const emulateReducedMotion = (value: 'reduce' | 'no-preference') =>
-	cdp().send('Emulation.setEmulatedMedia', {
+export function emulateReducedMotion(value: 'reduce' | 'no-preference') {
+	return cdp().send('Emulation.setEmulatedMedia', {
 		features: [{ name: 'prefers-reduced-motion', value }]
 	});
+}

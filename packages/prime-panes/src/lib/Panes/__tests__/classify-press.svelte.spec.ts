@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { classifyPress, claimPresses, markAsGrip } from '../classify-press.ts';
-import { dragIgnore } from '../drag-ignore.ts';
+import { ignoreDrag } from '../ignore-drag.ts';
 
 import type { PressKind } from '../classify-press.ts';
 
@@ -101,10 +101,10 @@ describe('classifyPress', () => {
 		expect(press(buildElement('button', claiming), boundary)).toBe('ignored');
 	});
 
-	it('ignores a press inside dragIgnore content', () => {
+	it('ignores a press inside ignoreDrag content', () => {
 		const boundary = buildElement('div');
 		const ignoring = buildElement('div', boundary);
-		dragIgnore(ignoring);
+		ignoreDrag(ignoring);
 
 		expect(press(buildElement('span', ignoring), boundary)).toBe('ignored');
 	});
@@ -149,10 +149,10 @@ describe('classifyPress', () => {
 		expect(press(buildElement('button', claiming), boundary)).toBe('held');
 	});
 
-	it('stops ignoring presses once the dragIgnore element is detached', () => {
+	it('stops ignoring presses once the ignoreDrag element is detached', () => {
 		const boundary = buildElement('div');
 		const ignoring = buildElement('div', boundary);
-		dragIgnore(ignoring)?.();
+		ignoreDrag(ignoring)?.();
 
 		expect(press(buildElement('span', ignoring), boundary)).toBe('immediate');
 	});

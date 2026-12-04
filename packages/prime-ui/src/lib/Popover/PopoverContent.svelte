@@ -11,8 +11,8 @@ to the control after the trigger, and Shift+Tab from its first control moves to 
 
 	import type { AccessibleName } from '../accessible-name.ts';
 
-	import { portalProps, type PortalTarget } from '../portal.ts';
-	import { nextTabbableAfter, tabbablesIn } from './tab-order.ts';
+	import { buildPortalProps, type PortalTarget } from '../portal.ts';
+	import { findNextTabbable, queryTabbables, queryTrigger } from './tab-order.ts';
 
 	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'aria-label' | 'aria-labelledby'> {
 		/** Element id. `null` is not accepted. */
@@ -48,35 +48,32 @@ to the control after the trigger, and Shift+Tab from its first control moves to 
 		align = 'center',
 		sideOffset = 4,
 		alignOffset = 0,
-		onkeydown,
+		onkeydown: consumerOnkeydown,
 		...restProps
 	}: Props & AccessibleName = $props();
 
-	const triggerOf = (panel: HTMLElement) =>
-		panel.ownerDocument.querySelector<HTMLElement>(`[aria-controls="${CSS.escape(panel.id)}"]`);
-
 	// The panel is portaled to the end of the body, so without this Tab would leave the page from it.
-	const leavePanel: KeyboardEventHandler<HTMLDivElement> = (event) => {
-		onkeydown?.(event);
+	const onkeydown: KeyboardEventHandler<HTMLDivElement> = (event) => {
+		consumerOnkeydown?.(event);
 		if (event.defaultPrevented || event.key !== 'Tab') return;
 
 		const panel = event.currentTarget;
-		const trigger = triggerOf(panel);
+		const trigger = queryTrigger(panel);
 		if (!trigger) return;
 
-		const tabbables = tabbablesIn(panel);
+		const tabbables = queryTabbables(panel);
 		const active = panel.ownerDocument.activeElement;
 		const edge = (event.shiftKey ? tabbables[0] : tabbables.at(-1)) ?? panel;
 		if (active !== edge && !(event.shiftKey && active === panel)) return;
 
-		const destination = event.shiftKey ? trigger : nextTabbableAfter(trigger, panel);
+		const destination = event.shiftKey ? trigger : findNextTabbable(trigger, panel);
 		if (!destination) return;
 		event.preventDefault();
 		destination.focus();
 	};
 </script>
 
-<Popover.Portal {...portalProps(portal)}>
+<Popover.Portal {...buildPortalProps(portal)}>
 	<Popover.Content
 		{side}
 		{align}
@@ -87,7 +84,7 @@ to the control after the trigger, and Shift+Tab from its first control moves to 
 		aria-label={label ?? ariaLabel}
 		class={['z-popover popover-panel p-4', extraClasses]}
 		{...restProps}
-		onkeydown={leavePanel}
+		{onkeydown}
 	>
 		{@render children?.()}
 	</Popover.Content>

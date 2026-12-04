@@ -29,7 +29,7 @@ Give the list a name with `aria-label` or `aria-labelledby`, which the type requ
 	import { PREVIEW_ATTRIBUTES } from './tab-list.ts';
 	import type { TabInsertion, TabSlot } from './tab-list.ts';
 	import { findReorderStep, findTargetIndex, REORDER_SHORTCUTS } from './tab-list-keys.ts';
-	import { usePane } from './usePane.svelte.ts';
+	import { usePane } from './usePane.ts';
 	import { usePanes } from './usePanes.svelte.ts';
 	import { watchDragPress } from './watch-drag-press.ts';
 

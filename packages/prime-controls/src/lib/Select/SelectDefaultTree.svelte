@@ -8,7 +8,7 @@ Render it inside a root that has called `provideSelectItems`.
 	import type { ChildlessSelectProps } from './select-props.ts';
 
 	import ControlLabel from '../Hint/ControlLabel.svelte';
-	import { hintIdFor, joinDescribedBy } from '../Hint/described-by.ts';
+	import { formatHintId, joinDescribedBy } from '../Hint/described-by.ts';
 	import Hint from '../Hint/Hint.svelte';
 	import SelectContent from './SelectContent.svelte';
 	import SelectItems from './SelectItems.svelte';
@@ -52,9 +52,10 @@ Render it inside a root that has called `provideSelectItems`.
 	const triggerId = $derived(label ? generatedId : undefined);
 	const hintedName = $derived(hint ? ariaLabel : undefined);
 	const hintId = $derived.by(() => {
-		if (label && hint) return hintIdFor(generatedId);
+		if (label && hint) return formatHintId(generatedId);
 		return hintedName ? generatedId : undefined;
 	});
+
 	const describedBy = $derived(joinDescribedBy([hintId, ariaDescribedby]));
 </script>
 

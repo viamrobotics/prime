@@ -9,7 +9,7 @@ The trigger names the panel unless you pass `aria-label` or `aria-labelledby`.
 
 	import { DropdownMenu } from 'bits-ui';
 
-	import { portalProps, type PortalTarget } from '../portal.ts';
+	import { buildPortalProps, type PortalTarget } from '../portal.ts';
 	import { useTriggerName } from './useTriggerName.svelte.ts';
 
 	// side, align, sideOffset, and alignOffset are the anchor-placement vocabulary bits-ui shares with Floating UI. No native name exists, so they keep bits-ui's names.
@@ -60,21 +60,21 @@ The trigger names the panel unless you pass `aria-label` or `aria-labelledby`.
 	let pressedTrigger: HTMLElement | null = null;
 
 	// The trigger names the panel in aria-controls only while the menu is open, so it is looked up at the press.
-	const captureTrigger = () => {
+	function captureTrigger() {
 		pressedTrigger = document.querySelector(`[aria-controls="${CSS.escape(contentId)}"]`);
-	};
+	}
 
 	// bits-ui skips refocusing the trigger after any outside press, even one the modal layer swallows, so focus would stay on the body.
-	const restoreFocus = (event: Event) => {
+	function restoreFocus(event: Event) {
 		const trigger = pressedTrigger;
 		pressedTrigger = null;
 		if (event.defaultPrevented || !trigger || document.activeElement !== document.body) return;
 		event.preventDefault();
 		trigger.focus();
-	};
+	}
 </script>
 
-<DropdownMenu.Portal {...portalProps(portal)}>
+<DropdownMenu.Portal {...buildPortalProps(portal)}>
 	<DropdownMenu.Content
 		id={contentId}
 		aria-label={ariaLabel}

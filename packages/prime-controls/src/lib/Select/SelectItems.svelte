@@ -8,7 +8,7 @@ One [`Select.Item`](./SelectItem.svelte) per entry of the root's `items`, at a t
 	import { Select } from '@viamrobotics/prime-ui';
 
 	import SelectItem from './SelectItem.svelte';
-	import { useSelectItems } from './select-items.ts';
+	import { useSelectItems } from './useSelectItems.ts';
 
 	// An interface, not an alias, so the published declaration can name these props.
 	interface Props extends ComponentProps<typeof Select.Items> {}

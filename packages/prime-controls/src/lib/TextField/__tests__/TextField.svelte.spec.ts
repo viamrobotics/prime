@@ -5,24 +5,16 @@ import { render } from 'vitest-browser-svelte';
 import { commands, page, userEvent } from 'vitest/browser';
 
 import '../../../../test/tailwind.css';
+import { resolveTextColor } from '../../../../test/computed-style.ts';
+import { queryInput } from '../../../../test/locators.ts';
+import { readOwner } from '../../../../test/readouts.ts';
 import TextField from '../TextField.svelte';
 import BoundTextField from './fixtures/BoundTextField.svelte';
 import UnsetTextField from './fixtures/UnsetTextField.svelte';
 
-const input = (container: Element) => container.querySelector('input')!;
-const owner = (container: Element) => container.querySelector('[data-testid="owner"]')?.textContent;
-
 const MIDDLE = '50%';
-const HINT = 'Shown beside the label';
 
-function subtleTextColor() {
-	const probe = document.createElement('span');
-	probe.className = 'text-subtle-1';
-	document.body.append(probe);
-	const color = getComputedStyle(probe).color;
-	probe.remove();
-	return color;
-}
+const HINT = 'Shown beside the label';
 
 describe('TextField', () => {
 	it('names the input by its label', async () => {
@@ -37,7 +29,7 @@ describe('TextField', () => {
 		const style = getComputedStyle(container.querySelector('label')!);
 
 		expect(style.fontSize).toBe('12px');
-		expect(style.color).toBe(subtleTextColor());
+		expect(style.color).toBe(resolveTextColor('text-subtle-1'));
 	});
 
 	it('takes its accessible name from aria-label without a label', async () => {
@@ -52,22 +44,22 @@ describe('TextField', () => {
 		const field = page.getByRole('textbox', { name: 'Pin' });
 
 		await field.fill('GPIO17');
-		expect(owner(container)).toBe('"GPIO17"');
+		expect(readOwner(container)).toBe('"GPIO17"');
 
 		await field.clear();
-		expect(owner(container)).toBe('""');
-		expect(input(container).value).toBe('');
+		expect(readOwner(container)).toBe('""');
+		expect(queryInput(container).value).toBe('');
 	});
 
 	it('binds state that starts undefined and writes typed text back', async () => {
 		const { container } = render(UnsetTextField);
 		const field = page.getByRole('textbox', { name: 'Pin' });
 		await expect.element(field).toHaveValue('');
-		expect(owner(container), 'the bound state before typing').toBe('null');
+		expect(readOwner(container), 'the bound state before typing').toBe('null');
 
 		await field.fill('GPIO17');
 
-		expect(owner(container)).toBe('"GPIO17"');
+		expect(readOwner(container)).toBe('"GPIO17"');
 	});
 
 	it('shows a value written from outside', async () => {
@@ -75,7 +67,7 @@ describe('TextField', () => {
 
 		await page.getByRole('button', { name: 'Write' }).click();
 
-		expect(input(container).value).toBe('from outside');
+		expect(queryInput(container).value).toBe('from outside');
 	});
 
 	it('shows the placeholder', async () => {
@@ -93,7 +85,7 @@ describe('TextField', () => {
 		await commands.mouseMove('label', { x: 45, y: MIDDLE });
 		await commands.mouseUp();
 
-		expect(owner(container)).toBe('"base-1"');
+		expect(readOwner(container)).toBe('"base-1"');
 		expect(getComputedStyle(label).cursor).not.toBe('ew-resize');
 	});
 
@@ -102,7 +94,7 @@ describe('TextField', () => {
 			props: { id: 'pin-field', label: 'Pin', value: '' }
 		});
 
-		expect(input(container).id).toBe('pin-field');
+		expect(queryInput(container).id).toBe('pin-field');
 		expect(container.querySelector('label')!.htmlFor).toBe('pin-field');
 	});
 

@@ -18,7 +18,7 @@ field.
 	import type { SVGAttributes } from 'svelte/elements';
 
 	import Icon from '../Icon/Icon.svelte';
-	import { fieldState, FieldStates, stateIcon, type FieldState } from './state.ts';
+	import { fieldState, FieldStates, STATE_ICONS, type FieldState } from './state.ts';
 	import { useField } from './useField.svelte.ts';
 
 	interface Props extends SVGAttributes<SVGElement> {
@@ -31,7 +31,7 @@ field.
 	const field = useField();
 
 	const currentState = $derived(state ?? field?.state ?? FieldStates.None);
-	const icon = $derived(fieldState.isNone(currentState) ? undefined : stateIcon[currentState]);
+	const icon = $derived(fieldState.isNone(currentState) ? undefined : STATE_ICONS[currentState]);
 </script>
 
 {#if icon}

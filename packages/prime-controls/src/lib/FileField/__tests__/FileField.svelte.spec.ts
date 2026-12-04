@@ -5,36 +5,36 @@ import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 
 import '../../../../test/tailwind.css';
+import { resolveTextColor } from '../../../../test/computed-style.ts';
+import { queryInput } from '../../../../test/locators.ts';
+import { readOwner } from '../../../../test/readouts.ts';
 import FileField from '../FileField.svelte';
 import BoundFileField from './fixtures/BoundFileField.svelte';
 
-const input = (container: Element) => container.querySelector('input')!;
-const row = (container: Element) => container.querySelector('.field-row')!;
-const shown = (container: Element) =>
-	input(container).parentElement!.querySelector('span:not([aria-hidden])')!;
-const owner = (container: Element) => container.querySelector('[data-testid="owner"]')?.textContent;
-
-const audio = (name: string) => new File(['audio'], name, { type: 'audio/wav' });
-
 const HINT = 'A WAV or MP3 recording';
+
 const LONG_NAME = `${'a-very-long-recording-name-'.repeat(8)}.wav`;
+
 const PANE_WIDTH = 320;
 
-function subtleTextColor() {
-	const probe = document.createElement('span');
-	probe.className = 'text-subtle-1';
-	document.body.append(probe);
-	const color = getComputedStyle(probe).color;
-	probe.remove();
-	return color;
+function queryRow(container: Element) {
+	return container.querySelector('.field-row')!;
+}
+
+function queryShown(container: Element) {
+	return queryInput(container).parentElement!.querySelector('span:not([aria-hidden])')!;
+}
+
+function createAudio(name: string) {
+	return new File(['audio'], name, { type: 'audio/wav' });
 }
 
 describe('FileField', () => {
 	it('names the native file input by its label', () => {
 		const { container } = render(FileField, { props: { label: 'Audio file' } });
 
-		expect(input(container).type).toBe('file');
-		expect(input(container).labels?.[0]?.textContent.trim()).toBe('Audio file');
+		expect(queryInput(container).type).toBe('file');
+		expect(queryInput(container).labels?.[0]?.textContent.trim()).toBe('Audio file');
 	});
 
 	it('draws the label at 12 px in the subtle-1 text color', () => {
@@ -43,13 +43,13 @@ describe('FileField', () => {
 		const style = getComputedStyle(container.querySelector('label')!);
 
 		expect(style.fontSize).toBe('12px');
-		expect(style.color).toBe(subtleTextColor());
+		expect(style.color).toBe(resolveTextColor('text-subtle-1'));
 	});
 
 	it('takes its accessible name from aria-label without a label', () => {
 		const { container } = render(FileField, { props: { 'aria-label': 'Audio file' } });
 
-		expect(input(container).getAttribute('aria-label')).toBe('Audio file');
+		expect(queryInput(container).getAttribute('aria-label')).toBe('Audio file');
 		expect(container.querySelector('label')).toBeNull();
 	});
 
@@ -58,17 +58,17 @@ describe('FileField', () => {
 			props: { label: 'Audio file', accept: '.wav,.mp3', multiple: true }
 		});
 
-		expect(input(container).accept).toBe('.wav,.mp3');
-		expect(input(container).multiple, 'multiple is forwarded').toBe(true);
+		expect(queryInput(container).accept).toBe('.wav,.mp3');
+		expect(queryInput(container).multiple, 'multiple is forwarded').toBe(true);
 	});
 
 	it('writes the chosen file through the binding and shows its name', async () => {
 		const { container } = render(BoundFileField, { props: { label: 'Audio file' } });
 
-		await userEvent.upload(input(container), audio('greeting.wav'));
+		await userEvent.upload(queryInput(container), createAudio('greeting.wav'));
 
-		expect(owner(container)).toBe('greeting.wav');
-		expect(shown(container).textContent.trim()).toBe('greeting.wav');
+		expect(readOwner(container)).toBe('greeting.wav');
+		expect(queryShown(container).textContent.trim()).toBe('greeting.wav');
 	});
 
 	it('writes several files in order and shows every name', async () => {
@@ -76,33 +76,33 @@ describe('FileField', () => {
 			props: { label: 'Audio files', multiple: true }
 		});
 
-		await userEvent.upload(input(container), [audio('one.wav'), audio('two.wav')]);
+		await userEvent.upload(queryInput(container), [createAudio('one.wav'), createAudio('two.wav')]);
 
-		expect(owner(container)).toBe('one.wav|two.wav');
-		expect(shown(container).textContent.trim()).toBe('one.wav, two.wav');
+		expect(readOwner(container)).toBe('one.wav|two.wav');
+		expect(queryShown(container).textContent.trim()).toBe('one.wav, two.wav');
 	});
 
 	it('clears the binding, the native input, and the name from the clear button', async () => {
 		const { container } = render(BoundFileField, { props: { label: 'Audio file' } });
-		await userEvent.upload(input(container), audio('greeting.wav'));
+		await userEvent.upload(queryInput(container), createAudio('greeting.wav'));
 
 		await page.getByRole('button', { name: 'Clear selection' }).click();
 
-		expect(owner(container)).toBe('');
-		expect(input(container).files).toHaveLength(0);
-		expect(shown(container).textContent.trim()).toBe('No file chosen');
+		expect(readOwner(container)).toBe('');
+		expect(queryInput(container).files).toHaveLength(0);
+		expect(queryShown(container).textContent.trim()).toBe('No file chosen');
 	});
 
 	it('truncates a long name inside a 320 px pane', async () => {
 		const { container } = render(BoundFileField, { props: { label: 'Audio file' } });
 
-		await userEvent.upload(input(container), audio(LONG_NAME));
+		await userEvent.upload(queryInput(container), createAudio(LONG_NAME));
 
-		expect(shown(container).textContent.trim()).toBe(LONG_NAME);
-		expect(row(container).getBoundingClientRect().width).toBe(PANE_WIDTH);
-		expect(row(container).scrollWidth).toBeLessThanOrEqual(PANE_WIDTH);
-		expect(shown(container).scrollWidth, 'the name is cut short').toBeGreaterThan(
-			shown(container).clientWidth
+		expect(queryShown(container).textContent.trim()).toBe(LONG_NAME);
+		expect(queryRow(container).getBoundingClientRect().width).toBe(PANE_WIDTH);
+		expect(queryRow(container).scrollWidth).toBeLessThanOrEqual(PANE_WIDTH);
+		expect(queryShown(container).scrollWidth, 'the name is cut short').toBeGreaterThan(
+			queryShown(container).clientWidth
 		);
 	});
 
@@ -112,12 +112,12 @@ describe('FileField', () => {
 				label: 'Audio file',
 				placeholder: 'Pick audio',
 				clearLabel: 'Remove audio',
-				value: [audio('greeting.wav')]
+				value: [createAudio('greeting.wav')]
 			}
 		});
 
 		await expect.element(page.getByRole('button', { name: 'Remove audio' })).toBeInTheDocument();
-		expect(shown(container).textContent.trim()).toBe('greeting.wav');
+		expect(queryShown(container).textContent.trim()).toBe('greeting.wav');
 	});
 
 	it('shows the custom placeholder while no file is chosen', () => {
@@ -125,15 +125,15 @@ describe('FileField', () => {
 			props: { label: 'Audio file', placeholder: 'Pick audio' }
 		});
 
-		expect(shown(container).textContent.trim()).toBe('Pick audio');
+		expect(queryShown(container).textContent.trim()).toBe('Pick audio');
 	});
 
 	it('disables the native input and the clear button', async () => {
 		const { container } = render(FileField, {
-			props: { label: 'Audio file', disabled: true, value: [audio('greeting.wav')] }
+			props: { label: 'Audio file', disabled: true, value: [createAudio('greeting.wav')] }
 		});
 
-		expect(input(container).disabled, 'the native input is disabled').toBe(true);
+		expect(queryInput(container).disabled, 'the native input is disabled').toBe(true);
 		await expect.element(page.getByRole('button', { name: 'Clear selection' })).toBeDisabled();
 	});
 
@@ -170,7 +170,8 @@ describe('FileField hint', () => {
 		await expect
 			.element(page.getByRole('button', { name: 'About Audio file' }))
 			.toBeInTheDocument();
-		expect(input(container)).toHaveAccessibleDescription(HINT);
+
+		expect(queryInput(container)).toHaveAccessibleDescription(HINT);
 	});
 
 	it('lists the consumer description before the hint', () => {
@@ -178,7 +179,7 @@ describe('FileField hint', () => {
 			props: { id: 'audio', label: 'Audio file', hint: HINT, 'aria-describedby': 'note' }
 		});
 
-		expect(input(container).getAttribute('aria-describedby')).toBe('note audio-hint');
+		expect(queryInput(container).getAttribute('aria-describedby')).toBe('note audio-hint');
 	});
 
 	it('passes the consumer description through when there is no hint', () => {
@@ -186,13 +187,13 @@ describe('FileField hint', () => {
 			props: { label: 'Audio file', 'aria-describedby': 'note' }
 		});
 
-		expect(input(container).getAttribute('aria-describedby')).toBe('note');
+		expect(queryInput(container).getAttribute('aria-describedby')).toBe('note');
 	});
 
 	it('sets no aria-describedby without a description or a hint', () => {
 		const { container } = render(FileField, { props: { label: 'Audio file' } });
 
-		expect(input(container).hasAttribute('aria-describedby'), 'attribute present').toBe(false);
+		expect(queryInput(container).hasAttribute('aria-describedby'), 'attribute present').toBe(false);
 	});
 
 	it('disables the hint button with the input', async () => {
@@ -206,21 +207,21 @@ describe('FileField state', () => {
 	it('sets aria-invalid and data-field-state on an error', () => {
 		const { container } = render(FileField, { props: { label: 'Audio file', state: 'error' } });
 
-		expect(input(container).getAttribute('aria-invalid')).toBe('true');
-		expect(input(container).getAttribute('data-field-state')).toBe('error');
+		expect(queryInput(container).getAttribute('aria-invalid')).toBe('true');
+		expect(queryInput(container).getAttribute('data-field-state')).toBe('error');
 	});
 
 	it('marks a warn without aria-invalid', () => {
 		const { container } = render(FileField, { props: { label: 'Audio file', state: 'warn' } });
 
-		expect(input(container).getAttribute('aria-invalid')).toBeNull();
-		expect(input(container).getAttribute('data-field-state')).toBe('warn');
+		expect(queryInput(container).getAttribute('aria-invalid')).toBeNull();
+		expect(queryInput(container).getAttribute('data-field-state')).toBe('warn');
 	});
 
 	it('marks an info without aria-invalid', () => {
 		const { container } = render(FileField, { props: { label: 'Audio file', state: 'info' } });
 
-		expect(input(container).getAttribute('aria-invalid')).toBeNull();
-		expect(input(container).getAttribute('data-field-state')).toBe('info');
+		expect(queryInput(container).getAttribute('aria-invalid')).toBeNull();
+		expect(queryInput(container).getAttribute('data-field-state')).toBe('info');
 	});
 });

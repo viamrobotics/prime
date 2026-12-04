@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 
+import { waitForTimers } from '../../../../test/waits.ts';
 import NamedControl from './fixtures/NamedControl.svelte';
 
 const controls = ['Input', 'NumberInput', 'Textarea', 'FileInput'] as const;
@@ -11,8 +12,6 @@ const namings = [
 	{ naming: 'aria-label', warnings: 0 },
 	{ naming: 'label-for', warnings: 0 }
 ] as const;
-
-const settle = () => new Promise((resolve) => setTimeout(resolve));
 
 describe('accessible name warning', () => {
 	afterEach(() => {
@@ -25,7 +24,7 @@ describe('accessible name warning', () => {
 			const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 
 			render(NamedControl, { props: { control, naming } });
-			await settle();
+			await waitForTimers();
 
 			expect(
 				warn.mock.calls.filter(

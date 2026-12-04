@@ -41,7 +41,9 @@
 		])
 	);
 
-	const labelOf = (id: string) => labels[id] ?? id;
+	function resolveLabel(id: string) {
+		return labels[id] ?? id;
+	}
 </script>
 
 {#snippet unsaved()}
@@ -69,12 +71,12 @@
 					disabled={id === disabledTab}
 					status={id === statusTab ? unsaved : undefined}
 				>
-					<span>{labelOf(id)}</span>
+					<span>{resolveLabel(id)}</span>
 					{#snippet actions()}
 						{#if hasMenu}
 							<button
 								type="button"
-								aria-label="Options for {labelOf(id)}"
+								aria-label="Options for {resolveLabel(id)}"
 								onclick={(event) => event.stopPropagation()}
 							>
 								…
@@ -86,7 +88,7 @@
 		</Tabs.List>
 		{#each ids as id (id)}
 			<Tabs.Content value={id}>
-				<p>{labelOf(id)} panel</p>
+				<p>{resolveLabel(id)} panel</p>
 			</Tabs.Content>
 		{/each}
 	</Tabs>

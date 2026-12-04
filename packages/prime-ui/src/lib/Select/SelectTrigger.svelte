@@ -32,14 +32,15 @@ A trailing chevron is rendered by default. Pass an `indicator` snippet to replac
 
 	import { warnIfUnnamed } from '../accessible-name-warning.ts';
 	import { FieldStates, type FieldState } from '../Field/state.ts';
-	import { controlName, useField } from '../Field/useField.svelte.ts';
+	import { resolveControlName, useField } from '../Field/useField.svelte.ts';
 	import Icon from '../Icon/Icon.svelte';
+	import { isOpeningKeypress } from './select-trigger.ts';
 
 	interface Props extends HTMLButtonAttributes {
-		/** Replaces the trailing chevron. */
-		indicator?: Snippet;
 		/** Contextual state. Defaults to the enclosing field's `state`. */
 		state?: FieldState;
+		/** Replaces the trailing chevron. */
+		indicator?: Snippet;
 	}
 
 	const {
@@ -61,7 +62,7 @@ A trailing chevron is rendered by default. Pass an `indicator` snippet to replac
 	const field = useField();
 	let element = $state<HTMLButtonElement | null>(null);
 
-	const name = $derived(controlName(field, { ariaLabel, ariaLabelledBy }));
+	const name = $derived(resolveControlName(field, { ariaLabel, ariaLabelledBy }));
 
 	$effect(() => {
 		if (element) warnIfUnnamed(element, 'Select.Trigger');
@@ -73,23 +74,7 @@ A trailing chevron is rendered by default. Pass an `indicator` snippet to replac
 	const isAriaDisabled = $derived(
 		restProps['aria-disabled'] === true || restProps['aria-disabled'] === 'true'
 	);
-	const OPENING_KEYS = new Set([
-		'Enter',
-		' ',
-		'ArrowUp',
-		'ArrowDown',
-		'Home',
-		'End',
-		'PageUp',
-		'PageDown'
-	]);
 
-	// The keys bits-ui opens or selects on, and a lone printable character, which is typeahead.
-	// Escape, Tab, F-keys, and Ctrl, Meta, or Alt shortcuts pass through.
-	const opensOrSelects = (event: KeyboardEvent) => {
-		if (OPENING_KEYS.has(event.key)) return true;
-		return event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey;
-	};
 	const currentState = $derived(stateProp ?? field?.state ?? FieldStates.None);
 </script>
 
@@ -121,7 +106,7 @@ A trailing chevron is rendered by default. Pass an `indicator` snippet to replac
 		else onclick?.(event);
 	}}
 	onkeydown={(event) => {
-		if (isAriaDisabled && opensOrSelects(event)) event.preventDefault();
+		if (isAriaDisabled && isOpeningKeypress(event)) event.preventDefault();
 		else onkeydown?.(event);
 	}}
 	{...restProps}

@@ -11,10 +11,10 @@ selected.
 	import { useTabs } from './useTabs.svelte.ts';
 
 	interface Props extends HTMLAttributes<HTMLDivElement> {
-		/** Element id. `null` is not accepted. */
-		id?: string;
 		/** The tab this panel belongs to. */
 		value: string;
+		/** Element id. `null` is not accepted. */
+		id?: string;
 	}
 
 	const { value: valueProp, class: extraClasses, children, ...restProps }: Props = $props();

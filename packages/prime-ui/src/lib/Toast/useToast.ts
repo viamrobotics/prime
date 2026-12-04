@@ -12,11 +12,8 @@ import type {
 const TOAST_KEY = Symbol('Toast');
 
 const DEFAULT_DURATION = 4000;
-const DEFAULT_MAX = 3;
 
-interface InternalToastContext extends ToastContext {
-	store: toast.Store;
-}
+const DEFAULT_MAX = 3;
 
 export const TOAST_TYPE_BY_VARIANT: Record<ToastVariant, toast.Type> = {
 	info: 'info',
@@ -27,32 +24,19 @@ export const TOAST_TYPE_BY_VARIANT: Record<ToastVariant, toast.Type> = {
 
 const TOAST_VARIANTS = Object.keys(TOAST_TYPE_BY_VARIANT) as ToastVariant[];
 
-export const toastVariantOf = (type: toast.Type): ToastVariant =>
-	TOAST_VARIANTS.find((variant) => TOAST_TYPE_BY_VARIANT[variant] === type) ?? 'info';
+interface InternalToastContext extends ToastContext {
+	store: toast.Store;
+}
 
-const definedEntries = <T extends object>(object: T): Partial<T> =>
-	Object.fromEntries(
-		Object.entries(object).filter(([, value]) => value !== undefined)
-	) as Partial<T>;
-
-// Only the keys the caller set, so an update never wipes a field it did not name.
-const toZagOptions = (options: Partial<ToastOptions>): Partial<toast.Options<string>> =>
-	definedEntries({
-		title: options.title,
-		description: options.description,
-		type: options.variant === undefined ? undefined : TOAST_TYPE_BY_VARIANT[options.variant],
-		duration: options.duration,
-		action:
-			options.action === undefined
-				? undefined
-				: { label: options.action.label, onClick: options.action.onclick }
-	});
+export function typeToToastVariant(type: toast.Type): ToastVariant {
+	return TOAST_VARIANTS.find((variant) => TOAST_TYPE_BY_VARIANT[variant] === type) ?? 'info';
+}
 
 /**
  * Creates the toast stack's state and shares it with everything below. Render one `Toast` near
  * the app root to show the stack.
  */
-export const provideToast = (options: ToastProviderOptions = {}): ToastContext => {
+export function provideToast(options: ToastProviderOptions = {}): ToastContext {
 	const duration = options.duration ?? DEFAULT_DURATION;
 	const store = toast.createStore({
 		placement: options.placement ?? 'bottom',
@@ -60,13 +44,13 @@ export const provideToast = (options: ToastProviderOptions = {}): ToastContext =
 		duration
 	});
 
-	const create = (toastOptions: ToastOptions): string =>
-		store.create({ type: 'info', duration, ...toZagOptions(toastOptions) });
+	function create(toastOptions: ToastOptions): string {
+		return store.create({ type: 'info', duration, ...toZagOptions(toastOptions) });
+	}
 
-	const createByVariant =
-		(variant: ToastVariant): CreateByVariant =>
-		(title, rest = {}) =>
-			create({ ...rest, title, variant });
+	function createByVariant(variant: ToastVariant): CreateByVariant {
+		return (title, rest = {}) => create({ ...rest, title, variant });
+	}
 
 	return setContext<InternalToastContext>(TOAST_KEY, {
 		store,
@@ -82,13 +66,35 @@ export const provideToast = (options: ToastProviderOptions = {}): ToastContext =
 		pause: (id) => store.pause(id),
 		resume: (id) => store.resume(id)
 	});
-};
+}
 
 /** The toast stack from the nearest `provideToast`. Throws outside one. */
-export const useToast = (): ToastContext => useToastStore();
+export function useToast(): ToastContext {
+	return useToastStore();
+}
 
-export const useToastStore = (): InternalToastContext => {
+export function useToastStore(): InternalToastContext {
 	const context = getContext<InternalToastContext | undefined>(TOAST_KEY);
 	if (!context) throw new Error('useToast() needs a provideToast() above it');
 	return context;
-};
+}
+
+function filterDefinedEntries<T extends object>(object: T): Partial<T> {
+	return Object.fromEntries(
+		Object.entries(object).filter(([, value]) => value !== undefined)
+	) as Partial<T>;
+}
+
+// Only the keys the caller set, so an update never wipes a field it did not name.
+function toZagOptions(options: Partial<ToastOptions>): Partial<toast.Options<string>> {
+	return filterDefinedEntries({
+		title: options.title,
+		description: options.description,
+		type: options.variant === undefined ? undefined : TOAST_TYPE_BY_VARIANT[options.variant],
+		duration: options.duration,
+		action:
+			options.action === undefined
+				? undefined
+				: { label: options.action.label, onClick: options.action.onclick }
+	});
+}

@@ -6,21 +6,24 @@ import { page } from 'vitest/browser';
 
 import '../../../../test/tailwind.css';
 import Checkbox from '../Checkbox.svelte';
+import { resolveTextColor } from '../../../../test/computed-style.ts';
+import { readOwner } from '../../../../test/readouts.ts';
 import BoundCheckbox from './fixtures/BoundCheckbox.svelte';
 
 const LABEL = 'Start feed automatically';
 const HINT = 'Starts the stream when the widget opens';
 
-const owner = (container: Element) => container.querySelector('[data-testid="owner"]')?.textContent;
-const box = (container: Element) => container.querySelector('[role="checkbox"] > span')!;
+function queryBox(container: Element) {
+	return container.querySelector('[role="checkbox"] > span')!;
+}
 
-function colorOf(className: string) {
+function resolveSwatchColors(className: string) {
 	const probe = document.createElement('span');
 	probe.className = className;
 	document.body.append(probe);
-	const { color } = getComputedStyle(probe);
+	const { backgroundColor, borderColor } = getComputedStyle(probe);
 	probe.remove();
-	return color;
+	return { backgroundColor, borderColor };
 }
 
 describe('Checkbox', () => {
@@ -35,7 +38,7 @@ describe('Checkbox', () => {
 		const label = container.querySelector('label')!;
 
 		expect(getComputedStyle(label).fontSize).toBe('12px');
-		expect(getComputedStyle(label).color).toBe(colorOf('text-subtle-1'));
+		expect(getComputedStyle(label).color).toBe(resolveTextColor('text-subtle-1'));
 		expect(container.querySelector('[role="checkbox"]')?.nextElementSibling).toBe(
 			label.parentElement
 		);
@@ -43,7 +46,7 @@ describe('Checkbox', () => {
 
 	it('draws a 14 px box', () => {
 		const { container } = render(Checkbox, { props: { label: LABEL } });
-		const { width, height } = box(container).getBoundingClientRect();
+		const { width, height } = queryBox(container).getBoundingClientRect();
 
 		expect([width, height]).toEqual([14, 14]);
 	});
@@ -61,28 +64,29 @@ describe('Checkbox', () => {
 
 		await checkbox.click();
 		await expect.element(checkbox).toHaveAttribute('aria-checked', 'true');
-		expect(owner(container)).toBe('{"checked":true,"indeterminate":false}');
+		expect(readOwner(container)).toBe('{"checked":true,"indeterminate":false}');
 
 		await checkbox.click();
-		expect(owner(container)).toBe('{"checked":false,"indeterminate":false}');
+		expect(readOwner(container)).toBe('{"checked":false,"indeterminate":false}');
 	});
 
 	it('toggles when the label is pressed', async () => {
 		const { container } = render(BoundCheckbox, { props: { label: LABEL } });
 
 		await page.getByText(LABEL).click();
-		expect(owner(container)).toBe('{"checked":true,"indeterminate":false}');
+		expect(readOwner(container)).toBe('{"checked":true,"indeterminate":false}');
 	});
 
 	it('reads mixed while indeterminate, and a press checks it', async () => {
 		const { container } = render(BoundCheckbox, {
 			props: { label: LABEL, initialIndeterminate: true }
 		});
+
 		const checkbox = page.getByRole('checkbox', { name: LABEL });
 
 		await expect.element(checkbox).toHaveAttribute('aria-checked', 'mixed');
 		await checkbox.click();
-		expect(owner(container)).toBe('{"checked":true,"indeterminate":false}');
+		expect(readOwner(container)).toBe('{"checked":true,"indeterminate":false}');
 	});
 
 	it('does not toggle while disabled, and dims the label', async () => {
@@ -91,9 +95,9 @@ describe('Checkbox', () => {
 
 		await expect.element(checkbox).toBeDisabled();
 		await checkbox.click({ force: true });
-		expect(owner(container)).toBe('{"checked":false,"indeterminate":false}');
+		expect(readOwner(container)).toBe('{"checked":false,"indeterminate":false}');
 		expect(getComputedStyle(container.querySelector('label')!).color).toBe(
-			colorOf('text-disabled-dark')
+			resolveTextColor('text-disabled-dark')
 		);
 	});
 
@@ -101,21 +105,15 @@ describe('Checkbox', () => {
 		const { container } = render(BoundCheckbox, {
 			props: { label: LABEL, 'aria-disabled': 'true' }
 		});
-		const swatch = (className: string) => {
-			const probe = document.createElement('span');
-			probe.className = className;
-			document.body.append(probe);
-			const { backgroundColor, borderColor } = getComputedStyle(probe);
-			probe.remove();
-			return { backgroundColor, borderColor };
-		};
-		const expected = swatch('bg-disabled-light border-disabled-dark');
 
-		expect(getComputedStyle(box(container)).backgroundColor).toBe(expected.backgroundColor);
-		expect(getComputedStyle(box(container)).borderColor).toBe(expected.borderColor);
+		const expected = resolveSwatchColors('bg-disabled-light border-disabled-dark');
+
+		expect(getComputedStyle(queryBox(container)).backgroundColor).toBe(expected.backgroundColor);
+		expect(getComputedStyle(queryBox(container)).borderColor).toBe(expected.borderColor);
 		expect(getComputedStyle(container.querySelector('label')!).color).toBe(
-			colorOf('text-disabled-dark')
+			resolveTextColor('text-disabled-dark')
 		);
+
 		expect(getComputedStyle(container.querySelector('label')!).cursor).toBe('not-allowed');
 	});
 
@@ -149,6 +147,7 @@ describe('Checkbox hint and state', () => {
 			.getByRole('checkbox', { name: LABEL })
 			.element()
 			.getAttribute('aria-describedby');
+
 		expect(describedBy?.split(' ').at(0)).toBe('outside');
 	});
 
@@ -158,7 +157,10 @@ describe('Checkbox hint and state', () => {
 		await expect
 			.element(page.getByRole('checkbox', { name: LABEL }))
 			.toHaveAttribute('aria-invalid', 'true');
-		expect(getComputedStyle(box(container)).borderColor).toBe(colorOf('text-danger-dark'));
+
+		expect(getComputedStyle(queryBox(container)).borderColor).toBe(
+			resolveTextColor('text-danger-dark')
+		);
 	});
 
 	it('draws the warning-dark border on a warn, without aria-invalid', async () => {
@@ -167,6 +169,9 @@ describe('Checkbox hint and state', () => {
 		await expect
 			.element(page.getByRole('checkbox', { name: LABEL }))
 			.not.toHaveAttribute('aria-invalid');
-		expect(getComputedStyle(box(container)).borderColor).toBe(colorOf('text-warning-dark'));
+
+		expect(getComputedStyle(queryBox(container)).borderColor).toBe(
+			resolveTextColor('text-warning-dark')
+		);
 	});
 });

@@ -19,11 +19,11 @@ short text at the end of the title row, such as what the folder holds while it i
 	import { Collapsible, Icon } from '@viamrobotics/prime-ui';
 
 	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'class' | 'children' | 'id'> {
-		/** Element id of the root. */
-		id?: string;
-
 		/** Visible title, the text of the button that opens and closes the folder. */
 		title: string;
+
+		/** Element id of the root. */
+		id?: string;
 
 		/**
 		 * Short text at the end of the title row, such as what the folder holds while it is closed.
@@ -31,17 +31,17 @@ short text at the end of the title row, such as what the folder holds while it i
 		 */
 		summary?: string;
 
-		/** Whether the controls are shown. Two-way bindable. Open while it is `undefined`. */
-		open?: boolean;
-
-		/** Replaces the default chevron before the title. Receives `{ open }`. */
-		indicator?: Snippet<[{ open: boolean }]>;
-
 		/** Disable the button that opens and closes the folder. @default false */
 		disabled?: boolean;
 
 		/** Classes for the root element. */
 		class?: ClassValue;
+
+		/** Whether the controls are shown. Two-way bindable. Open while it is `undefined`. */
+		open?: boolean;
+
+		/** Replaces the default chevron before the title. Receives `{ open }`. */
+		indicator?: Snippet<[{ open: boolean }]>;
 
 		/** The folder's controls. */
 		children?: Snippet;

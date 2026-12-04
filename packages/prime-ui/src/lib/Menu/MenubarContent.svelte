@@ -9,7 +9,7 @@ Escape closes it and returns focus to the trigger. A press outside closes it and
 	import { Menubar } from 'bits-ui';
 	import { tick } from 'svelte';
 
-	import { portalProps, type PortalTarget } from '../portal.ts';
+	import { buildPortalProps, type PortalTarget } from '../portal.ts';
 
 	// side, align, sideOffset, and alignOffset are the anchor-placement vocabulary bits-ui shares with Floating UI. No native name exists, so they keep bits-ui's names.
 	interface Props extends HTMLAttributes<HTMLDivElement> {
@@ -55,54 +55,56 @@ Escape closes it and returns focus to the trigger. A press outside closes it and
 	let wasPressedOutside = false;
 	let focusedOutside: HTMLElement | null = null;
 
-	const captureTrigger = (node: HTMLElement) => {
+	function captureTrigger(node: HTMLElement) {
 		triggerId = node.getAttribute('aria-labelledby');
 		wasPressedOutside = false;
 		focusedOutside = null;
-	};
+	}
 
 	// bits-ui traps focus in the panel, pulling it back from a control a press focuses, so the control is remembered for the close.
-	const trackFocusOutside = (node: HTMLElement) => {
-		const rememberFocusedOutside = (event: FocusEvent) => {
+	function trackFocusOutside(node: HTMLElement) {
+		function rememberFocusedOutside(event: FocusEvent) {
 			if (event.target instanceof HTMLElement && !node.contains(event.target)) {
 				focusedOutside = event.target;
 			}
-		};
+		}
+
 		document.addEventListener('focusin', rememberFocusedOutside, true);
 		return () => document.removeEventListener('focusin', rememberFocusedOutside, true);
-	};
+	}
 
-	const isSwitchingMenus = (trigger: HTMLElement) =>
-		[
+	function isSwitchingMenus(trigger: HTMLElement) {
+		return [
 			...(trigger.closest('[role="menubar"]')?.querySelectorAll('[aria-expanded="true"]') ?? [])
 		].some((other) => other !== trigger);
+	}
 
 	// bits-ui refocuses only a tabbable trigger, and a trigger that is not the bar's tab stop is not tabbable, so focus would fall to the body.
 	// A press outside keeps focus on the control it pressed, and a switch to a neighboring menu leaves focus where it went.
-	const closeFocusTarget = (): HTMLElement | null => {
+	function findCloseFocusTarget(): HTMLElement | null {
 		const trigger = triggerId ? document.getElementById(triggerId) : null;
 		if (trigger && isSwitchingMenus(trigger)) return null;
 		if (wasPressedOutside) return focusedOutside?.isConnected ? focusedOutside : null;
 		if (!trigger || trigger.getAttribute('aria-expanded') === 'true') return null;
 		return trigger;
-	};
+	}
 
 	// bits-ui focuses the panel with a bare `focus()` before it is positioned, which scrolls the page.
-	const focusPanelWithoutScrolling = (event: Event) => {
+	function focusPanelWithoutScrolling(event: Event) {
 		event.preventDefault();
 		void tick().then(() => document.getElementById(contentId)?.focus({ preventScroll: true }));
-	};
+	}
 
-	const restoreFocus = (event: Event) => {
+	function restoreFocus(event: Event) {
 		if (event.defaultPrevented) return;
-		const target = closeFocusTarget();
+		const target = findCloseFocusTarget();
 		if (!target) return;
 		event.preventDefault();
 		target.focus();
-	};
+	}
 </script>
 
-<Menubar.Portal {...portalProps(portal)}>
+<Menubar.Portal {...buildPortalProps(portal)}>
 	<Menubar.Content
 		id={contentId}
 		{side}

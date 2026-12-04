@@ -17,8 +17,8 @@ or any Svelte icon component rendered directly. Decorative by default. Pass `ari
 <script lang="ts">
 	import type { SVGAttributes } from 'svelte/elements';
 
-	import { iconRole } from './icon-role.ts';
-	import { iconSizes, type IconSize, type IconType } from './icon.ts';
+	import { resolveIconRole } from './icon-role.ts';
+	import { ICON_SIZES, type IconSize, type IconType } from './icon.ts';
 
 	interface Props extends SVGAttributes<SVGElement> {
 		/** An SVG path string or a Svelte component. */
@@ -30,7 +30,7 @@ or any Svelte icon component rendered directly. Decorative by default. Pass `ari
 
 	const { icon, size = 'base', class: extraClasses, ...restProps }: Props = $props();
 
-	const roleAttributes = $derived(iconRole(restProps));
+	const roleAttributes = $derived(resolveIconRole(restProps));
 </script>
 
 {#if typeof icon === 'string'}
@@ -39,11 +39,11 @@ or any Svelte icon component rendered directly. Decorative by default. Pass `ari
 		{...restProps}
 		viewBox="0 0 24 24"
 		focusable="false"
-		class={[iconSizes[size], extraClasses]}
+		class={[ICON_SIZES[size], extraClasses]}
 	>
 		<path d={icon} fill="currentColor" />
 	</svg>
 {:else}
 	{@const IconComponent = icon}
-	<IconComponent {...roleAttributes} {...restProps} class={[iconSizes[size], extraClasses]} />
+	<IconComponent {...roleAttributes} {...restProps} class={[ICON_SIZES[size], extraClasses]} />
 {/if}

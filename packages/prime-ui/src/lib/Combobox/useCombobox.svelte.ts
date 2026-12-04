@@ -5,15 +5,18 @@ import type { ComboboxFilter } from './filter.ts';
 
 const COMBOBOX_KEY = Symbol('Combobox');
 
+export const matchesLabel: ComboboxFilter = (option, query) =>
+	option.label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase());
+
 interface ComboboxOptions {
 	items: () => readonly SelectOption[] | undefined;
 	filter: () => ComboboxFilter;
-	query: { get: () => string; set: (next: string) => void };
 	text: () => string;
 	required: () => boolean;
+	query: { get: () => string; set: (next: string) => void };
 }
 
-export interface ComboboxContext {
+interface ComboboxContext {
 	readonly matches: readonly SelectOption[];
 	query: string;
 	// The typed text while the user types, otherwise the selected label.
@@ -25,10 +28,7 @@ export interface ComboboxContext {
 	emptyMessage: Snippet | undefined;
 }
 
-export const matchesLabel: ComboboxFilter = (option, query) =>
-	option.label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase());
-
-export const provideCombobox = (options: ComboboxOptions): ComboboxContext => {
+export function provideCombobox(options: ComboboxOptions): ComboboxContext {
 	const matches = $derived.by(() => {
 		const items = options.items() ?? [];
 		const query = options.query.get();
@@ -68,7 +68,10 @@ export const provideCombobox = (options: ComboboxOptions): ComboboxContext => {
 			emptyMessage = next;
 		}
 	});
-};
+}
 
-export const useCombobox = (): ComboboxContext | undefined =>
-	getContext<ComboboxContext | undefined>(COMBOBOX_KEY);
+export function useCombobox(part: string): ComboboxContext {
+	const context = getContext<ComboboxContext | undefined>(COMBOBOX_KEY);
+	if (!context) throw new Error(`${part} must be rendered inside a Combobox.`);
+	return context;
+}

@@ -12,7 +12,7 @@ the default chevron, which turns when the content is open.
 	import { Collapsible } from 'bits-ui';
 
 	import Icon from '../Icon/Icon.svelte';
-	import { useCollapsible } from './useCollapsible.svelte.ts';
+	import { useCollapsible } from './useCollapsible.ts';
 
 	interface Props extends HTMLButtonAttributes {
 		/** Element id. `null` is not accepted. */

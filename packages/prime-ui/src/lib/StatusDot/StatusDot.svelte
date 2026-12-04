@@ -14,6 +14,8 @@ An 8px dot showing a state, gray when there is none. It is a `role="img"` named 
 	import type { AccessibleName } from '../accessible-name.ts';
 	import type { StatusDotState, StatusDotVariant } from './status-dot.ts';
 
+	import { STATE_CLASSES } from './status-dot.ts';
+
 	interface Props extends Omit<HTMLAttributes<HTMLSpanElement>, 'aria-label' | 'aria-labelledby'> {
 		/** Which state to show. Leave it out for the gray dot. */
 		state?: StatusDotState;
@@ -22,14 +24,6 @@ An 8px dot showing a state, gray when there is none. It is a `role="img"` named 
 		/** Replaces the dot with an animated glyph in the state's color, on the same 8px box. @default false */
 		working?: boolean;
 	}
-
-	const STATE_CLASSES: Record<StatusDotState, string> = {
-		info: 'status-dot-info',
-		warning: 'status-dot-warning',
-		success: 'status-dot-success',
-		danger: 'status-dot-danger',
-		disabled: 'status-dot-disabled'
-	};
 
 	const {
 		state,

@@ -23,12 +23,13 @@ export const INTERACTIVE_DESCENDANT_SELECTOR = [
  * @param target The event's `target`.
  * @param container The element whose own handling the interactive descendant opts out of.
  */
-export const interactiveDescendantAt = (
+export function findInteractiveDescendant(
 	target: EventTarget | null,
 	container: Element
-): Element | null => {
+): Element | null {
 	const element =
 		target instanceof Element ? target.closest(INTERACTIVE_DESCENDANT_SELECTOR) : null;
+
 	if (element === null || element === container || !container.contains(element)) return null;
 	return element;
-};
+}

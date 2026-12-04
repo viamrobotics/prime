@@ -17,12 +17,15 @@ Built on [bits-ui `Tooltip`](https://bits-ui.com/docs/components/tooltip).
 ```
 -->
 <script lang="ts">
-	import type { Attachment } from 'svelte/attachments';
 	import type { HTMLAttributes } from 'svelte/elements';
 
 	import { Tooltip } from 'bits-ui';
 
-	import { INTERACTIVE_DESCENDANT_SELECTOR } from '../interactive-descendant.ts';
+	import {
+		BUTTON_ONLY_ATTRIBUTES,
+		describeFocusable,
+		type FocusHandlers
+	} from './tooltip-trigger.ts';
 
 	interface Props extends HTMLAttributes<HTMLSpanElement> {
 		/** Element id. `null` is not accepted. */
@@ -30,40 +33,6 @@ Built on [bits-ui `Tooltip`](https://bits-ui.com/docs/components/tooltip).
 	}
 
 	const { id, children, ...restProps }: Props = $props();
-
-	type FocusHandlers = Partial<
-		Record<'onfocus' | 'onblur' | 'onfocusin' | 'onfocusout', (event: FocusEvent) => void>
-	>;
-
-	const BUTTON_ONLY_ATTRIBUTES = {
-		type: undefined,
-		disabled: undefined,
-		tabindex: undefined,
-		'aria-describedby': undefined,
-		onfocus: undefined,
-		onblur: undefined
-	};
-
-	// aria-describedby on the span would name nothing: the span is not what a screen reader focuses.
-	const describeFocusable =
-		(describedBy: unknown): Attachment<HTMLSpanElement> =>
-		(span) => {
-			const contentId = typeof describedBy === 'string' ? describedBy : undefined;
-			const target = contentId ? span.querySelector(INTERACTIVE_DESCENDANT_SELECTOR) : null;
-			if (!target || !contentId) return;
-
-			const existing = target.getAttribute('aria-describedby');
-			target.setAttribute('aria-describedby', existing ? `${existing} ${contentId}` : contentId);
-
-			return () => {
-				const remaining = (target.getAttribute('aria-describedby') ?? '')
-					.split(' ')
-					.filter((token) => token && token !== contentId)
-					.join(' ');
-				if (remaining) target.setAttribute('aria-describedby', remaining);
-				else target.removeAttribute('aria-describedby');
-			};
-		};
 </script>
 
 <Tooltip.Trigger {id} {...restProps}>

@@ -18,10 +18,10 @@ and the children are the content, set in small monospace type.
 	interface Props extends HTMLAttributes<HTMLDivElement> {
 		/** Element id. `null` is not accepted. */
 		id?: string;
-		/** Whether the content is shown. Two-way bindable. @default false */
-		open?: boolean;
 		/** The trigger label. @default 'Details' */
 		summary?: string;
+		/** Whether the content is shown. Two-way bindable. @default false */
+		open?: boolean;
 	}
 
 	let {

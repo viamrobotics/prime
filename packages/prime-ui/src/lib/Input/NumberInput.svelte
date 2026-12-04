@@ -30,9 +30,6 @@ in place of the browser's spin buttons.
 		HTMLInputAttributes,
 		'value' | 'min' | 'max' | 'step' | 'type' | 'children' | 'class'
 	> {
-		/** Current value. An empty field is `undefined`. */
-		value?: number;
-
 		/** The minimum allowed value. */
 		min?: number;
 
@@ -52,6 +49,9 @@ in place of the browser's spin buttons.
 		 * Classes for the root element: the frame on its own, or the input inside an `Input.Group`.
 		 */
 		class?: ClassValue;
+
+		/** Current value. An empty field is `undefined`. */
+		value?: number;
 	}
 
 	let {
@@ -85,11 +85,6 @@ in place of the browser's spin buttons.
 	$effect(() => removeNumberInput);
 
 	// The browser's spin buttons give way to the stepper the group renders.
-	const SPIN_BUTTON_CLASSES = [
-		'group-has-[>[data-number-stepper]]/input:[appearance:textfield]',
-		'group-has-[>[data-number-stepper]]/input:[&::-webkit-inner-spin-button]:appearance-none',
-		'group-has-[>[data-number-stepper]]/input:[&::-webkit-outer-spin-button]:appearance-none'
-	];
 </script>
 
 {#snippet field()}
@@ -99,7 +94,13 @@ in place of the browser's spin buttons.
 		type="number"
 		bind:value={() => value ?? null, (next) => (value = next ?? undefined)}
 		{readonly}
-		class={['input', SPIN_BUTTON_CLASSES, isGrouped && extraClasses]}
+		class={[
+			'input',
+			'group-has-[>[data-number-stepper]]/input:[appearance:textfield]',
+			'group-has-[>[data-number-stepper]]/input:[&::-webkit-inner-spin-button]:appearance-none',
+			'group-has-[>[data-number-stepper]]/input:[&::-webkit-outer-spin-button]:appearance-none',
+			isGrouped && extraClasses
+		]}
 		{@attach accessibleNameWarning('NumberInput')}
 	/>
 {/snippet}

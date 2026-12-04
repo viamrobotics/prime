@@ -4,7 +4,7 @@ import { classifyPress, HOLD_TO_DRAG_MS } from './classify-press.ts';
 import { isInSameRoot } from './root-scope.ts';
 import type { DragPoint } from './drag.svelte.ts';
 import type { DragSource } from './drag-source.ts';
-import type { PaneContext } from './usePane.svelte.ts';
+import type { PaneContext } from './usePane.ts';
 
 const DRAG_START_THRESHOLD_PX = 4;
 

@@ -26,8 +26,8 @@ The border darkens while the calendar is open.
 
 	import { accessibleNameWarning } from '../accessible-name-warning.ts';
 	import { FieldStates, type FieldState } from '../Field/state.ts';
-	import { controlName, useField } from '../Field/useField.svelte.ts';
-	import { useDateRangePicker, useDateRangePickerFrame } from './useDateRangePicker.svelte.ts';
+	import { resolveControlName, useField } from '../Field/useField.svelte.ts';
+	import { useDateRangePicker, useDateRangePickerFrame } from './useDateRangePicker.ts';
 
 	interface Props extends HTMLAttributes<HTMLDivElement> {
 		/** Element id. `null` is not accepted. */
@@ -49,7 +49,7 @@ The border darkens while the calendar is open.
 	}: Props = $props();
 
 	const field = useField();
-	const name = $derived(controlName(field, { ariaLabel, ariaLabelledBy }));
+	const name = $derived(resolveControlName(field, { ariaLabel, ariaLabelledBy }));
 	const picker = useDateRangePicker();
 	const frame = useDateRangePickerFrame();
 	const frameProps = $derived(frame?.() ?? {});
@@ -60,13 +60,13 @@ The border darkens while the calendar is open.
 	});
 
 	// bits-ui marks a segment invalid only for a date outside the bounds, and never required.
-	const segmentState = (part: string) => {
+	function resolveSegmentState(part: string) {
 		if (part === 'literal') return {};
 		return {
 			'aria-invalid': currentState === FieldStates.Error || undefined,
 			'aria-required': picker?.required || undefined
 		};
-	};
+	}
 </script>
 
 {#snippet dateSegments(type: 'start' | 'end')}
@@ -74,7 +74,7 @@ The border darkens while the calendar is open.
 		{#snippet child({ props, segments })}
 			<span {...props} class="flex items-center">
 				{#each segments as { part, value }, index (index)}
-					<DateRangePicker.Segment {part} class="date-segment" {...segmentState(part)}>
+					<DateRangePicker.Segment {part} class="date-segment" {...resolveSegmentState(part)}>
 						{value}
 					</DateRangePicker.Segment>
 				{/each}

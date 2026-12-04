@@ -32,7 +32,7 @@ Built on [bits-ui `Select`](https://bits-ui.com/docs/components/select) with `ty
 	import type { SelectOption } from './option.ts';
 
 	import { useField } from '../Field/useField.svelte.ts';
-	import { provideSelect } from './useSelect.svelte.ts';
+	import { provideSelect } from './useSelect.ts';
 
 	interface Props {
 		/**
@@ -42,9 +42,6 @@ Built on [bits-ui `Select`](https://bits-ui.com/docs/components/select) with `ty
 		 */
 		items?: SelectOption[];
 
-		/** The selected values, in the order they were picked. Two-way bindable. */
-		value?: string[];
-
 		/** Name for form submission. Submits one input per selected value. */
 		name?: string;
 
@@ -53,6 +50,9 @@ Built on [bits-ui `Select`](https://bits-ui.com/docs/components/select) with `ty
 
 		/** Require at least one selection. Defaults to the enclosing field's `required`. */
 		required?: boolean;
+
+		/** The selected values, in the order they were picked. Two-way bindable. */
+		value?: string[];
 
 		/** The `MultiSelect.*` parts. */
 		children?: Snippet;

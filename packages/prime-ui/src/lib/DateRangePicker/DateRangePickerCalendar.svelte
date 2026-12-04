@@ -24,9 +24,9 @@ chevrons. The calendar's accessible name is its `aria-label` followed by the mon
 	import { mdiChevronLeft, mdiChevronRight } from '@mdi/js';
 	import { DateRangePicker } from 'bits-ui';
 
-	import { monthButtonName } from '../DatePicker/month-button-name.ts';
+	import { formatMonthButtonName } from '../DatePicker/month-button-name.ts';
 	import Icon from '../Icon/Icon.svelte';
-	import { useDateRangePicker } from './useDateRangePicker.svelte.ts';
+	import { useDateRangePicker } from './useDateRangePicker.ts';
 
 	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
 		/** Element id. `null` is not accepted. */
@@ -64,8 +64,8 @@ chevrons. The calendar's accessible name is its `aria-label` followed by the mon
 		};
 	});
 
-	const previousMonthName = $derived(monthButtonName(-1, picker?.locale));
-	const nextMonthName = $derived(monthButtonName(1, picker?.locale));
+	const previousMonthName = $derived(formatMonthButtonName(-1, picker?.locale));
+	const nextMonthName = $derived(formatMonthButtonName(1, picker?.locale));
 </script>
 
 <DateRangePicker.Calendar class={['text-sm text-default select-none', extraClasses]} {...restProps}>

@@ -34,7 +34,7 @@ its container's width, and `class` lands on the trigger:
 
 	import type { ChildlessSelectProps, ComposedSelectProps, SelectName } from './select-props.ts';
 
-	import { provideSelectItems } from './select-items.ts';
+	import { provideSelectItems } from './useSelectItems.ts';
 	import SelectDefaultTree from './SelectDefaultTree.svelte';
 
 	type RootProps = Omit<ComponentProps<typeof PrimeMultiSelect>, 'children'>;

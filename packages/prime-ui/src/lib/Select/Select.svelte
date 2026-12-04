@@ -29,7 +29,7 @@ Built on [bits-ui `Select`](https://bits-ui.com/docs/components/select).
 	import type { SelectOption } from './option.ts';
 
 	import { useField } from '../Field/useField.svelte.ts';
-	import { provideSelect } from './useSelect.svelte.ts';
+	import { provideSelect } from './useSelect.ts';
 
 	interface Props {
 		/**
@@ -39,9 +39,6 @@ Built on [bits-ui `Select`](https://bits-ui.com/docs/components/select).
 		 * entry without opening it.
 		 */
 		items?: SelectOption[];
-
-		/** The selected value. Two-way bindable. */
-		value?: string;
 
 		/** Name for form submission. */
 		name?: string;
@@ -55,6 +52,9 @@ Built on [bits-ui `Select`](https://bits-ui.com/docs/components/select).
 		// `allowDeselect` is bits-ui's name. No native or standard name exists to prefer.
 		/** Allow clicking the selected item again to clear it. @default false */
 		allowDeselect?: boolean;
+
+		/** The selected value. Two-way bindable. */
+		value?: string;
 
 		/** The `Select.*` parts. */
 		children?: Snippet;

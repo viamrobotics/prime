@@ -6,7 +6,8 @@
 	import * as toast from '@zag-js/toast';
 
 	import { Banner } from '../Banner/banner.ts';
-	import { notifyVariantOf, type NotifyMeta } from './useNotify.svelte.ts';
+	import { COUNTDOWN_STEP_MS } from './notify.ts';
+	import { typeToNotifyVariant, type NotifyMeta } from './useNotify.ts';
 
 	interface Props {
 		item: toast.Props<string | Snippet>;
@@ -14,8 +15,6 @@
 		index: number;
 		parent: toast.GroupService;
 	}
-
-	const COUNTDOWN_STEP_MS = 100;
 
 	const { item, index, parent }: Props = $props();
 
@@ -34,7 +33,7 @@
 		> & { id?: string | null }
 	);
 
-	const variant = $derived(notifyVariantOf(api.type));
+	const variant = $derived(typeToNotifyVariant(api.type));
 	const description = $derived(item.description);
 	const meta = $derived(item.meta as NotifyMeta | undefined);
 	const progress = $derived(variant === 'pending' ? meta?.progress : undefined);
@@ -53,6 +52,7 @@
 		const timer = setInterval(() => {
 			if (!api.paused) elapsed += COUNTDOWN_STEP_MS;
 		}, COUNTDOWN_STEP_MS);
+
 		return () => clearInterval(timer);
 	});
 </script>

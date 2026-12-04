@@ -32,11 +32,11 @@ Built on [bits-ui `Tabs`](https://bits-ui.com/docs/components/tabs).
 		/** Element id. `null` is not accepted. */
 		id?: string;
 
-		/** The selected tab's `value`. Two-way bindable. Defaults to the leftmost tab's. */
-		value?: string;
-
 		/** The strip's look. `file` is compact, boxed tabs like an editor's file tabs. @default 'underline' */
 		variant?: TabsVariant;
+
+		/** The selected tab's `value`. Two-way bindable. Defaults to the leftmost tab's. */
+		value?: string;
 	}
 
 	let {
