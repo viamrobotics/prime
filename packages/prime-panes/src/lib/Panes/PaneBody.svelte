@@ -10,7 +10,7 @@ It is optional. Without it the tabs still work and nothing claims the `tabpanel`
 	import type { Attachment } from 'svelte/attachments';
 	import type { HTMLAttributes } from 'svelte/elements';
 
-	import { usePane } from './usePanes.svelte.ts';
+	import { usePane } from './usePane.svelte.ts';
 
 	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'role'> {
 		/**
@@ -35,9 +35,9 @@ It is optional. Without it the tabs still work and nothing claims the `tabpanel`
 
 <div
 	{...rest}
-	id={isTabPanel ? pane.panelId(pane.paneId) : rest.id}
+	id={isTabPanel ? pane.formatPanelId(pane.paneId) : rest.id}
 	role={isTabPanel ? 'tabpanel' : undefined}
-	aria-labelledby={isTabPanel ? pane.tabId(pane.paneId) : rest['aria-labelledby']}
+	aria-labelledby={isTabPanel ? pane.formatTabId(pane.paneId) : rest['aria-labelledby']}
 	{@attach registerBody}
 >
 	{@render children()}

@@ -1,8 +1,9 @@
 <script lang="ts" generics="TData">
 	import type { Snippet } from 'svelte';
 
+	import type { DragPoint } from './drag.svelte.ts';
+	import { GHOST_OFFSET_PX } from './drag-ghost.ts';
 	import type { DragPreview } from './drag-preview.ts';
-	import type { DragPoint } from './usePanes.svelte.ts';
 
 	interface Props {
 		point: DragPoint;
@@ -10,13 +11,11 @@
 		dragPreview?: Snippet<[DragPreview<TData>]>;
 	}
 
-	const GHOST_OFFSET_PX = 12;
-
-	const showInTopLayer = (node: HTMLElement) => {
-		node.showPopover();
-	};
-
 	const { point, preview, dragPreview }: Props = $props();
+
+	function showInTopLayer(node: HTMLElement) {
+		node.showPopover();
+	}
 </script>
 
 <!-- The UA popover styles (centering margin, inset, border, padding, CanvasText color) are reset so only the translate positions it. -->

@@ -1,43 +1,55 @@
 <script lang="ts" generics="TData">
 	import { onMount, tick } from 'svelte';
 
-	import { useFloatEntryId } from '../FloatPanes/float-entry-context.ts';
-
-	import { getDragRegion, insertionIndexAt, stackSideOf } from '../drop-region.ts';
+	import {
+		computeDragRegion,
+		computeInsertionIndex,
+		computeStackSide,
+		containsPoint
+	} from '../drop-region.ts';
 	import type { DropRect } from '../drop-region.ts';
+	import { useFloatEntryId } from '../FloatPanes/float-entry-context.ts';
 	import type { PaneNode, StackNode } from '../layout.ts';
-
-	import { edgeOfArrow } from './arrow-regions.ts';
-	import { createAttachedElements } from './attached-elements.ts';
-	import { INDICATOR_CLASSES_BY_REGION } from './indicator-geometry.ts';
-	import { floatName, movingNotice, reorderedMessage } from './move-wording.ts';
-	import type { PaneState } from './pane-state.ts';
-	import MoveTarget from './MoveTarget.svelte';
-	import { isInSameRoot } from './root-scope.ts';
 	import { reorderPane, selectPane } from '../tree.ts';
-	import { providePane, usePanes } from './usePanes.svelte.ts';
-	import type { DragPoint, DragSource, TabInsertion } from './usePanes.svelte.ts';
+
+	import { findArrowEdge } from './arrow-regions.ts';
+	import { createAttachedElements } from './attached-elements.ts';
+	import type { DragPoint } from './drag.svelte.ts';
+	import type { DragSource } from './drag-source.ts';
+	import { INDICATOR_CLASSES_BY_REGION } from './indicator-geometry.ts';
+	import { formatFloatName, formatMovingNotice, formatReorderedMessage } from './move-wording.ts';
+	import MoveTarget from './MoveTarget.svelte';
+	import { isInKeyControl, LAYER_SWITCH_KEY } from './pane-frame.ts';
+	import type { PaneState } from './pane-state.ts';
+	import { isInSameRoot } from './root-scope.ts';
+	import type { TabInsertion } from './tab-list.ts';
+	import { providePane } from './usePane.svelte.ts';
+	import { usePanes } from './usePanes.svelte.ts';
 
 	interface Props {
 		node: PaneNode<TData>;
 		stack?: StackNode<TData>;
 	}
 
-	const KEY_CONTROLS = 'input, select, textarea, [contenteditable]';
-	const LAYER_SWITCH_KEY = 'F6';
-
 	const { node, stack }: Props = $props();
 
 	const context = usePanes();
 	const floatEntryId = useFloatEntryId();
 
+	const moveTriggers = createAttachedElements();
+	const tabLists = createAttachedElements();
+	const dropRegions = createAttachedElements();
+	const bodies = createAttachedElements();
+	let moveTriggerElements: HTMLElement[] = [];
+
 	let dropRegionCount = $state(0);
 	let tabListCount = $state(0);
 	let moveInsertion = $state.raw<TabInsertion>();
+	let wrapper = $state<HTMLElement>();
 
 	const isShown = $derived(stack === undefined || stack.activeId === node.id);
 	const isMoving = $derived.by(() => {
-		const source = context.movingSource;
+		const source = context.move.source;
 		if (source === undefined || !isShown) return false;
 		switch (source.type) {
 			case 'stack':
@@ -48,20 +60,31 @@
 				return source satisfies never;
 		}
 	});
+
 	const movingNoticeText = $derived(
-		isMoving && context.movingLabel !== undefined ? movingNotice(context.movingLabel) : undefined
+		isMoving && context.move.label !== undefined
+			? formatMovingNotice(context.move.label)
+			: undefined
 	);
+
 	const destination = $derived(
-		context.destinationFor(node, stack, {
+		context.move.findDestination(node, stack, {
 			hasStackRegion: dropRegionCount > 0,
 			hasTabList: tabListCount > 0
 		})
 	);
-	const dragPress = $derived(context.dragPress?.paneId === node.id ? context.dragPress : undefined);
+
+	const dragPress = $derived(
+		context.drag.press?.paneId === node.id ? context.drag.press : undefined
+	);
+
 	const isDragArmed = $derived(dragPress?.phase === 'armed');
-	const dragOver = $derived(context.dragOver?.paneId === node.id ? context.dragOver : undefined);
+	const dragOver = $derived(context.drag.over?.paneId === node.id ? context.drag.over : undefined);
 	// A stacked pane previews the drop as a tab in its strip, and a tint over the region would only hide the tab labels.
 	const showsPreviewTab = $derived(dragOver?.target.region === 'stack' && stack !== undefined);
+	const dropIndicatorStyle = $derived(
+		dragOver?.target.region === 'stack' ? formatCurrentStackZoneStyle() : undefined
+	);
 
 	const paneState: PaneState = {
 		get isStacked() {
@@ -81,33 +104,92 @@
 		}
 	};
 
-	let wrapper = $state<HTMLElement>();
+	providePane({
+		paneId: () => node.id,
+		stack: () => stack,
+		moveInsertion: () => moveInsertion,
+		isDragArmed: () => isDragArmed,
+		hasTabList: () => tabListCount > 0,
+		isMoving: (source) => context.move.isMoving(source, node.id),
+		buildSource,
+		holdDrag: (source) => context.drag.hold(node.id, source),
+		armDrag: (source) => context.drag.arm(node.id, source),
+		disarmDrag: context.drag.disarm,
+		startDrag: context.drag.start,
+		moveDrag: context.drag.move,
+		finishDrag: context.drag.finish,
+		cancelDrag: context.drag.cancel,
+		setDragShift: context.drag.setShift,
+		toggleMove,
+		registerMoveTrigger: (trigger, target) => {
+			const detach = moveTriggers.attach(trigger);
+			moveTriggerElements = [...moveTriggerElements, trigger];
+			context.registry.recordMoveTrigger(node.id, target);
+			return () => {
+				detach();
+				moveTriggerElements = moveTriggerElements.filter((element) => element !== trigger);
+			};
+		},
+		registerTabList: (tabList) => {
+			const detach = tabLists.attach(tabList);
+			tabListCount += 1;
+			return () => {
+				detach();
+				tabListCount -= 1;
+			};
+		},
+		registerDropRegion: (region) => {
+			const detach = dropRegions.attach(region);
+			dropRegionCount += 1;
+			return () => {
+				detach();
+				dropRegionCount -= 1;
+			};
+		},
+		registerBody: bodies.attach,
+		registerPanel: () => context.registry.registerPanel(node.id),
+		formatTabId: (paneId) => formatOwnedTabId(node.id, paneId),
+		formatPanelId,
+		select,
+		reorder
+	});
 
-	const tabIdIn = (ownerId: string, paneId: string) =>
-		`${context.idPrefix}-tab-${ownerId}-${paneId}`;
-	const tabId = (paneId: string) => tabIdIn(node.id, paneId);
-	const panelIdOf = (paneId: string) => `${context.idPrefix}-panel-${paneId}`;
+	onMount(() =>
+		context.registry.registerPane(node.id, {
+			layer: floatEntryId,
+			focus: () => (moveTriggers.latest ?? wrapper)?.focus(),
+			focusWrapper: () => wrapper?.focus(),
+			bounds: () => wrapper?.getBoundingClientRect(),
+			rootBounds: measureRootBounds,
+			element: () => wrapper,
+			firstMoveRegion: () => destination?.regions[0]
+		})
+	);
 
-	const moveTriggers = createAttachedElements();
-	const tabLists = createAttachedElements();
-	const dropRegions = createAttachedElements();
-	const bodies = createAttachedElements();
-	let moveTriggerElements: HTMLElement[] = [];
+	onMount(() => wrapper && context.registry.registerDropSurface(node.id, wrapper, findDropTarget));
+
+	function formatOwnedTabId(ownerId: string, paneId: string) {
+		return `${context.idPrefix}-tab-${ownerId}-${paneId}`;
+	}
+
+	function formatPanelId(paneId: string) {
+		return `${context.idPrefix}-panel-${paneId}`;
+	}
 
 	function toggleMove(source: DragSource) {
-		if (context.isMoving(source, node.id)) {
-			context.cancelMove();
+		if (context.move.isMoving(source, node.id)) {
+			context.move.cancel();
 		} else {
-			context.startMove(node.id, source);
+			context.move.start(node.id, source);
 		}
 	}
 
 	function focusTabAfterRender(paneId: string) {
-		void tick().then(() => document.getElementById(tabIdIn(paneId, paneId))?.focus());
+		void tick().then(() => document.getElementById(formatOwnedTabId(paneId, paneId))?.focus());
 	}
 
 	function select(paneId: string) {
-		context.abandonMove();
+		context.move.abandon();
 		const isAccepted = context.update((root) => selectPane(root, paneId));
 		if (!isAccepted) return;
 		// Selecting swaps which pane renders, so the tab that held focus may be gone.
@@ -117,19 +199,20 @@
 	function reorder(paneId: string, index: number) {
 		if (stack === undefined) return;
 
-		context.abandonMove();
+		context.move.abandon();
 		const isAccepted = context.update((root) =>
 			selectPane(reorderPane(root, paneId, index), paneId)
 		);
+
 		if (!isAccepted) return;
 
 		const position = { position: index + 1, total: stack.panes.length };
-		context.notify(reorderedMessage(context.labelFor(paneId), position));
+		context.move.notify(formatReorderedMessage(context.resolvePaneLabel(paneId), position));
 		// Showing the moved pane can remount the pane that held focus.
 		focusTabAfterRender(paneId);
 	}
 
-	function sourceFor(type: DragSource['type']): DragSource {
+	function buildSource(type: DragSource['type']): DragSource {
 		switch (type) {
 			case 'stack':
 				return stack ? { type, id: stack.id } : { type: 'pane', id: node.id };
@@ -144,98 +227,28 @@
 		}
 	}
 
-	providePane({
-		get stack() {
-			return stack;
-		},
-		get moveInsertion() {
-			return moveInsertion;
-		},
-		get paneId() {
-			return node.id;
-		},
-		get hasTabList() {
-			return tabListCount > 0;
-		},
-		tabId,
-		reorder,
-		panelId: panelIdOf,
-		registerPanel: () => context.registerPanel(node.id),
-		select,
-		registerTabList(tabList) {
-			const detach = tabLists.attach(tabList);
-			tabListCount += 1;
-			return () => {
-				detach();
-				tabListCount -= 1;
-			};
-		},
-		registerDropRegion(region) {
-			const detach = dropRegions.attach(region);
-			dropRegionCount += 1;
-			return () => {
-				detach();
-				dropRegionCount -= 1;
-			};
-		},
-		registerBody: bodies.attach,
-		isMoving: (source) => context.isMoving(source, node.id),
-		get isDragArmed() {
-			return isDragArmed;
-		},
-		sourceFor,
-		holdDrag: (source) => context.holdDrag(node.id, source),
-		armDrag: (source) => context.armDrag(node.id, source),
-		disarmDrag: context.disarmDrag,
-		startDrag: context.startDrag,
-		moveDrag: context.moveDrag,
-		finishDrag: context.finishDrag,
-		cancelDrag: context.cancelDrag,
-		setDragShift: context.setDragShift,
-		toggleMove,
-		registerMoveTrigger(trigger, target) {
-			const detach = moveTriggers.attach(trigger);
-			moveTriggerElements = [...moveTriggerElements, trigger];
-			context.recordMoveTrigger(node.id, target);
-			return () => {
-				detach();
-				moveTriggerElements = moveTriggerElements.filter((element) => element !== trigger);
-			};
-		}
-	});
-
 	// The root element is the last ancestor whose parent belongs to another root, or to none.
-	function rootBounds() {
+	function measureRootBounds() {
 		let element: Element | null = wrapper ?? null;
 		while (element?.parentElement && isInSameRoot(element, element.parentElement)) {
 			element = element.parentElement;
 		}
+
 		return element?.getBoundingClientRect();
 	}
 
-	onMount(() =>
-		context.registerPane(node.id, {
-			focus: () => (moveTriggers.latest ?? wrapper)?.focus(),
-			focusWrapper: () => wrapper?.focus(),
-			bounds: () => wrapper?.getBoundingClientRect(),
-			rootBounds,
-			layer: floatEntryId,
-			element: () => wrapper,
-			firstMoveRegion: () => destination?.regions[0]
-		})
-	);
-
 	// The client x that `offsetLeft` counts from for the children of `tabList`.
-	function offsetOriginOf(tabList: HTMLElement, child: HTMLElement) {
+	function measureOffsetOrigin(tabList: HTMLElement, child: HTMLElement) {
 		const { left } = tabList.getBoundingClientRect();
 		if (child.offsetParent === tabList) return left + tabList.clientLeft - tabList.scrollLeft;
 		return left - tabList.offsetLeft;
 	}
 
-	function tabRectsIn(tabList: HTMLElement, liftedId: string | undefined): DropRect[] {
+	function measureTabRects(tabList: HTMLElement, liftedId: string | undefined): DropRect[] {
 		const elements = [
 			...tabList.querySelectorAll<HTMLElement>('[data-tab-pane-id], [data-tab-preview]')
 		];
+
 		const rects: DropRect[] = [];
 		let vacatedWidth = 0;
 
@@ -249,141 +262,126 @@
 			}
 			// Offsets, not bounding rects, which include the transform of a running shift animation.
 			rects.push({
-				left: offsetOriginOf(tabList, element) + element.offsetLeft - vacatedWidth,
+				left: measureOffsetOrigin(tabList, element) + element.offsetLeft - vacatedWidth,
 				top: element.offsetTop,
 				width: element.offsetWidth,
 				height: element.offsetHeight
 			});
 		});
+
 		return rects;
 	}
 
 	function isPointIn(rect: DOMRect | undefined, { clientX, clientY }: DragPoint) {
-		return (
-			rect !== undefined &&
-			clientX >= rect.left &&
-			clientX < rect.right &&
-			clientY >= rect.top &&
-			clientY < rect.bottom
-		);
+		return rect !== undefined && containsPoint(rect, clientX, clientY);
 	}
 
-	function bodyRectOf() {
+	function measureBodyRect() {
 		return (bodies.latest ?? wrapper)!.getBoundingClientRect();
 	}
 
 	// The x of the pointer maps onto the tabs over them, and over a region along the top or bottom of the pane. A region down a side has no such mapping, so a drop there appends.
-	function tabIndexAt(point: DragPoint, liftedId: string | undefined) {
+	function findTabIndex(point: DragPoint, liftedId: string | undefined) {
 		const tabList = tabLists.latest;
 		if (!stack || !tabList) return undefined;
 
 		const regionRect = dropRegions.latest?.getBoundingClientRect();
-		const regionSide = regionRect && stackSideOf(regionRect, bodyRectOf());
+		const regionSide = regionRect && computeStackSide(regionRect, measureBodyRect());
 		const isAlongRegion =
 			isPointIn(regionRect, point) && (regionSide === 'top' || regionSide === 'bottom');
 		if (!isPointIn(tabList.getBoundingClientRect(), point) && !isAlongRegion) return undefined;
 
-		return insertionIndexAt(point.clientX, tabRectsIn(tabList, liftedId));
+		return computeInsertionIndex(point.clientX, measureTabRects(tabList, liftedId));
 	}
 
-	function dropTargetAt(point: DragPoint) {
+	function findDropTarget(point: DragPoint) {
 		if (wrapper === undefined) return undefined;
 
-		const { dragSource } = context;
+		const dragSource = context.drag.source;
 		const liftedId = dragSource?.type === 'pane' ? dragSource.id : undefined;
 		const isOwnStack = stack?.panes.some((stacked) => stacked.id === liftedId) ?? false;
-		const region = getDragRegion(point.clientX, point.clientY, {
-			bodyRect: bodyRectOf(),
+		const region = computeDragRegion(point.clientX, point.clientY, {
+			bodyRect: measureBodyRect(),
 			regionRect: dropRegions.latest?.getBoundingClientRect(),
 			tabListRect: tabLists.latest?.getBoundingClientRect(),
 			isOwnStack
 		});
-		const index = region === 'stack' ? tabIndexAt(point, liftedId) : undefined;
-		return context.dropTargetFor(node, stack, region, index);
+
+		const index = region === 'stack' ? findTabIndex(point, liftedId) : undefined;
+		return context.drag.findTarget(node, stack, region, index);
 	}
 
-	function moveTabIndexAt(clientX: number, clientY: number) {
-		const { movingSource } = context;
+	function findMoveTabIndex(clientX: number, clientY: number) {
+		const movingSource = context.move.source;
 		const liftedId = movingSource?.type === 'pane' ? movingSource.id : undefined;
-		return tabIndexAt({ clientX, clientY }, liftedId);
+		return findTabIndex({ clientX, clientY }, liftedId);
 	}
 
 	// A reorder moves along the pane's own tabs, so its zone is the tab list and not the drop region.
-	function stackRect() {
+	function measureStackRect() {
 		const zone = destination?.insertion?.isReorder ? tabLists.latest : dropRegions.latest;
 		return zone?.getBoundingClientRect();
 	}
 
-	onMount(() => wrapper && context.registerDropSurface(node.id, wrapper, dropTargetAt));
-
-	// An arrow or F6 inside a control that reads it, such as a text field, is the control's.
-	function isInKeyControl(target: EventTarget | null) {
-		return target instanceof Element && target.closest(KEY_CONTROLS) !== null;
-	}
-
-	function handleKeydown(event: KeyboardEvent) {
-		const edge = edgeOfArrow(event);
+	function onwrapperkeydown(event: KeyboardEvent) {
+		const edge = findArrowEdge(event);
 		if (!isMoving || edge === undefined || event.defaultPrevented) return;
 		if (!isInSameRoot(event.target, event.currentTarget)) return;
 		if (isInKeyControl(event.target)) return;
 
-		if (context.crossToNeighbor(node.id, edge)) event.preventDefault();
+		if (context.move.crossToNeighbor(node.id, edge)) event.preventDefault();
 	}
 
-	function isMoveKeyFor(event: KeyboardEvent) {
-		if (context.movingSource === undefined || event.defaultPrevented) return false;
+	// Covers the moving pane and its destination controls, so the layer switch and the arrows work from either.
+	function onframekeydown(event: KeyboardEvent) {
+		crossLayerByKey(event);
+		holdArrowKey(event);
+	}
+
+	function isMoveKey(event: KeyboardEvent) {
+		if (context.move.source === undefined || event.defaultPrevented) return false;
 		return isInSameRoot(event.target, event.currentTarget) && !isInKeyControl(event.target);
 	}
 
-	function handleLayerKeydown(event: KeyboardEvent) {
-		if (event.key !== LAYER_SWITCH_KEY || !isMoveKeyFor(event)) return;
+	function crossLayerByKey(event: KeyboardEvent) {
+		if (event.key !== LAYER_SWITCH_KEY || !isMoveKey(event)) return;
 
-		if (context.crossToLayer(node.id, event.shiftKey ? -1 : 1)) event.preventDefault();
+		if (context.move.crossToLayer(node.id, event.shiftKey ? -1 : 1)) event.preventDefault();
 	}
 
 	// An arrow that found no destination still belongs to the move, so it never scrolls the page.
 	function holdArrowKey(event: KeyboardEvent) {
-		if (edgeOfArrow(event) !== undefined && isMoveKeyFor(event)) event.preventDefault();
+		if (findArrowEdge(event) !== undefined && isMoveKey(event)) event.preventDefault();
 	}
 
-	// Covers the moving pane and its destination controls, so the layer switch and the arrows work from either.
-	function handleFrameKeydown(event: KeyboardEvent) {
-		handleLayerKeydown(event);
-		holdArrowKey(event);
-	}
-
-	function stackZoneStyleOf(dropRegion: HTMLElement, overlay: HTMLElement) {
+	function formatStackZoneStyle(dropRegion: HTMLElement, overlay: HTMLElement) {
 		const zone = dropRegion.getBoundingClientRect();
 		const overlayRect = overlay.getBoundingClientRect();
 		return `top: ${zone.top - overlayRect.top}px; left: ${zone.left - overlayRect.left}px; width: ${zone.width}px; height: ${zone.height}px`;
 	}
 
-	function moveTriggerAt(clientX: number, clientY: number) {
+	function formatCurrentStackZoneStyle() {
+		const dropRegion = dropRegions.latest;
+		return dropRegion && wrapper ? formatStackZoneStyle(dropRegion, wrapper) : undefined;
+	}
+
+	function findMoveTrigger(clientX: number, clientY: number) {
 		return document
 			.elementsFromPoint(clientX, clientY)
 			.find((element) => moveTriggerElements.some((trigger) => trigger === element));
 	}
-
-	function currentStackZoneStyle() {
-		const dropRegion = dropRegions.latest;
-		return dropRegion && wrapper ? stackZoneStyleOf(dropRegion, wrapper) : undefined;
-	}
-
-	const dropIndicatorStyle = $derived(
-		dragOver?.target.region === 'stack' ? currentStackZoneStyle() : undefined
-	);
 </script>
 
 <!-- This element holds the moving pane and its move targets, so it receives the F6 that crosses layers and the arrows in move mode. The controls inside are the interactive elements. -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="relative isolate size-full min-h-0 min-w-0" onkeydown={handleFrameKeydown}>
+<div class="relative isolate size-full min-h-0 min-w-0" onkeydown={onframekeydown}>
 	<!-- It comes before the wrapper in the DOM, so Tab from the wrapper still reaches the pane's own controls and then the destinations, and Shift+Tab reaches it. -->
-	{#if isMoving && context.isFloatOffered && context.movingLabel !== undefined}
+	{#if isMoving && context.move.isFloatOffered && context.move.label !== undefined}
 		<button
 			type="button"
-			aria-label={floatName(context.movingLabel)}
+			aria-label={formatFloatName(context.move.label)}
 			class="absolute top-2/3 left-1/2 z-40 min-h-6 min-w-6 -translate-x-1/2 cursor-pointer rounded-sm border border-info-dark bg-info-light px-2 py-1 text-xs text-info-dark focus-ring"
-			onclick={() => context.floatMoving()}
+			onclick={() => context.move.float()}
 		>
 			Float
 		</button>
@@ -399,14 +397,14 @@
 		data-drag-armed={isDragArmed ? '' : undefined}
 		inert={destination !== undefined && !isMoving}
 		class="peer relative size-full min-h-0 min-w-0 focus-ring-inset data-drag-armed:outline-2 data-drag-armed:-outline-offset-2 data-drag-armed:outline-info-dark data-drag-armed:outline-solid data-moving:focus:outline-2 data-moving:focus:-outline-offset-2 data-moving:focus:outline-link data-moving:focus:outline-solid"
-		onkeydown={handleKeydown}
+		onkeydown={onwrapperkeydown}
 	>
 		{@render context.pane(node, paneState)}
 		<div
 			data-drop-overlay
 			class={[
 				'absolute inset-0 z-20',
-				context.dragSource === undefined ? 'pointer-events-none' : 'cursor-grabbing'
+				context.drag.source === undefined ? 'pointer-events-none' : 'cursor-grabbing'
 			]}
 		></div>
 		{#if dragOver && !showsPreviewTab}
@@ -435,16 +433,16 @@
 			</p>
 		</div>
 	{/if}
-	{#if destination !== undefined && context.movingLabel !== undefined}
+	{#if destination !== undefined && context.move.label !== undefined}
 		<MoveTarget
 			paneId={node.id}
 			{destination}
-			movingLabel={context.movingLabel}
-			{stackRect}
-			bodyRect={() => bodies.latest?.getBoundingClientRect()}
-			insertionIndexAt={moveTabIndexAt}
+			movingLabel={context.move.label}
+			{measureStackRect}
+			measureBodyRect={() => bodies.latest?.getBoundingClientRect()}
+			findInsertionIndex={findMoveTabIndex}
+			{findMoveTrigger}
 			onpreview={(insertion) => (moveInsertion = insertion)}
-			{moveTriggerAt}
 		/>
 	{/if}
 </div>

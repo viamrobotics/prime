@@ -11,10 +11,10 @@
 		initial?: LayoutNode<PaneData> | undefined;
 		withEmpty?: boolean;
 		handles?: boolean;
-		floatMinSize?: (entry: FloatEntry<PaneData>) => { width: number; height: number };
 		usesPackageMinSize?: boolean;
 		vetoesWrites?: boolean;
 		withFields?: boolean;
+		floatMinSize?: (entry: FloatEntry<PaneData>) => { width: number; height: number };
 	}
 
 	const SMALL_MIN_SIZE = { width: 40, height: 30 };
@@ -23,16 +23,16 @@
 		initial = createFloatLayout(),
 		withEmpty = false,
 		handles = false,
-		floatMinSize = () => SMALL_MIN_SIZE,
 		usesPackageMinSize = false,
 		vetoesWrites = false,
-		withFields = false
+		withFields = false,
+		floatMinSize = () => SMALL_MIN_SIZE
 	}: Props = $props();
 
 	let layout = $derived<LayoutNode<PaneData> | undefined>(initial);
 	let writes = $state(0);
 
-	export function getLayout() {
+	export function readLayout() {
 		return layout;
 	}
 
@@ -52,7 +52,7 @@
 		};
 	}
 
-	export function getWrites() {
+	export function readWrites() {
 		return writes;
 	}
 </script>

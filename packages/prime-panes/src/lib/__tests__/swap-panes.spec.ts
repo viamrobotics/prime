@@ -2,64 +2,29 @@ import { describe, expect, it } from 'vitest';
 
 import { swapPanes } from '../tree.ts';
 import {
-	CAMERA,
-	CAMERA_2,
+	buildCameraLayout,
+	cameraPane,
+	camera2Pane,
 	createLayout,
 	createStackLayout,
 	deepFreeze,
 	expectSplit,
 	ids,
-	SENSOR,
-	SOLO_PANE,
-	split,
-	stack,
+	sensorPane,
+	soloPane,
+	buildStack,
+	buildStackLayout,
 	stackIds,
-	TAB_A1,
-	TAB_A2,
-	TAB_A3,
-	TAB_B1,
-	TAB_B2,
-	TAB_STACK_B,
-	TIME_SERIES
+	tabA1,
+	tabA2,
+	tabA3,
+	tabB1,
+	tabB2,
+	tabStackB,
+	timeSeriesPane
 } from '../../../test/layouts.ts';
 
-import type { LayoutNode } from '../layout.ts';
 import type { PaneData } from '../../../test/layouts.ts';
-
-function cameraLayout(
-	camera: LayoutNode<PaneData>,
-	timeSeries: LayoutNode<PaneData>,
-	sensor: LayoutNode<PaneData>,
-	camera2: LayoutNode<PaneData>
-) {
-	return split(
-		ids.rootSplit,
-		'column',
-		0.3,
-		camera,
-		split(
-			ids.innerSplit,
-			'row',
-			0.6,
-			timeSeries,
-			split(ids.lowerSplit, 'column', 0.5, sensor, camera2)
-		)
-	);
-}
-
-function stackLayout(
-	stackA: LayoutNode<PaneData>,
-	solo: LayoutNode<PaneData>,
-	stackB: LayoutNode<PaneData>
-) {
-	return split(
-		stackIds.rootSplit,
-		'row',
-		0.6,
-		stackA,
-		split(stackIds.sideSplit, 'column', 0.4, solo, stackB)
-	);
-}
 
 describe('swapPanes', () => {
 	it('returns undefined for an undefined root', () => {
@@ -121,7 +86,7 @@ describe('swapPanes', () => {
 
 		const result = swapPanes(root, ids.mycam, ids.mytimeseries);
 
-		expect(result).toEqual(cameraLayout(TIME_SERIES, CAMERA, SENSOR, CAMERA_2));
+		expect(result).toEqual(buildCameraLayout(timeSeriesPane, cameraPane, sensorPane, camera2Pane));
 	});
 
 	it('exchanges two children of the same split and keeps its ratio', () => {
@@ -129,7 +94,7 @@ describe('swapPanes', () => {
 
 		const result = swapPanes(root, ids.mysensor, ids.mycam2);
 
-		expect(result).toEqual(cameraLayout(CAMERA, TIME_SERIES, CAMERA_2, SENSOR));
+		expect(result).toEqual(buildCameraLayout(cameraPane, timeSeriesPane, camera2Pane, sensorPane));
 	});
 
 	it.each([
@@ -140,7 +105,7 @@ describe('swapPanes', () => {
 
 		const result = swapPanes(root, first, second);
 
-		expect(result).toEqual(cameraLayout(SENSOR, TIME_SERIES, CAMERA, CAMERA_2));
+		expect(result).toEqual(buildCameraLayout(sensorPane, timeSeriesPane, cameraPane, camera2Pane));
 	});
 
 	it('keeps the reference of every subtree off the changed paths', () => {
@@ -170,10 +135,10 @@ describe('swapPanes', () => {
 		const result = swapPanes(root, stackIds.tabA1, stackIds.tabA2);
 
 		expect(result).toEqual(
-			stackLayout(
-				stack(stackIds.stackA, [TAB_A2, TAB_A1, TAB_A3], stackIds.tabA1),
-				SOLO_PANE,
-				TAB_STACK_B
+			buildStackLayout(
+				buildStack(stackIds.stackA, [tabA2, tabA1, tabA3], stackIds.tabA1),
+				soloPane,
+				tabStackB
 			)
 		);
 	});
@@ -184,10 +149,10 @@ describe('swapPanes', () => {
 		const result = swapPanes(root, stackIds.tabA1, stackIds.tabA3);
 
 		expect(result).toEqual(
-			stackLayout(
-				stack(stackIds.stackA, [TAB_A3, TAB_A2, TAB_A1], stackIds.tabA2),
-				SOLO_PANE,
-				TAB_STACK_B
+			buildStackLayout(
+				buildStack(stackIds.stackA, [tabA3, tabA2, tabA1], stackIds.tabA2),
+				soloPane,
+				tabStackB
 			)
 		);
 	});
@@ -198,10 +163,10 @@ describe('swapPanes', () => {
 		const result = swapPanes(root, stackIds.solo, stackIds.tabA2);
 
 		expect(result).toEqual(
-			stackLayout(
-				stack(stackIds.stackA, [TAB_A1, SOLO_PANE, TAB_A3], stackIds.solo),
-				TAB_A2,
-				TAB_STACK_B
+			buildStackLayout(
+				buildStack(stackIds.stackA, [tabA1, soloPane, tabA3], stackIds.solo),
+				tabA2,
+				tabStackB
 			)
 		);
 	});
@@ -212,10 +177,10 @@ describe('swapPanes', () => {
 		const result = swapPanes(root, stackIds.solo, stackIds.tabA3);
 
 		expect(result).toEqual(
-			stackLayout(
-				stack(stackIds.stackA, [TAB_A1, TAB_A2, SOLO_PANE], stackIds.tabA2),
-				TAB_A3,
-				TAB_STACK_B
+			buildStackLayout(
+				buildStack(stackIds.stackA, [tabA1, tabA2, soloPane], stackIds.tabA2),
+				tabA3,
+				tabStackB
 			)
 		);
 	});
@@ -226,10 +191,10 @@ describe('swapPanes', () => {
 		const result = swapPanes(root, stackIds.tabA1, stackIds.tabB1);
 
 		expect(result).toEqual(
-			stackLayout(
-				stack(stackIds.stackA, [TAB_B1, TAB_A2, TAB_A3], stackIds.tabA2),
-				SOLO_PANE,
-				stack(stackIds.stackB, [TAB_A1, TAB_B2], stackIds.tabA1)
+			buildStackLayout(
+				buildStack(stackIds.stackA, [tabB1, tabA2, tabA3], stackIds.tabA2),
+				soloPane,
+				buildStack(stackIds.stackB, [tabA1, tabB2], stackIds.tabA1)
 			)
 		);
 	});

@@ -3,7 +3,29 @@ import { render } from 'vitest-browser-svelte';
 import { cdp, commands, page, userEvent } from 'vitest/browser';
 import type { Locator } from 'vitest/browser';
 
-import { ids, layoutRoot, pane } from '../../../../test/layouts.ts';
+import { measureBox } from '../../../../test/geometry.ts';
+import {
+	camera2Pane,
+	cameraPane,
+	ids,
+	layoutRoot,
+	sensorPane,
+	timeSeriesPane
+} from '../../../../test/layouts.ts';
+import {
+	queryButton,
+	queryDestination,
+	queryDestinations,
+	queryMoveTrigger
+} from '../../../../test/locators.ts';
+import {
+	readAnnouncement,
+	readPressedStates,
+	recordDefaultPrevented,
+	startMoveOnFirstDestination,
+	startMoveWithClick,
+	startMoveWithKeyboard
+} from '../../../../test/move-mode.ts';
 import BoundPanes from '../../../../test/fixtures/BoundPanes.svelte';
 import ControlledPanes from '../../../../test/fixtures/ControlledPanes.svelte';
 import ExternalChangePanes from '../../../../test/fixtures/ExternalChangePanes.svelte';
@@ -12,8 +34,6 @@ import SinglePanePanes from '../../../../test/fixtures/SinglePanePanes.svelte';
 import type { LayoutNode } from '../../layout.ts';
 import type { PaneData } from '../../../../test/layouts.ts';
 import type { Point } from '../../../../test/input-commands.ts';
-
-type Received = (LayoutNode<PaneData> | undefined)[];
 
 const DESTINATION_COUNT = 3;
 const ENTER_KEY_CODE = 13;
@@ -25,18 +45,16 @@ const STARTED_CAMERA =
 const RIGHT = { x: '90%', y: '50%' } as const;
 const LINK = 'rgb(0, 102, 204)';
 
-const CAMERA = pane(ids.mycam, 'Camera');
-const TIME_SERIES_PANE = pane(ids.mytimeseries, 'Time series');
-const LOWER_SPLIT = {
+const lowerSplit = {
 	type: 'split',
 	id: ids.lowerSplit,
 	direction: 'column',
 	ratio: 0.5,
-	first: pane(ids.mysensor, 'Sensor stat'),
-	second: pane(ids.mycam2, 'Camera 2')
+	first: sensorPane,
+	second: camera2Pane
 };
 
-const CAMERA_RIGHT_OF_TIME_SERIES = {
+const cameraRightOfTimeSeries = {
 	type: 'split',
 	id: ids.innerSplit,
 	direction: 'row',
@@ -46,64 +64,50 @@ const CAMERA_RIGHT_OF_TIME_SERIES = {
 		id: expect.any(String),
 		direction: 'row',
 		ratio: 0.5,
-		first: TIME_SERIES_PANE,
-		second: CAMERA
+		first: timeSeriesPane,
+		second: cameraPane
 	},
-	second: LOWER_SPLIT
+	second: lowerSplit
 };
 
-const CAMERA_SWAPPED_WITH_TIME_SERIES = {
+const cameraSwappedWithTimeSeries = {
 	type: 'split',
 	id: ids.rootSplit,
 	direction: 'column',
 	ratio: 0.3,
-	first: TIME_SERIES_PANE,
+	first: timeSeriesPane,
 	second: {
 		type: 'split',
 		id: ids.innerSplit,
 		direction: 'row',
 		ratio: 0.6,
-		first: CAMERA,
-		second: LOWER_SPLIT
+		first: cameraPane,
+		second: lowerSplit
 	}
 };
 
-const trigger = (label: string) => page.getByRole('button', { name: `Move ${label}`, exact: true });
-const menuItem = () => page.getByRole('menuitem', { name: 'Move Camera', exact: true });
-const mark = (name: string) => page.getByRole('button', { name, exact: true });
-const destination = (name: string) => page.getByRole('group', { name, exact: true });
-const allDestinations = () => page.getByRole('group', { name: /^Move Camera to / });
-const status = () => page.getByRole('status');
-const announcement = () => status().element().textContent;
-const boxOf = (locator: Locator) => locator.element().getBoundingClientRect().toJSON();
-const pressedStates = () =>
-	page
-		.getByRole('button', { name: /^Move / })
+type Received = (LayoutNode<PaneData> | undefined)[];
+
+function queryMenuItem(): Locator {
+	return page.getByRole('menuitem', { name: 'Move Camera', exact: true });
+}
+
+function readTabStops(group: Locator): (string | null)[] {
+	return group
+		.getByRole('button')
 		.elements()
-		.map((button) => button.getAttribute('aria-pressed'));
+		.filter((button) => button.tabIndex === 0)
+		.map((button) => button.getAttribute('aria-label'));
+}
 
-const startMoveWithClick = () => userEvent.click(trigger('Camera'));
-
-const startMoveWithKeyboard = async (label: string) => {
-	trigger(label).element().focus();
-	await userEvent.keyboard('{Enter}');
-	await expect.element(page.getByMovingPane()).toHaveFocus();
-};
-
-const startMoveOnFirstDestination = async () => {
-	await startMoveWithKeyboard('Camera');
-	await userEvent.keyboard('{Tab}{Tab}');
-	await expect.element(mark('Swap Camera with Time series')).toHaveFocus();
-};
-
-const clickAt = async (target: Locator, at: Point) => {
+async function clickAt(target: Locator, at: Point): Promise<void> {
 	await commands.mouseMove(target.selector, at);
 	await commands.mouseDown();
 	await commands.mouseUp();
-};
+}
 
-const pressRepeatingEnter = () =>
-	cdp().send('Input.dispatchKeyEvent', {
+function pressRepeatingEnter(): Promise<unknown> {
+	return cdp().send('Input.dispatchKeyEvent', {
 		type: 'keyDown',
 		key: 'Enter',
 		code: 'Enter',
@@ -111,34 +115,39 @@ const pressRepeatingEnter = () =>
 		text: '\r',
 		autoRepeat: true
 	});
+}
 
-const recordDefaultPrevented = () => {
-	const results: boolean[] = [];
-	const controller = new AbortController();
-	onTestFinished(() => controller.abort());
-	window.addEventListener('keydown', (event) => results.push(event.defaultPrevented), {
-		signal: controller.signal
-	});
-	return results;
-};
+async function startAndSelectRightEdge(received: Received) {
+	const { component } = render(ControlledPanes, { accept: true, received, handles: true });
+	await startMoveWithKeyboard('Camera');
+	await userEvent.keyboard('{ArrowDown}{ArrowRight}');
+	await expect.element(queryButton('Place Camera right of Time series')).toHaveFocus();
+	return component;
+}
+
+function renderRoleButton() {
+	return render(PanePartsPanes, { variant: 'div-move', moveRole: 'button' });
+}
+
+function renderMenuItem() {
+	return render(PanePartsPanes, { variant: 'div-move', moveRole: 'menuitem' });
+}
+
+async function startMoveFromMenu(): Promise<void> {
+	await userEvent.click(page.getByRole('button', { name: 'Menu for Camera', exact: true }));
+	await userEvent.click(queryMenuItem());
+}
 
 describe('Panes move mode: keyboard', () => {
-	const tabStopsIn = (group: Locator) =>
-		group
-			.getByRole('button')
-			.elements()
-			.filter((button) => button.tabIndex === 0)
-			.map((button) => button.getAttribute('aria-label'));
-
 	it('places the pane beside the destination, giving the layout an edge drop makes', async () => {
 		const { component } = render(BoundPanes, { handles: true });
 		await startMoveOnFirstDestination();
 		await userEvent.keyboard('{ArrowRight}');
-		await expect.element(mark('Place Camera right of Time series')).toHaveFocus();
+		await expect.element(queryButton('Place Camera right of Time series')).toHaveFocus();
 
 		await userEvent.keyboard('{Enter}');
 
-		await expect.poll(() => component.getLayout()).toEqual(CAMERA_RIGHT_OF_TIME_SERIES);
+		await expect.poll(() => component.readLayout()).toEqual(cameraRightOfTimeSeries);
 	});
 
 	it('swaps the pane with the destination that Tab focuses first', async () => {
@@ -148,16 +157,16 @@ describe('Panes move mode: keyboard', () => {
 
 		await userEvent.keyboard('{Enter}');
 
-		await expect.poll(() => received.at(-1)).toEqual(CAMERA_SWAPPED_WITH_TIME_SERIES);
+		await expect.poll(() => received.at(-1)).toEqual(cameraSwappedWithTimeSeries);
 	});
 
 	it('enters move mode with Space', async () => {
 		render(ControlledPanes, { accept: true, handles: true });
-		trigger('Camera').element().focus();
+		queryMoveTrigger('Camera').element().focus();
 
 		await userEvent.keyboard(' ');
 
-		await expect.element(trigger('Camera')).toHaveAttribute('aria-pressed', 'true');
+		await expect.element(queryMoveTrigger('Camera')).toHaveAttribute('aria-pressed', 'true');
 	});
 
 	it('gives each destination one tab stop, visited in layout order after the moving pane handle', async () => {
@@ -165,22 +174,22 @@ describe('Panes move mode: keyboard', () => {
 		await startMoveWithKeyboard('Camera');
 
 		await userEvent.keyboard('{Tab}');
-		await expect.element(trigger('Camera'), { message: 'first stop' }).toHaveFocus();
+		await expect.element(queryMoveTrigger('Camera'), { message: 'first stop' }).toHaveFocus();
 		await userEvent.keyboard('{Tab}');
 		await expect
-			.element(mark('Swap Camera with Time series'), { message: 'second stop' })
+			.element(queryButton('Swap Camera with Time series'), { message: 'second stop' })
 			.toHaveFocus();
 		await userEvent.keyboard('{Tab}');
 		await expect
-			.element(mark('Swap Camera with Sensor stat'), { message: 'third stop' })
+			.element(queryButton('Swap Camera with Sensor stat'), { message: 'third stop' })
 			.toHaveFocus();
 		await userEvent.keyboard('{Tab}');
 		await expect
-			.element(mark('Swap Camera with Camera 2'), { message: 'fourth stop' })
+			.element(queryButton('Swap Camera with Camera 2'), { message: 'fourth stop' })
 			.toHaveFocus();
 
 		expect(
-			[TIME_SERIES, SENSOR_STAT, CAMERA_2].map((name) => tabStopsIn(destination(name)))
+			[TIME_SERIES, SENSOR_STAT, CAMERA_2].map((name) => readTabStops(queryDestination(name)))
 		).toEqual([
 			['Swap Camera with Time series'],
 			['Swap Camera with Sensor stat'],
@@ -194,7 +203,7 @@ describe('Panes move mode: keyboard', () => {
 
 		await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
 
-		await expect.element(trigger('Camera')).toHaveFocus();
+		await expect.element(queryMoveTrigger('Camera')).toHaveFocus();
 	});
 
 	it('returns focus to the moved pane handle after placing', async () => {
@@ -203,7 +212,7 @@ describe('Panes move mode: keyboard', () => {
 
 		await userEvent.keyboard('{ArrowRight}{Enter}');
 
-		await expect.element(trigger('Camera')).toHaveFocus();
+		await expect.element(queryMoveTrigger('Camera')).toHaveFocus();
 	});
 
 	it('leaves an arrow inside a text field of the moving pane to the field', async () => {
@@ -223,9 +232,9 @@ describe('Panes move mode: pointer only', () => {
 		const { component } = render(BoundPanes, { handles: true });
 		await startMoveWithClick();
 
-		await clickAt(destination(TIME_SERIES), RIGHT);
+		await clickAt(queryDestination(TIME_SERIES), RIGHT);
 
-		await expect.poll(() => component.getLayout()).toEqual(CAMERA_RIGHT_OF_TIME_SERIES);
+		await expect.poll(() => component.readLayout()).toEqual(cameraRightOfTimeSeries);
 	});
 
 	it('covers each destination pane', async () => {
@@ -234,27 +243,23 @@ describe('Panes move mode: pointer only', () => {
 		await startMoveWithClick();
 
 		await expect
-			.poll(() => [TIME_SERIES, SENSOR_STAT, CAMERA_2].map((name) => boxOf(destination(name))))
-			.toEqual([ids.mytimeseries, ids.mysensor, ids.mycam2].map((id) => boxOf(page.getByPane(id))));
+			.poll(() =>
+				[TIME_SERIES, SENSOR_STAT, CAMERA_2].map((name) => measureBox(queryDestination(name)))
+			)
+			.toEqual(
+				[ids.mytimeseries, ids.mysensor, ids.mycam2].map((id) => measureBox(page.getByPane(id)))
+			);
 	});
 });
 
 describe('Panes move mode: canceling', () => {
-	const startAndSelectRightEdge = async (received: Received) => {
-		const { component } = render(ControlledPanes, { accept: true, received, handles: true });
-		await startMoveWithKeyboard('Camera');
-		await userEvent.keyboard('{ArrowDown}{ArrowRight}');
-		await expect.element(mark('Place Camera right of Time series')).toHaveFocus();
-		return component;
-	};
-
 	it('ends move mode when Escape follows an arrow selection', async () => {
 		await startAndSelectRightEdge([]);
 
 		await userEvent.keyboard('{Escape}');
 
-		await expect.poll(() => allDestinations().elements()).toHaveLength(0);
-		expect(pressedStates()).toEqual(['false', 'false', 'false', 'false']);
+		await expect.poll(() => queryDestinations('Camera').elements()).toHaveLength(0);
+		expect(readPressedStates()).toEqual(['false', 'false', 'false', 'false']);
 	});
 
 	it('focuses the trigger when Escape follows an arrow selection', async () => {
@@ -262,7 +267,7 @@ describe('Panes move mode: canceling', () => {
 
 		await userEvent.keyboard('{Escape}');
 
-		await expect.element(trigger('Camera')).toHaveFocus();
+		await expect.element(queryMoveTrigger('Camera')).toHaveFocus();
 	});
 
 	it('leaves the layout unchanged and writes nothing when Escape follows an arrow selection', async () => {
@@ -271,36 +276,32 @@ describe('Panes move mode: canceling', () => {
 
 		await userEvent.keyboard('{Escape}');
 
-		await expect.poll(() => allDestinations().elements()).toHaveLength(0);
+		await expect.poll(() => queryDestinations('Camera').elements()).toHaveLength(0);
 		expect(received).toEqual([]);
-		expect(component.getLayout()).toBe(layoutRoot);
+		expect(component.readLayout()).toBe(layoutRoot);
 	});
 
 	it('does nothing when Escape is pressed outside move mode', async () => {
 		render(ControlledPanes, { accept: true, handles: true });
-		trigger('Time series').element().focus();
+		queryMoveTrigger('Time series').element().focus();
 
 		await userEvent.keyboard('{Escape}');
 
-		await expect.element(trigger('Time series')).toHaveFocus();
-		expect(announcement()).toBe('');
+		await expect.element(queryMoveTrigger('Time series')).toHaveFocus();
+		expect(readAnnouncement()).toBe('');
 	});
 
 	it('cancels when the pressed handle is clicked again', async () => {
 		const received: Received = [];
-		const { component } = render(ControlledPanes, {
-			accept: true,
-			received,
-			handles: true
-		});
+		const { component } = render(ControlledPanes, { accept: true, received, handles: true });
 		await startMoveWithClick();
 
-		await userEvent.click(trigger('Camera'));
+		await userEvent.click(queryMoveTrigger('Camera'));
 
-		await expect.poll(() => allDestinations().elements()).toHaveLength(0);
-		expect(pressedStates()).toEqual(['false', 'false', 'false', 'false']);
+		await expect.poll(() => queryDestinations('Camera').elements()).toHaveLength(0);
+		expect(readPressedStates()).toEqual(['false', 'false', 'false', 'false']);
 		expect(received).toEqual([]);
-		expect(component.getLayout()).toBe(layoutRoot);
+		expect(component.readLayout()).toBe(layoutRoot);
 	});
 });
 
@@ -308,7 +309,7 @@ describe('Panes move mode: announcements', () => {
 	it('renders an empty status region before any move', () => {
 		render(ControlledPanes, { accept: true, handles: true });
 
-		expect(announcement()).toBe('');
+		expect(readAnnouncement()).toBe('');
 	});
 
 	it('announces entering move mode, naming the keys', async () => {
@@ -316,7 +317,7 @@ describe('Panes move mode: announcements', () => {
 
 		await startMoveWithClick();
 
-		await expect.poll(announcement).toBe(STARTED_CAMERA);
+		await expect.poll(readAnnouncement).toBe(STARTED_CAMERA);
 	});
 
 	it('announces a cancel', async () => {
@@ -325,16 +326,16 @@ describe('Panes move mode: announcements', () => {
 
 		await userEvent.keyboard('{Escape}');
 
-		await expect.poll(announcement).toBe('Move canceled.');
+		await expect.poll(readAnnouncement).toBe('Move canceled.');
 	});
 
 	it('announces that a rejected placement did not move the pane', async () => {
 		render(ControlledPanes, { accept: false, handles: true });
 		await startMoveWithClick();
 
-		await clickAt(destination(TIME_SERIES), RIGHT);
+		await clickAt(queryDestination(TIME_SERIES), RIGHT);
 
-		await expect.poll(announcement).toBe('Camera was not moved.');
+		await expect.poll(readAnnouncement).toBe('Camera was not moved.');
 	});
 
 	it('names panes by id when paneLabel is not given', async () => {
@@ -343,11 +344,11 @@ describe('Panes move mode: announcements', () => {
 		await startMoveWithClick();
 
 		await expect
-			.poll(announcement)
+			.poll(readAnnouncement)
 			.toBe(
 				'Moving mycam. Choose a destination with the pointer or arrow keys, or press Escape. The arrow keys move between sides and panes, Tab moves between destinations, Enter places the pane, and Escape cancels.'
 			);
-		await expect.element(mark('Swap mycam with mytimeseries')).toBeInTheDocument();
+		await expect.element(queryButton('Swap mycam with mytimeseries')).toBeInTheDocument();
 	});
 });
 
@@ -355,7 +356,7 @@ describe('Panes move mode: state', () => {
 	it('leaves every handle unpressed before move mode', () => {
 		render(ControlledPanes, { accept: true, handles: true });
 
-		expect(pressedStates()).toEqual(['false', 'false', 'false', 'false']);
+		expect(readPressedStates()).toEqual(['false', 'false', 'false', 'false']);
 	});
 
 	it('presses the moving handle alone in move mode', async () => {
@@ -363,70 +364,70 @@ describe('Panes move mode: state', () => {
 
 		await startMoveWithClick();
 
-		await expect.poll(pressedStates).toEqual(['true', 'false', 'false', 'false']);
+		await expect.poll(readPressedStates).toEqual(['true', 'false', 'false', 'false']);
 	});
 
 	it('releases the moving handle when the move is canceled', async () => {
 		render(ControlledPanes, { accept: true, handles: true });
 		await startMoveWithClick();
-		await expect.element(trigger('Camera')).toHaveAttribute('aria-pressed', 'true');
+		await expect.element(queryMoveTrigger('Camera')).toHaveAttribute('aria-pressed', 'true');
 
 		await userEvent.keyboard('{Escape}');
 
-		await expect.poll(pressedStates).toEqual(['false', 'false', 'false', 'false']);
+		await expect.poll(readPressedStates).toEqual(['false', 'false', 'false', 'false']);
 	});
 
 	it('leaves move mode when the view stops being reorderable', async () => {
 		const { rerender } = render(ControlledPanes, { accept: true, handles: true });
 		await startMoveWithClick();
 		await expect
-			.poll(() => allDestinations().elements(), { message: 'move mode is on' })
+			.poll(() => queryDestinations('Camera').elements(), { message: 'move mode is on' })
 			.toHaveLength(DESTINATION_COUNT);
 
 		await rerender({ reorderable: false });
 
-		await expect.poll(() => allDestinations().elements()).toHaveLength(0);
-		await expect.poll(pressedStates).toEqual(['false', 'false', 'false', 'false']);
+		await expect.poll(() => queryDestinations('Camera').elements()).toHaveLength(0);
+		await expect.poll(readPressedStates).toEqual(['false', 'false', 'false', 'false']);
 	});
 
 	it('does not focus a handle that mounts after a move whose pane had no handle', async () => {
 		const { rerender } = render(ControlledPanes, { accept: true, handles: true });
 		await startMoveWithClick();
 		await rerender({ handles: false });
-		await clickAt(destination(TIME_SERIES), RIGHT);
-		await expect.poll(announcement).toBe('Camera placed right of Time series.');
+		await clickAt(queryDestination(TIME_SERIES), RIGHT);
+		await expect.poll(readAnnouncement).toBe('Camera placed right of Time series.');
 
 		await rerender({ handles: true });
 
-		await expect.element(trigger('Camera')).toBeInTheDocument();
+		await expect.element(queryMoveTrigger('Camera')).toBeInTheDocument();
 		expect(document.activeElement).toBe(document.body);
 	});
 
 	it('enters no move mode when no other pane exists', async () => {
 		render(SinglePanePanes);
 
-		await userEvent.click(trigger('Only'));
+		await userEvent.click(queryMoveTrigger('Only'));
 
-		await expect.element(trigger('Only')).toHaveAttribute('aria-pressed', 'false');
+		await expect.element(queryMoveTrigger('Only')).toHaveAttribute('aria-pressed', 'false');
 		await expect.element(page.getByPanesInMoveMode()).not.toBeInTheDocument();
-		expect(announcement()).toBe('');
+		expect(readAnnouncement()).toBe('');
 	});
 
 	it('leaves move mode when a drag starts from a handle', async () => {
 		render(ControlledPanes, { accept: true, handles: true });
 		await startMoveWithClick();
 		await expect
-			.poll(() => allDestinations().elements(), { message: 'move mode is on' })
+			.poll(() => queryDestinations('Camera').elements(), { message: 'move mode is on' })
 			.toHaveLength(DESTINATION_COUNT);
 		onTestFinished(() => commands.mouseUp());
-		await commands.mouseMove(trigger('Camera').selector);
+		await commands.mouseMove(queryMoveTrigger('Camera').selector);
 		await commands.mouseDown();
 
 		await commands.mouseMove(page.getByPane(ids.mytimeseries).selector);
 
 		await expect.element(page.getByDraggingPanes()).toBeInTheDocument();
-		await expect.poll(() => allDestinations().elements()).toHaveLength(0);
-		await expect.poll(pressedStates).toEqual(['false', 'false', 'false', 'false']);
+		await expect.poll(() => queryDestinations('Camera').elements()).toHaveLength(0);
+		await expect.poll(readPressedStates).toEqual(['false', 'false', 'false', 'false']);
 	});
 
 	it('runs the consumer click handler of the trigger', async () => {
@@ -443,7 +444,7 @@ describe('Panes move mode: state', () => {
 
 		await startMoveWithClick();
 
-		await expect.element(trigger('Camera')).toHaveAttribute('aria-pressed', 'true');
+		await expect.element(queryMoveTrigger('Camera')).toHaveAttribute('aria-pressed', 'true');
 	});
 });
 
@@ -451,29 +452,29 @@ describe('Panes move mode: the moving pane changes underneath the move', () => {
 	it('focuses the new trigger when the moving pane remounts under the focused one', async () => {
 		const { component } = render(ExternalChangePanes);
 		await startMoveWithKeyboard('Camera');
-		const original = trigger('Camera').element();
+		const original = queryMoveTrigger('Camera').element();
 
 		component.relocateCamera();
 
 		await expect
 			.poll(() => original.isConnected, { message: 'the original trigger is still mounted' })
 			.toBe(false);
-		await expect.element(trigger('Camera')).toHaveFocus();
-		await expect.poll(() => allDestinations().elements()).toHaveLength(DESTINATION_COUNT);
+		await expect.element(queryMoveTrigger('Camera')).toHaveFocus();
+		await expect.poll(() => queryDestinations('Camera').elements()).toHaveLength(DESTINATION_COUNT);
 	});
 
 	it('keeps the move and focuses the new trigger when the pane mounts again in a later update than the one that removed it', async () => {
 		const { component } = render(ExternalChangePanes);
 		await startMoveWithKeyboard('Camera');
-		const original = trigger('Camera').element();
+		const original = queryMoveTrigger('Camera').element();
 
 		void component.removeAndRestoreCamera();
 
 		await expect
 			.poll(() => original.isConnected, { message: 'the original trigger is still mounted' })
 			.toBe(false);
-		await expect.element(trigger('Camera')).toHaveFocus();
-		await expect.poll(() => allDestinations().elements()).toHaveLength(DESTINATION_COUNT);
+		await expect.element(queryMoveTrigger('Camera')).toHaveFocus();
+		await expect.poll(() => queryDestinations('Camera').elements()).toHaveLength(DESTINATION_COUNT);
 	});
 
 	it('abandons the move when the moving pane leaves the layout under the focused trigger', async () => {
@@ -483,7 +484,7 @@ describe('Panes move mode: the moving pane changes underneath the move', () => {
 		component.removeCamera();
 
 		await expect.element(page.getByRole('status')).toHaveTextContent('Move canceled.');
-		await expect.poll(() => allDestinations().elements()).toHaveLength(0);
+		await expect.poll(() => queryDestinations('Camera').elements()).toHaveLength(0);
 		await expect.element(page.getByPanesInMoveMode()).not.toBeInTheDocument();
 	});
 });
@@ -494,81 +495,78 @@ describe('Panes.MoveTrigger: the default native button', () => {
 
 		await startMoveWithKeyboard('Camera');
 
-		await expect.poll(() => allDestinations().elements()).toHaveLength(DESTINATION_COUNT);
-		await expect.element(trigger('Camera')).toHaveAttribute('aria-pressed', 'true');
+		await expect.poll(() => queryDestinations('Camera').elements()).toHaveLength(DESTINATION_COUNT);
+		await expect.element(queryMoveTrigger('Camera')).toHaveAttribute('aria-pressed', 'true');
 	});
 
 	it('ignores Enter repeating from the key that entered move mode', async () => {
 		render(ControlledPanes, { accept: true, handles: true });
-		trigger('Camera').element().focus();
+		queryMoveTrigger('Camera').element().focus();
 		await userEvent.keyboard('{Enter>}');
-		await expect.poll(() => allDestinations().elements()).toHaveLength(DESTINATION_COUNT);
+		await expect.poll(() => queryDestinations('Camera').elements()).toHaveLength(DESTINATION_COUNT);
 
 		await pressRepeatingEnter();
 		await userEvent.keyboard('{/Enter}');
 
-		expect(allDestinations().elements()).toHaveLength(DESTINATION_COUNT);
-		expect(announcement()).toBe(STARTED_CAMERA);
+		expect(queryDestinations('Camera').elements()).toHaveLength(DESTINATION_COUNT);
+		expect(readAnnouncement()).toBe(STARTED_CAMERA);
 		await expect.element(page.getByPane(ids.mycam)).toHaveFocus();
 	});
 
 	it('ignores Enter repeating from the key that canceled move mode', async () => {
 		render(ControlledPanes, { accept: true, handles: true });
 		await startMoveWithClick();
-		trigger('Camera').element().focus();
+		queryMoveTrigger('Camera').element().focus();
 		await userEvent.keyboard('{Enter>}');
-		await expect.poll(() => allDestinations().elements()).toHaveLength(0);
+		await expect.poll(() => queryDestinations('Camera').elements()).toHaveLength(0);
 
 		await pressRepeatingEnter();
 		await userEvent.keyboard('{/Enter}');
 
-		expect(allDestinations().elements()).toHaveLength(0);
-		expect(announcement()).toBe('Move canceled.');
+		expect(queryDestinations('Camera').elements()).toHaveLength(0);
+		expect(readAnnouncement()).toBe('Move canceled.');
 	});
 });
 
 describe('Panes.MoveTrigger: a child with role="button" that is not a native button', () => {
-	const renderRoleButton = () =>
-		render(PanePartsPanes, { variant: 'div-move', moveRole: 'button' });
-
 	it('enters move mode on Enter', async () => {
 		renderRoleButton();
-		trigger('Camera').element().focus();
+		queryMoveTrigger('Camera').element().focus();
 
 		await userEvent.keyboard('{Enter}');
 
-		await expect.poll(() => allDestinations().elements()).toHaveLength(DESTINATION_COUNT);
+		await expect.poll(() => queryDestinations('Camera').elements()).toHaveLength(DESTINATION_COUNT);
 	});
 
 	it('ignores Enter repeating from the key that entered move mode', async () => {
 		renderRoleButton();
-		trigger('Camera').element().focus();
+		queryMoveTrigger('Camera').element().focus();
 		await userEvent.keyboard('{Enter>}');
-		await expect.poll(() => allDestinations().elements()).toHaveLength(DESTINATION_COUNT);
-		trigger('Camera').element().focus();
+		await expect.poll(() => queryDestinations('Camera').elements()).toHaveLength(DESTINATION_COUNT);
+		queryMoveTrigger('Camera').element().focus();
 
 		await pressRepeatingEnter();
 		await userEvent.keyboard('{/Enter}');
 
-		expect(allDestinations().elements()).toHaveLength(DESTINATION_COUNT);
+		expect(queryDestinations('Camera').elements()).toHaveLength(DESTINATION_COUNT);
 	});
 
 	it('enters move mode on Space only when the key is released', async () => {
 		renderRoleButton();
-		trigger('Camera').element().focus();
+		queryMoveTrigger('Camera').element().focus();
 
 		await userEvent.keyboard('{Space>}');
-		expect(allDestinations().elements(), 'while Space is held').toHaveLength(0);
+		expect(queryDestinations('Camera').elements(), 'while Space is held').toHaveLength(0);
 
 		await userEvent.keyboard('{/Space}');
 		await expect
-			.poll(() => allDestinations().elements(), { message: 'after Space is released' })
+			.poll(() => queryDestinations('Camera').elements(), { message: 'after Space is released' })
 			.toHaveLength(DESTINATION_COUNT);
 	});
 
 	it('cancels the Space keydown so the page does not scroll', async () => {
 		renderRoleButton();
-		trigger('Camera').element().focus();
+		queryMoveTrigger('Camera').element().focus();
 		const defaultPrevented = recordDefaultPrevented();
 
 		await userEvent.keyboard(' ');
@@ -579,27 +577,27 @@ describe('Panes.MoveTrigger: a child with role="button" that is not a native but
 	it('reports aria-pressed false before move mode', async () => {
 		renderRoleButton();
 
-		await expect.element(trigger('Camera')).toHaveAttribute('aria-pressed', 'false');
+		await expect.element(queryMoveTrigger('Camera')).toHaveAttribute('aria-pressed', 'false');
 	});
 
 	it('reports aria-pressed true in move mode', async () => {
 		renderRoleButton();
-		trigger('Camera').element().focus();
+		queryMoveTrigger('Camera').element().focus();
 
 		await userEvent.keyboard('{Enter}');
 
-		await expect.element(trigger('Camera')).toHaveAttribute('aria-pressed', 'true');
+		await expect.element(queryMoveTrigger('Camera')).toHaveAttribute('aria-pressed', 'true');
 	});
 
 	it('reports aria-pressed false after a cancel', async () => {
 		renderRoleButton();
-		trigger('Camera').element().focus();
+		queryMoveTrigger('Camera').element().focus();
 		await userEvent.keyboard('{Enter}');
-		await expect.element(trigger('Camera')).toHaveAttribute('aria-pressed', 'true');
+		await expect.element(queryMoveTrigger('Camera')).toHaveAttribute('aria-pressed', 'true');
 
 		await userEvent.keyboard('{Escape}');
 
-		await expect.element(trigger('Camera')).toHaveAttribute('aria-pressed', 'false');
+		await expect.element(queryMoveTrigger('Camera')).toHaveAttribute('aria-pressed', 'false');
 	});
 
 	it('toggles move mode once when it is a link and Enter is pressed', async () => {
@@ -608,60 +606,52 @@ describe('Panes.MoveTrigger: a child with role="button" that is not a native but
 			moveTag: 'a',
 			moveRole: 'button'
 		});
-		trigger('Camera').element().focus();
+		queryMoveTrigger('Camera').element().focus();
 
 		await userEvent.keyboard('{Enter}');
 
-		await expect.poll(() => allDestinations().elements()).toHaveLength(DESTINATION_COUNT);
+		await expect.poll(() => queryDestinations('Camera').elements()).toHaveLength(DESTINATION_COUNT);
 	});
 });
 
 describe('Panes.MoveTrigger: a child with role="menuitem"', () => {
-	const renderMenuItem = () =>
-		render(PanePartsPanes, { variant: 'div-move', moveRole: 'menuitem' });
-
 	it('enters move mode when clicked', async () => {
 		renderMenuItem();
 
-		await userEvent.click(menuItem());
+		await userEvent.click(queryMenuItem());
 
-		await expect.poll(() => allDestinations().elements()).toHaveLength(DESTINATION_COUNT);
+		await expect.poll(() => queryDestinations('Camera').elements()).toHaveLength(DESTINATION_COUNT);
 	});
 
 	it('has no aria-pressed in move mode', async () => {
 		renderMenuItem();
-		await userEvent.click(menuItem());
+		await userEvent.click(queryMenuItem());
 		await expect
-			.poll(() => allDestinations().elements(), { message: 'move mode is on' })
+			.poll(() => queryDestinations('Camera').elements(), { message: 'move mode is on' })
 			.toHaveLength(DESTINATION_COUNT);
 
-		await expect.element(menuItem()).not.toHaveAttribute('aria-pressed');
+		await expect.element(queryMenuItem()).not.toHaveAttribute('aria-pressed');
 	});
 
 	it('leaves keyboard activation to the menu that dispatches its click', async () => {
 		renderMenuItem();
-		menuItem().element().focus();
+		queryMenuItem().element().focus();
 
 		await userEvent.keyboard('{Enter}');
 
-		expect(allDestinations().elements()).toHaveLength(0);
+		expect(queryDestinations('Camera').elements()).toHaveLength(0);
 	});
 });
 
 describe('Panes.MoveTrigger: unmounted before move mode ended', () => {
-	const startMoveFromMenu = async () => {
-		await userEvent.click(page.getByRole('button', { name: 'Menu for Camera', exact: true }));
-		await userEvent.click(menuItem());
-	};
-
 	it('focuses the moved pane wrapper after a placement', async () => {
 		render(PanePartsPanes, { variant: 'menu' });
 		await startMoveFromMenu();
 		await expect
-			.element(menuItem(), { message: 'the menu item unmounted' })
+			.element(queryMenuItem(), { message: 'the menu item unmounted' })
 			.not.toBeInTheDocument();
 
-		await clickAt(destination(TIME_SERIES), RIGHT);
+		await clickAt(queryDestination(TIME_SERIES), RIGHT);
 
 		await expect.element(page.getByPane(ids.mycam)).toHaveFocus();
 	});

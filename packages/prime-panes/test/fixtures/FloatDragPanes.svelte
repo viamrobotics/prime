@@ -25,11 +25,11 @@
 	let layout = $derived<LayoutNode<PaneData> | undefined>(initial);
 	let writes = $state(0);
 
-	export function getLayout() {
+	export function readLayout() {
 		return layout;
 	}
 
-	export function getWrites() {
+	export function readWrites() {
 		return writes;
 	}
 </script>

@@ -18,7 +18,7 @@ Three placements work: a visible strip over the tabs, a grip area, and an edge s
 	import type { Attachment } from 'svelte/attachments';
 	import type { HTMLAttributes } from 'svelte/elements';
 
-	import { usePane } from './usePanes.svelte.ts';
+	import { usePane } from './usePane.svelte.ts';
 
 	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
 		/**

@@ -74,6 +74,7 @@ describe('setSplitRatio', () => {
 		expect(() => {
 			modified = setSplitRatio(input, ids.lowerSplit, 0.9);
 		}).not.toThrow();
+
 		expect(modified).not.toBe(input);
 		expect(input).toEqual(snapshot);
 	});

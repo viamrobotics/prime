@@ -28,6 +28,7 @@
 			...seenIds.filter((id) => present.has(id)),
 			...node.floats.map((entry) => entry.id).filter((id) => !seenIds.includes(id))
 		];
+
 		return seenIds.map((id) => {
 			const index = node.floats.findIndex((entry) => entry.id === id);
 			return { entry: node.floats[index]!, zIndex: index + 1 };

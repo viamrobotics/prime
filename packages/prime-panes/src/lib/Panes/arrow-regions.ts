@@ -1,7 +1,5 @@
 import type { DropRegion, EdgeRegion } from '../drop-region.ts';
 
-type Axis = 'horizontal' | 'vertical';
-
 // The default selection is taken from the first offered placement.
 export const ALL_REGIONS: readonly DropRegion[] = [
 	'center',
@@ -17,6 +15,13 @@ export const EDGE_REGIONS: readonly DropRegion[] = ['left', 'right', 'top', 'bot
 // The edges stay first so a pointer entering the pane does not lift the moving pane's tab out of the strip.
 export const OWN_SLOT_REGIONS: readonly DropRegion[] = [...EDGE_REGIONS, 'stack'];
 
+export const OPPOSITE_EDGE = {
+	left: 'right',
+	right: 'left',
+	top: 'bottom',
+	bottom: 'top'
+} as const satisfies Record<EdgeRegion, EdgeRegion>;
+
 const INDEX_STEP_BY_EDGE = { left: -1, right: 1 } as const;
 
 const EDGE_BY_ARROW = new Map<string, EdgeRegion>([
@@ -25,13 +30,6 @@ const EDGE_BY_ARROW = new Map<string, EdgeRegion>([
 	['ArrowUp', 'top'],
 	['ArrowDown', 'bottom']
 ]);
-
-export const OPPOSITE_EDGE = {
-	left: 'right',
-	right: 'left',
-	top: 'bottom',
-	bottom: 'top'
-} as const satisfies Record<EdgeRegion, EdgeRegion>;
 
 const STEP_BY_EDGE = {
 	left: { axis: 'horizontal', delta: -1 },
@@ -66,20 +64,9 @@ const STACK_POSITION_BY_SIDE = {
 	bottom: { axis: 'vertical', position: 2 }
 } as const satisfies Record<EdgeRegion, { axis: Axis; position: number }>;
 
-function positionOf(region: DropRegion, axis: Axis, stackSide: EdgeRegion) {
-	if (region !== 'stack') return POSITION_BY_REGION[axis][region];
+type Axis = 'horizontal' | 'vertical';
 
-	const stackPosition = STACK_POSITION_BY_SIDE[stackSide];
-	return stackPosition.axis === axis ? stackPosition.position : 0;
-}
-
-function regionAt(axis: Axis, position: number, stackSide: EdgeRegion) {
-	const stackPosition = STACK_POSITION_BY_SIDE[stackSide];
-	if (stackPosition.axis === axis && stackPosition.position === position) return 'stack';
-	return REGION_BY_POSITION[axis].get(position);
-}
-
-export function edgeOfArrow(
+export function findArrowEdge(
 	event: Pick<KeyboardEvent, 'key' | 'altKey' | 'ctrlKey' | 'metaKey'>
 ): EdgeRegion | undefined {
 	if (event.altKey || event.ctrlKey || event.metaKey) return undefined;
@@ -95,12 +82,13 @@ export function stepRegion(
 ): DropRegion | undefined {
 	const { axis, delta } = STEP_BY_EDGE[direction];
 
-	let position = positionOf(region, axis, stackSide) + delta;
-	let candidate = regionAt(axis, position, stackSide);
+	let position = computePosition(region, axis, stackSide) + delta;
+	let candidate = findRegion(axis, position, stackSide);
 	while (candidate !== undefined && !offeredRegions.includes(candidate)) {
 		position += delta;
-		candidate = regionAt(axis, position, stackSide);
+		candidate = findRegion(axis, position, stackSide);
 	}
+
 	return candidate;
 }
 
@@ -113,4 +101,17 @@ export function stepInsertion(
 
 	const next = index + INDEX_STEP_BY_EDGE[direction];
 	return next >= 0 && next <= lastIndex ? next : undefined;
+}
+
+function computePosition(region: DropRegion, axis: Axis, stackSide: EdgeRegion) {
+	if (region !== 'stack') return POSITION_BY_REGION[axis][region];
+
+	const stackPosition = STACK_POSITION_BY_SIDE[stackSide];
+	return stackPosition.axis === axis ? stackPosition.position : 0;
+}
+
+function findRegion(axis: Axis, position: number, stackSide: EdgeRegion) {
+	const stackPosition = STACK_POSITION_BY_SIDE[stackSide];
+	if (stackPosition.axis === axis && stackPosition.position === position) return 'stack';
+	return REGION_BY_POSITION[axis].get(position);
 }

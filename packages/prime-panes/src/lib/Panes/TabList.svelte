@@ -25,9 +25,12 @@ Give the list a name with `aria-label` or `aria-labelledby`, which the type requ
 
 	import type { AccessibleName } from './accessible-name.ts';
 	import { claimPresses } from './classify-press.ts';
-	import { reorderStepOf, targetIndexFor } from './tab-list-keys.ts';
-	import { usePane, usePanes } from './usePanes.svelte.ts';
-	import type { DragSource, TabInsertion } from './usePanes.svelte.ts';
+	import type { DragSource } from './drag-source.ts';
+	import { PREVIEW_ATTRIBUTES } from './tab-list.ts';
+	import type { TabInsertion, TabSlot } from './tab-list.ts';
+	import { findReorderStep, findTargetIndex, REORDER_SHORTCUTS } from './tab-list-keys.ts';
+	import { usePane } from './usePane.svelte.ts';
+	import { usePanes } from './usePanes.svelte.ts';
 	import { watchDragPress } from './watch-drag-press.ts';
 
 	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'role'> {
@@ -52,61 +55,38 @@ Give the list a name with `aria-label` or `aria-labelledby`, which the type requ
 		...rest
 	}: Props & AccessibleName = $props();
 
-	interface TabSlot {
-		key: string;
-		pane: PaneNode<unknown>;
-		isPreview: boolean;
-	}
-
-	const REORDER_SHORTCUTS = 'Alt+Shift+ArrowLeft Alt+Shift+ArrowRight';
-	const PREVIEW_ATTRIBUTES: HTMLAttributes<HTMLElement> = {
-		'aria-hidden': true,
-		inert: true,
-		'data-tab-preview': '',
-		class: 'inline-block rounded-sm bg-info-light px-2 py-1 text-info-dark'
-	};
-
 	const context = usePanes();
 	const pane = usePane();
 
 	const stack = $derived(pane.stack);
 	const dragInsertion = $derived.by((): TabInsertion | undefined => {
-		const { dragOver, dragPreview } = context;
+		const { over: dragOver, preview: dragPreview } = context.drag;
 		if (dragOver?.paneId !== pane.paneId || dragOver.target.region !== 'stack') return undefined;
 		return dragPreview && { index: dragOver.target.index ?? Infinity, panes: dragPreview.panes };
 	});
+
 	const insertion = $derived(dragInsertion ?? pane.moveInsertion);
 	const liftedId = $derived(
-		context.dragSource?.type === 'pane' ? context.dragSource.id : insertion?.liftedId
+		context.drag.source?.type === 'pane' ? context.drag.source.id : insertion?.liftedId
 	);
+
 	const slots = $derived.by(() => {
 		const tabs = (stack?.panes ?? [])
 			.filter((stacked) => stacked.id !== liftedId)
 			.map((stacked): TabSlot => ({ key: `tab-${stacked.id}`, pane: stacked, isPreview: false }));
+
 		if (insertion === undefined) return tabs;
 
 		const previews = insertion.panes.map(
 			(dragged): TabSlot => ({ key: `preview-${dragged.id}`, pane: dragged, isPreview: true })
 		);
+
 		return tabs.toSpliced(insertion.index, 0, ...previews);
 	});
 
-	// Svelte drives the shift itself, so a CSS media query would not stop it.
-	const flipParams = () => (prefersReducedMotion.current ? { duration: 0 } : {});
-
-	function sourceAt(event: PointerEvent): DragSource {
-		const tab =
-			event.target instanceof Element
-				? event.target.closest<HTMLElement>('[data-tab-pane-id]')
-				: null;
-		const tabPaneId = tab?.dataset.tabPaneId;
-		if (tabPaneId === undefined) return pane.sourceFor('stack');
-		return { type: 'pane', id: tabPaneId };
-	}
-
 	const joinPane: Attachment<HTMLElement> = (tabList) => {
 		const unregister = untrack(() => pane.registerTabList(tabList));
-		const stopWatchingPresses = watchDragPress(tabList, pane, sourceAt);
+		const stopWatchingPresses = watchDragPress(tabList, pane, resolveSource);
 
 		return () => {
 			stopWatchingPresses();
@@ -114,15 +94,32 @@ Give the list a name with `aria-label` or `aria-labelledby`, which the type requ
 		};
 	};
 
-	function tabAttributes(stacked: PaneNode<unknown>, activeId: string): HTMLButtonAttributes {
+	// Svelte drives the shift itself, so a CSS media query would not stop it.
+	function buildFlipParams() {
+		return prefersReducedMotion.current ? { duration: 0 } : {};
+	}
+
+	function resolveSource(event: PointerEvent): DragSource {
+		const tab =
+			event.target instanceof Element
+				? event.target.closest<HTMLElement>('[data-tab-pane-id]')
+				: null;
+		const tabPaneId = tab?.dataset.tabPaneId;
+		if (tabPaneId === undefined) return pane.buildSource('stack');
+		return { type: 'pane', id: tabPaneId };
+	}
+
+	function buildTabAttributes(stacked: PaneNode<unknown>, activeId: string): HTMLButtonAttributes {
 		const isActive = stacked.id === activeId;
 		return {
 			type: 'button',
 			role: 'tab',
-			id: pane.tabId(stacked.id),
+			id: pane.formatTabId(stacked.id),
 			'data-tab-pane-id': stacked.id,
 			'aria-selected': isActive,
-			'aria-controls': context.hasPanel(stacked.id) ? pane.panelId(stacked.id) : undefined,
+			'aria-controls': context.registry.hasPanel(stacked.id)
+				? pane.formatPanelId(stacked.id)
+				: undefined,
 			tabindex: isActive ? 0 : -1,
 			'aria-keyshortcuts': context.reorderable ? REORDER_SHORTCUTS : undefined,
 			class: 'file-tab',
@@ -137,31 +134,32 @@ Give the list a name with `aria-label` or `aria-labelledby`, which the type requ
 		pane.reorder(panes[from].id, to);
 	}
 
-	function handleKeydown(
+	function ontablistkeydown(
 		event: KeyboardEvent & { currentTarget: HTMLDivElement },
 		panes: PaneNode<unknown>[]
 	) {
 		onkeydown?.(event);
 		if (event.defaultPrevented) return;
 
-		const focusedIndex = panes.findIndex((candidate) => candidate.id === focusedTabId(event));
+		const focusedIndex = panes.findIndex((candidate) => candidate.id === readFocusedTabId(event));
 		if (focusedIndex === -1) return;
 
-		const reorderStep = reorderStepOf(event);
+		const reorderStep = findReorderStep(event);
 		if (reorderStep !== undefined) {
 			moveTab(event, panes, focusedIndex, focusedIndex + reorderStep);
 			return;
 		}
+
 		if (event.ctrlKey || event.altKey || event.metaKey) return;
 
-		const targetIndex = targetIndexFor(event.key, focusedIndex, panes.length);
+		const targetIndex = findTargetIndex(event.key, focusedIndex, panes.length);
 		if (targetIndex === undefined) return;
 
 		event.preventDefault();
 		pane.select(panes[targetIndex].id);
 	}
 
-	function focusedTabId(event: KeyboardEvent) {
+	function readFocusedTabId(event: KeyboardEvent) {
 		return event.target instanceof HTMLElement ? event.target.dataset.tabPaneId : undefined;
 	}
 </script>
@@ -170,7 +168,7 @@ Give the list a name with `aria-label` or `aria-labelledby`, which the type requ
 	{#if tab}
 		{@render tab(stacked)}
 	{:else}
-		{context.labelFor(stacked.id)}
+		{context.resolvePaneLabel(stacked.id)}
 	{/if}
 {/snippet}
 
@@ -180,7 +178,7 @@ Give the list a name with `aria-label` or `aria-labelledby`, which the type requ
 	aria-label={stack ? ariaLabel : undefined}
 	aria-labelledby={stack ? ariaLabelledby : undefined}
 	class={['file-tabs', className, context.reorderable && 'touch-none']}
-	onkeydown={(event) => handleKeydown(event, stack?.panes ?? [])}
+	onkeydown={(event) => ontablistkeydown(event, stack?.panes ?? [])}
 	{@attach claimPresses}
 	{@attach joinPane}
 >
@@ -188,8 +186,8 @@ Give the list a name with `aria-label` or `aria-labelledby`, which the type requ
 		{#each slots as slot (slot.key)}
 			<svelte:element
 				this={slot.isPreview ? 'span' : 'button'}
-				{...slot.isPreview ? PREVIEW_ATTRIBUTES : tabAttributes(slot.pane, stack.activeId)}
-				animate:flip={flipParams()}
+				{...slot.isPreview ? PREVIEW_ATTRIBUTES : buildTabAttributes(slot.pane, stack.activeId)}
+				animate:flip={buildFlipParams()}
 			>
 				{#if slot.isPreview && dragInsertion}
 					<!-- The ghost already shows the label during a drag, so the preview keeps only its width. -->

@@ -7,7 +7,7 @@ import PanePartsPanes from '../../../../test/fixtures/PanePartsPanes.svelte';
 
 vi.mock('esm-env', () => ({ DEV: false, BROWSER: true }));
 
-const CAMERA_RIGHT_OF_TIME_SERIES = {
+const cameraRightOfTimeSeries = {
 	id: ids.innerSplit,
 	first: { first: { id: ids.mytimeseries }, second: { id: ids.mycam } }
 };
@@ -23,7 +23,7 @@ describe('Panes.MoveTrigger: a production build', () => {
 		await commands.mouseMove(page.getByPane(ids.mytimeseries).selector, { x: '90%', y: '50%' });
 		await commands.mouseUp();
 
-		expect(component.getLayout()).toMatchObject(CAMERA_RIGHT_OF_TIME_SERIES);
+		expect(component.readLayout()).toMatchObject(cameraRightOfTimeSeries);
 		expect(warn).not.toHaveBeenCalled();
 	});
 });

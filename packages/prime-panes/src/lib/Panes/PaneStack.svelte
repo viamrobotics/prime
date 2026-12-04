@@ -1,8 +1,8 @@
 <script lang="ts" generics="TData">
 	import type { StackNode } from '../layout.ts';
 
-	import { shownPaneId } from './shown-pane.ts';
 	import PaneFrame from './PaneFrame.svelte';
+	import { findShownPaneId } from './shown-pane.ts';
 	import { usePanes } from './usePanes.svelte.ts';
 
 	interface Props {
@@ -13,10 +13,11 @@
 
 	const context = usePanes();
 
-	const shownId = $derived(shownPaneId(node));
+	const shownId = $derived(findShownPaneId(node));
 	const shownStack = $derived(
 		shownId === undefined || shownId === node.activeId ? node : { ...node, activeId: shownId }
 	);
+
 	const shownPanes = $derived(
 		node.panes.filter((pane) => context.keepInactiveMounted || pane.id === shownId)
 	);

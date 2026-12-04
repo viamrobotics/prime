@@ -7,7 +7,7 @@ import type { PressKind } from '../classify-press.ts';
 
 const mounted: HTMLElement[] = [];
 
-function create<TTag extends keyof HTMLElementTagNameMap>(
+function buildElement<TTag extends keyof HTMLElementTagNameMap>(
 	tag: TTag,
 	parent?: Element
 ): HTMLElementTagNameMap[TTag] {
@@ -33,142 +33,142 @@ afterEach(() => {
 
 describe('classifyPress', () => {
 	it('holds a press on a button', () => {
-		const boundary = create('div');
+		const boundary = buildElement('div');
 
-		expect(press(create('button', boundary), boundary)).toBe('held');
+		expect(press(buildElement('button', boundary), boundary)).toBe('held');
 	});
 
 	it.each(['a', 'select'] as const)('holds a press on a %s', (tag) => {
-		const boundary = create('div');
+		const boundary = buildElement('div');
 
-		expect(press(create(tag, boundary), boundary)).toBe('held');
+		expect(press(buildElement(tag, boundary), boundary)).toBe('held');
 	});
 
 	it('holds a press on a role=button element', () => {
-		const boundary = create('div');
-		const control = create('div', boundary);
+		const boundary = buildElement('div');
+		const control = buildElement('div', boundary);
 		control.setAttribute('role', 'button');
 
 		expect(press(control, boundary)).toBe('held');
 	});
 
 	it('holds a press on content inside a button', () => {
-		const boundary = create('div');
-		const label = create('span', create('button', boundary));
+		const boundary = buildElement('div');
+		const label = buildElement('span', buildElement('button', boundary));
 
 		expect(press(label, boundary)).toBe('held');
 	});
 
 	it('drags a press on plain content immediately', () => {
-		const boundary = create('div');
+		const boundary = buildElement('div');
 
-		expect(press(create('div', boundary), boundary)).toBe('immediate');
+		expect(press(buildElement('div', boundary), boundary)).toBe('immediate');
 	});
 
 	it('drags a press on the boundary itself immediately', () => {
-		const boundary = create('div');
+		const boundary = buildElement('div');
 
 		expect(press(boundary, boundary)).toBe('immediate');
 	});
 
 	it('drags a press on a tab button immediately', () => {
-		const boundary = create('div');
-		const tab = create('button', boundary);
+		const boundary = buildElement('div');
+		const tab = buildElement('button', boundary);
 		tab.dataset.tabPaneId = 'cam-a';
 
 		expect(press(tab, boundary)).toBe('immediate');
 	});
 
 	it.each(['input', 'textarea'] as const)('ignores a press on a %s', (tag) => {
-		const boundary = create('div');
+		const boundary = buildElement('div');
 
-		expect(press(create(tag, boundary), boundary)).toBe('ignored');
+		expect(press(buildElement(tag, boundary), boundary)).toBe('ignored');
 	});
 
 	it('ignores a press on a contenteditable element', () => {
-		const boundary = create('div');
-		const editable = create('div', boundary);
+		const boundary = buildElement('div');
+		const editable = buildElement('div', boundary);
 		editable.setAttribute('contenteditable', '');
 
 		expect(press(editable, boundary)).toBe('ignored');
 	});
 
 	it('ignores a press inside a claimPresses element', () => {
-		const boundary = create('div');
-		const claiming = create('div', boundary);
+		const boundary = buildElement('div');
+		const claiming = buildElement('div', boundary);
 		claimPresses(claiming);
 
-		expect(press(create('button', claiming), boundary)).toBe('ignored');
+		expect(press(buildElement('button', claiming), boundary)).toBe('ignored');
 	});
 
 	it('ignores a press inside dragIgnore content', () => {
-		const boundary = create('div');
-		const ignoring = create('div', boundary);
+		const boundary = buildElement('div');
+		const ignoring = buildElement('div', boundary);
 		dragIgnore(ignoring);
 
-		expect(press(create('span', ignoring), boundary)).toBe('ignored');
+		expect(press(buildElement('span', ignoring), boundary)).toBe('ignored');
 	});
 
 	it('classifies a press as a grip when it lands on a marked element', () => {
-		const boundary = create('div');
-		const grip = create('button', boundary);
+		const boundary = buildElement('div');
+		const grip = buildElement('button', boundary);
 		markAsGrip(grip);
 
 		expect(press(grip, boundary)).toBe('grip');
 	});
 
 	it('classifies a press inside a grip as a grip', () => {
-		const boundary = create('div');
-		const grip = create('button', boundary);
+		const boundary = buildElement('div');
+		const grip = buildElement('button', boundary);
 		markAsGrip(grip);
 
-		expect(press(create('span', grip), boundary)).toBe('grip');
+		expect(press(buildElement('span', grip), boundary)).toBe('grip');
 	});
 
 	it('stops classifying as a grip once the mark is removed', () => {
-		const boundary = create('div');
-		const grip = create('button', boundary);
+		const boundary = buildElement('div');
+		const grip = buildElement('button', boundary);
 		markAsGrip(grip)();
 
 		expect(press(grip, boundary)).toBe('held');
 	});
 
 	it('ignores a text field inside a grip', () => {
-		const boundary = create('div');
-		const grip = create('div', boundary);
+		const boundary = buildElement('div');
+		const grip = buildElement('div', boundary);
 		markAsGrip(grip);
 
-		expect(press(create('input', grip), boundary)).toBe('ignored');
+		expect(press(buildElement('input', grip), boundary)).toBe('ignored');
 	});
 
 	it('stops ignoring presses once the claimPresses element is detached', () => {
-		const boundary = create('div');
-		const claiming = create('div', boundary);
+		const boundary = buildElement('div');
+		const claiming = buildElement('div', boundary);
 		claimPresses(claiming)?.();
 
-		expect(press(create('button', claiming), boundary)).toBe('held');
+		expect(press(buildElement('button', claiming), boundary)).toBe('held');
 	});
 
 	it('stops ignoring presses once the dragIgnore element is detached', () => {
-		const boundary = create('div');
-		const ignoring = create('div', boundary);
+		const boundary = buildElement('div');
+		const ignoring = buildElement('div', boundary);
 		dragIgnore(ignoring)?.();
 
-		expect(press(create('span', ignoring), boundary)).toBe('immediate');
+		expect(press(buildElement('span', ignoring), boundary)).toBe('immediate');
 	});
 
 	it('ignores a text field before a grip mark is considered', () => {
-		const boundary = create('div');
-		const field = create('input', boundary);
+		const boundary = buildElement('div');
+		const field = buildElement('input', boundary);
 		markAsGrip(field);
 
 		expect(press(field, boundary)).toBe('ignored');
 	});
 
 	it('does not let elements outside the boundary change the kind', () => {
-		const outer = create('button');
-		const boundary = create('div', outer);
+		const outer = buildElement('button');
+		const boundary = buildElement('div', outer);
 
-		expect(press(create('div', boundary), boundary)).toBe('immediate');
+		expect(press(buildElement('div', boundary), boundary)).toBe('immediate');
 	});
 });

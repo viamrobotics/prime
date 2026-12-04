@@ -3,21 +3,19 @@
 
 	import type { ClassValue } from 'svelte/elements';
 
-	import { pane as paneNode } from '../layouts.ts';
+	import { buildLabeledPane } from '../layouts.ts';
 	import type { PaneData } from '../layouts.ts';
 	import type { LayoutNode, PaneNode } from '../../src/lib/layout.ts';
 	import type { PaneState } from '../../src/lib/Panes/pane-state.ts';
 	import { Panes } from '../../src/lib/Panes/panes.ts';
-
-	const labeledPane = (id: string) => paneNode(id, id);
 
 	let outerLayout = $state<LayoutNode<PaneData> | undefined>({
 		type: 'split',
 		id: 'outer-split',
 		direction: 'row',
 		ratio: 0.5,
-		first: labeledPane('outer-a'),
-		second: labeledPane('outer-b')
+		first: buildLabeledPane('outer-a'),
+		second: buildLabeledPane('outer-b')
 	});
 
 	let innerLayout = $state<LayoutNode<PaneData> | undefined>({
@@ -25,20 +23,20 @@
 		id: 'inner-split',
 		direction: 'row',
 		ratio: 0.5,
-		first: labeledPane('inner-a'),
+		first: buildLabeledPane('inner-a'),
 		second: {
 			type: 'stack',
 			id: 'inner-stack',
-			panes: [labeledPane('inner-b'), labeledPane('inner-c')],
+			panes: [buildLabeledPane('inner-b'), buildLabeledPane('inner-c')],
 			activeId: 'inner-b'
 		}
 	});
 
-	export function getOuterLayout() {
+	export function readOuterLayout() {
 		return $state.snapshot(outerLayout);
 	}
 
-	export function getInnerLayout() {
+	export function readInnerLayout() {
 		return $state.snapshot(innerLayout);
 	}
 </script>

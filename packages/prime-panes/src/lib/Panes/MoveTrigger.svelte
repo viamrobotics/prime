@@ -29,10 +29,18 @@ When move mode ends, focus returns to the trigger. If the trigger has unmounted,
 
 	import type { AccessibleName } from './accessible-name.ts';
 	import { markAsGrip } from './classify-press.ts';
-	import { usePane } from './usePanes.svelte.ts';
-	import type { DragSource } from './usePanes.svelte.ts';
+	import type { DragSource } from './drag-source.ts';
+	import { usePane } from './usePane.svelte.ts';
 
 	interface Props extends Omit<HTMLButtonAttributes, 'children'> {
+		/**
+		 * What the move relocates. `'pane'` moves this pane alone, leaving its stack. `'stack'` moves the
+		 * pane's whole stack, and acts as `'pane'` on a pane that is not stacked. `'float'` moves what
+		 * the floating window holds, which is its pane or stack, or this pane alone when the window
+		 * holds a split. It acts as `'pane'` on a pane outside a float.
+		 */
+		target?: DragSource['type'];
+
 		/** The default button's content. */
 		children?: Snippet;
 
@@ -42,22 +50,14 @@ When move mode ends, focus returns to the trigger. If the trigger has unmounted,
 		 * Use a `button`, an element with `role="button"`, or a menu item whose menu dispatches `click`.
 		 */
 		child?: Snippet<[{ props: Record<string, unknown> }]>;
-
-		/**
-		 * What the move relocates. `'pane'` moves this pane alone, leaving its stack. `'stack'` moves the
-		 * pane's whole stack, and acts as `'pane'` on a pane that is not stacked. `'float'` moves what
-		 * the floating window holds, which is its pane or stack, or this pane alone when the window
-		 * holds a split. It acts as `'pane'` on a pane outside a float.
-		 */
-		target?: DragSource['type'];
 	}
 
-	const { children, child, target = 'pane', ...rest }: Props & AccessibleName = $props();
+	const { target = 'pane', children, child, ...rest }: Props & AccessibleName = $props();
 
 	const pane = usePane();
 
 	function toggleMove() {
-		pane.toggleMove(pane.sourceFor(target));
+		pane.toggleMove(pane.buildSource(target));
 	}
 
 	function toggleMoveWithKeyboard(trigger: HTMLElement) {
@@ -70,6 +70,7 @@ When move mode ends, focus returns to the trigger. If the trigger has unmounted,
 				event.preventDefault();
 			}
 		});
+
 		const stopKeyup = on(trigger, 'keyup', (event) => {
 			if (event.key === ' ') {
 				toggleMove();
@@ -82,7 +83,7 @@ When move mode ends, focus returns to the trigger. If the trigger has unmounted,
 		};
 	}
 
-	const moveTrigger: Attachment<HTMLElement> = (trigger) => {
+	const attachMoveTrigger: Attachment<HTMLElement> = (trigger) => {
 		const detach = pane.registerMoveTrigger(trigger, target);
 		const unmarkGrip = markAsGrip(trigger);
 		const stopListening = on(trigger, 'click', toggleMove);
@@ -90,13 +91,14 @@ When move mode ends, focus returns to the trigger. If the trigger has unmounted,
 		const stopRepeating = on(trigger, 'keydown', (event) => {
 			if (event.key === 'Enter' && event.repeat) event.preventDefault();
 		});
+
 		const isNativeButton = trigger.localName === 'button';
 		const isButton = isNativeButton || trigger.getAttribute('role') === 'button';
 		const stopKeyboard = isNativeButton || !isButton ? undefined : toggleMoveWithKeyboard(trigger);
 
 		if (isButton) {
 			$effect(() => {
-				trigger.setAttribute('aria-pressed', String(pane.isMoving(pane.sourceFor(target))));
+				trigger.setAttribute('aria-pressed', String(pane.isMoving(pane.buildSource(target))));
 			});
 		}
 
@@ -107,6 +109,7 @@ When move mode ends, focus returns to the trigger. If the trigger has unmounted,
 			if (isButton) {
 				trigger.removeAttribute('aria-pressed');
 			}
+
 			unmarkGrip();
 			detach();
 		};
@@ -116,9 +119,9 @@ When move mode ends, focus returns to the trigger. If the trigger has unmounted,
 </script>
 
 {#if child}
-	{@render child({ props: { ...rest, [attachmentKey]: moveTrigger } })}
+	{@render child({ props: { ...rest, [attachmentKey]: attachMoveTrigger } })}
 {:else}
-	<button type="button" {...rest} {@attach moveTrigger}>
+	<button type="button" {...rest} {@attach attachMoveTrigger}>
 		{@render children?.()}
 	</button>
 {/if}

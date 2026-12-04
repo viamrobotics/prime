@@ -35,7 +35,7 @@
 
 	const rootRatio = $derived(layout?.type === 'split' ? layout.ratio : undefined);
 
-	export function getLayout() {
+	export function readLayout() {
 		return layout;
 	}
 </script>

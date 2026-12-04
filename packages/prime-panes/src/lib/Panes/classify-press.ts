@@ -11,6 +11,9 @@ const TABS = '[data-tab-pane-id]';
 const claimingElements = new WeakSet<Element>();
 const gripElements = new WeakSet<Element>();
 
+// `grip` drags like `immediate` and, like `held`, swallows the click after a press lasting `HOLD_TO_DRAG_MS`.
+export type PressKind = 'ignored' | 'held' | 'immediate' | 'grip';
+
 export const claimPresses: Attachment<Element> = (element) => {
 	claimingElements.add(element);
 	return () => claimingElements.delete(element);
@@ -20,9 +23,6 @@ export function markAsGrip(element: Element): () => void {
 	gripElements.add(element);
 	return () => gripElements.delete(element);
 }
-
-// `grip` drags like `immediate` and, like `held`, swallows the click after a press lasting `HOLD_TO_DRAG_MS`.
-export type PressKind = 'ignored' | 'held' | 'immediate' | 'grip';
 
 export function classifyPress(event: Event, boundary: Element): PressKind {
 	if (startsInsideDragIgnore(event)) return 'ignored';

@@ -27,11 +27,11 @@
 
 	let layout = $state<LayoutNode<PaneData> | undefined>(structuredClone(layoutRoot));
 
-	export function getLayout() {
+	const rootRatio = $derived(layout?.type === 'split' ? layout.ratio : undefined);
+
+	export function readLayout() {
 		return $state.snapshot(layout);
 	}
-
-	const rootRatio = $derived(layout?.type === 'split' ? layout.ratio : undefined);
 </script>
 
 <button type="button" onclick={() => (layout = setSplitRatio(layout, ids.rootSplit, 0.7))}>

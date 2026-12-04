@@ -7,32 +7,32 @@ import {
 	deepFreeze,
 	expectSplit,
 	ids,
-	pane,
-	SOLO_PANE,
+	buildPane,
+	soloPane,
 	stackIds,
-	TAB_A1,
-	TAB_A2,
-	TAB_A3
+	tabA1,
+	tabA2,
+	tabA3
 } from '../../../test/layouts.ts';
 
 import type { LayoutNode } from '../layout.ts';
 import type { PaneData } from '../../../test/layouts.ts';
 
-const SIDE_SPLIT: LayoutNode<PaneData> = {
+const sideSplit: LayoutNode<PaneData> = {
 	type: 'split',
 	id: stackIds.sideSplit,
 	direction: 'column',
 	ratio: 0.4,
-	first: SOLO_PANE,
+	first: soloPane,
 	second: {
 		type: 'stack',
 		id: stackIds.stackB,
-		panes: [pane(stackIds.tabB1, stackIds.tabB1), pane(stackIds.tabB2, stackIds.tabB2)],
+		panes: [buildPane(stackIds.tabB1, stackIds.tabB1), buildPane(stackIds.tabB2, stackIds.tabB2)],
 		activeId: stackIds.tabB1
 	}
 };
 
-function withActive(activeId: string): LayoutNode<PaneData> {
+function buildLayoutWithActive(activeId: string): LayoutNode<PaneData> {
 	return {
 		type: 'split',
 		id: stackIds.rootSplit,
@@ -41,10 +41,10 @@ function withActive(activeId: string): LayoutNode<PaneData> {
 		first: {
 			type: 'stack',
 			id: stackIds.stackA,
-			panes: [TAB_A1, TAB_A2, TAB_A3],
+			panes: [tabA1, tabA2, tabA3],
 			activeId
 		},
-		second: SIDE_SPLIT
+		second: sideSplit
 	};
 }
 
@@ -65,7 +65,7 @@ describe('selectPane', () => {
 
 		const result = selectPane(root, paneId);
 
-		expect(result).toEqual(withActive(paneId));
+		expect(result).toEqual(buildLayoutWithActive(paneId));
 	});
 
 	it('leaves the other stack and the subtrees off the path alone', () => {
@@ -80,7 +80,7 @@ describe('selectPane', () => {
 		const root: LayoutNode<PaneData> = {
 			type: 'stack',
 			id: 'tabs',
-			panes: [TAB_A1, TAB_A2],
+			panes: [tabA1, tabA2],
 			activeId: 'gone'
 		};
 

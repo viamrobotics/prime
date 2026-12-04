@@ -1,9 +1,10 @@
+export const REORDER_SHORTCUTS = 'Alt+Shift+ArrowLeft Alt+Shift+ArrowRight';
 const REORDER_STEP_BY_ARROW = new Map([
 	['ArrowLeft', -1],
 	['ArrowRight', 1]
 ]);
 
-export function targetIndexFor(key: string, index: number, count: number) {
+export function findTargetIndex(key: string, index: number, count: number) {
 	switch (key) {
 		case 'ArrowRight':
 			return (index + 1) % count;
@@ -18,7 +19,7 @@ export function targetIndexFor(key: string, index: number, count: number) {
 	}
 }
 
-export function reorderStepOf(
+export function findReorderStep(
 	event: Pick<KeyboardEvent, 'key' | 'altKey' | 'shiftKey' | 'ctrlKey' | 'metaKey'>
 ) {
 	if (!event.altKey || !event.shiftKey || event.ctrlKey || event.metaKey) return undefined;

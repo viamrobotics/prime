@@ -21,19 +21,6 @@ The root has no default size, display, or styling. Size it with a `class`, or it
 	import { providePanes } from './usePanes.svelte.ts';
 
 	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
-		/** The layout tree. Bind it to receive resizes. `undefined` renders `empty`. */
-		layout?: LayoutNode<TData> | undefined;
-
-		/**
-		 * Renders one pane's content. Place `Panes.DragTrigger` and `Panes.MoveTrigger` inside it
-		 * so the pane can be dragged, and moved without dragging. The second argument is the pane's
-		 * reactive `PaneState`.
-		 */
-		pane: Snippet<[PaneNode<TData>, PaneState]>;
-
-		/** Renders when `layout` is `undefined`. */
-		empty?: Snippet;
-
 		/**
 		 * Whether panes can be rearranged, by dragging from a `Panes.DragTrigger` or by activating a
 		 * `Panes.MoveTrigger` to pick a destination. Every rearrangement is assigned to `layout`, so a
@@ -48,13 +35,18 @@ The root has no default size, display, or styling. Size it with a `class`, or it
 		 */
 		keepInactiveMounted?: boolean;
 
+		/** The layout tree. Bind it to receive resizes. `undefined` renders `empty`. */
+		layout?: LayoutNode<TData> | undefined;
+
 		/**
-		 * Names a pane for assistive technology: the destinations that appear while a pane is being
-		 * moved without dragging, and the announcements made as it moves. Defaults to the pane's `id`.
-		 *
-		 * @default (pane) => pane.id
+		 * Renders one pane's content. Place `Panes.DragTrigger` and `Panes.MoveTrigger` inside it
+		 * so the pane can be dragged, and moved without dragging. The second argument is the pane's
+		 * reactive `PaneState`.
 		 */
-		paneLabel?: (pane: PaneNode<TData>) => string;
+		pane: Snippet<[PaneNode<TData>, PaneState]>;
+
+		/** Renders when `layout` is `undefined`. */
+		empty?: Snippet;
 
 		/**
 		 * Renders the content of the ghost that follows the pointer during a drag. The library positions
@@ -62,6 +54,14 @@ The root has no default size, display, or styling. Size it with a `class`, or it
 		 * snippet free of controls. Defaults to the dragged pane's label, or a stack's labels joined.
 		 */
 		dragPreview?: Snippet<[DragPreview<TData>]>;
+
+		/**
+		 * Names a pane for assistive technology: the destinations that appear while a pane is being
+		 * moved without dragging, and the announcements made as it moves. Defaults to the pane's `id`.
+		 *
+		 * @default (pane) => pane.id
+		 */
+		paneLabel?: (pane: PaneNode<TData>) => string;
 
 		/**
 		 * The smallest a floating window can be, in pixels, per window. A window resizes no smaller, and
@@ -81,13 +81,13 @@ The root has no default size, display, or styling. Size it with a `class`, or it
 	}
 
 	let {
+		reorderable = true,
+		keepInactiveMounted = false,
 		layout = $bindable(),
 		pane,
 		empty,
-		reorderable = true,
-		keepInactiveMounted = false,
-		paneLabel = (labeled) => labeled.id,
 		dragPreview,
+		paneLabel = (labeled) => labeled.id,
 		floatMinSize = () => DEFAULT_FLOAT_MIN_SIZE,
 		paneMinSize,
 		onkeydown,
@@ -97,35 +97,35 @@ The root has no default size, display, or styling. Size it with a `class`, or it
 	}: Props = $props();
 
 	const idPrefix = $props.id();
-	const context = providePanes<TData>({
-		idPrefix,
-		layout: { get: () => layout, set: (next) => (layout = next) },
-		pane: () => pane,
-		reorderable: () => reorderable,
-		paneLabel: () => paneLabel,
-		keepInactiveMounted: () => keepInactiveMounted,
-		empty: () => empty,
-		floatMinSize: () => floatMinSize,
-		paneMinSize: () => paneMinSize
-	});
-
 	let isPressingInside = false;
 
-	const isMoving = $derived(context.movingId !== undefined);
+	const context = providePanes<TData>({
+		idPrefix,
+		pane: () => pane,
+		empty: () => empty,
+		floatMinSize: () => floatMinSize,
+		paneMinSize: () => paneMinSize,
+		reorderable: () => reorderable,
+		keepInactiveMounted: () => keepInactiveMounted,
+		paneLabel: () => paneLabel,
+		layout: { get: () => layout, set: (next) => (layout = next) }
+	});
 
-	function handleKeydown(event: KeyboardEvent & { currentTarget: HTMLDivElement }) {
+	const isMoving = $derived(context.move.id !== undefined);
+
+	function onrootkeydown(event: KeyboardEvent & { currentTarget: HTMLDivElement }) {
 		onkeydown?.(event);
 		if (event.key === 'Escape' && isInSameRoot(event.target, event.currentTarget)) {
-			context.cancelMove();
+			context.move.cancel();
 		}
 	}
 
-	function handlePointerDown(event: PointerEvent & { currentTarget: HTMLDivElement }) {
+	function onrootpointerdown(event: PointerEvent & { currentTarget: HTMLDivElement }) {
 		onpointerdown?.(event);
 		if (isInSameRoot(event.target, event.currentTarget)) isPressingInside = true;
 	}
 
-	function handleFocusOut(event: FocusEvent & { currentTarget: HTMLDivElement }) {
+	function onrootfocusout(event: FocusEvent & { currentTarget: HTMLDivElement }) {
 		onfocusout?.(event);
 		if (!isInSameRoot(event.target, event.currentTarget)) return;
 		const next = event.relatedTarget;
@@ -133,7 +133,7 @@ The root has no default size, display, or styling. Size it with a `class`, or it
 		// Safari and Firefox on macOS leave focus on nothing when a button is pressed, which is not leaving the view.
 		if (next === null && isPressingInside) return;
 		if (next !== null || !(event.target instanceof Node)) {
-			context.abandonMove();
+			context.move.abandon();
 			return;
 		}
 
@@ -141,9 +141,9 @@ The root has no default size, display, or styling. Size it with a `class`, or it
 		const lost = event.target;
 		queueMicrotask(() => {
 			if (lost.isConnected) {
-				context.abandonMove();
+				context.move.abandon();
 			} else {
-				void context.focusMovingPane();
+				void context.move.focusPane();
 			}
 		});
 	}
@@ -158,18 +158,18 @@ The root has no default size, display, or styling. Size it with a `class`, or it
 	{...rest}
 	{@attach markAsRoot}
 	data-move-mode={isMoving ? '' : undefined}
-	data-dragging={context.isDockDrag ? '' : undefined}
-	onkeydown={handleKeydown}
-	onfocusout={handleFocusOut}
-	onpointerdown={handlePointerDown}
+	data-dragging={context.drag.isDock ? '' : undefined}
+	onkeydown={onrootkeydown}
+	onfocusout={onrootfocusout}
+	onpointerdown={onrootpointerdown}
 >
 	{#if layout}
 		<PanesNode node={layout} />
 	{:else}
 		{@render empty?.()}
 	{/if}
-	{#if context.dragPreview && context.dragPoint}
-		<DragGhost point={context.dragPoint} preview={context.dragPreview} {dragPreview} />
+	{#if context.drag.preview && context.drag.point}
+		<DragGhost point={context.drag.point} preview={context.drag.preview} {dragPreview} />
 	{/if}
-	<div role="status" class="sr-only">{context.announcement}</div>
+	<div role="status" class="sr-only">{context.move.announcement}</div>
 </div>

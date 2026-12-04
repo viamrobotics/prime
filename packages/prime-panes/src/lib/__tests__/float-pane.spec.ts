@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { moveStack, movePane, stackPanes, swapPanes } from '../tree.ts';
 import { floatPane, floatStack } from '../FloatPanes/float-tree.ts';
 import {
-	CAMERA,
-	CAMERA_2,
+	cameraPane,
+	camera2Pane,
 	createFloatLayout,
 	createLayout,
 	createStackLayout,
@@ -13,56 +13,53 @@ import {
 	expectSplit,
 	floatIds,
 	ids,
-	pane,
-	SENSOR,
-	SOLO_PANE,
-	split,
-	stack,
+	buildLabeledPane,
+	sensorPane,
+	soloPane,
+	buildSplit,
+	buildStack,
 	stackIds,
-	TAB_A1,
-	TAB_A2,
-	TAB_A3,
-	TAB_B1,
-	TAB_B2,
-	TAB_STACK_A,
-	TAB_STACK_B,
-	TIME_SERIES
+	tabA1,
+	tabA2,
+	tabA3,
+	tabB1,
+	tabB2,
+	tabStackA,
+	tabStackB,
+	timeSeriesPane
 } from '../../../test/layouts.ts';
 
-import type { FloatEntry, LayoutNode, PaneNode } from '../layout.ts';
+import type { FloatEntry, LayoutNode } from '../layout.ts';
 import type { PaneData } from '../../../test/layouts.ts';
 
 const FLOAT_RECT = { x: 10, y: 20, width: 300, height: 200 };
 const ENTRY_ID = 'new-entry';
 const FLOAT_ID = 'new-float';
 
-function labeled(id: string): PaneNode<PaneData> {
-	return pane(id, id);
-}
+const lowerSplit = buildSplit(ids.lowerSplit, 'column', 0.5, sensorPane, camera2Pane);
+const innerSplit = buildSplit(ids.innerSplit, 'row', 0.6, timeSeriesPane, lowerSplit);
 
-function newEntry(content: LayoutNode<PaneData>): FloatEntry<PaneData> {
-	return { id: ENTRY_ID, rect: FLOAT_RECT, content };
-}
-
-const LOWER = split(ids.lowerSplit, 'column', 0.5, SENSOR, CAMERA_2);
-const INNER = split(ids.innerSplit, 'row', 0.6, TIME_SERIES, LOWER);
-
-const BASE_LEFT = labeled(floatIds.baseLeft);
-const BASE_RIGHT = labeled(floatIds.baseRight);
-const PANE_A = labeled(floatIds.paneA);
-const PANE_B = labeled(floatIds.paneB);
-const ENTRY_A: FloatEntry<PaneData> = {
+const baseLeft = buildLabeledPane(floatIds.baseLeft);
+const baseRight = buildLabeledPane(floatIds.baseRight);
+const paneA = buildLabeledPane(floatIds.paneA);
+const paneB = buildLabeledPane(floatIds.paneB);
+const entryA: FloatEntry<PaneData> = {
 	id: floatIds.entryA,
 	rect: { x: 0, y: 0, width: 100, height: 80 },
-	content: PANE_A
-};
-const ENTRY_B: FloatEntry<PaneData> = {
-	id: floatIds.entryB,
-	rect: { x: 50, y: 50, width: 120, height: 90 },
-	content: PANE_B
+	content: paneA
 };
 
-const ENTRY_STACK = stack('stk', [labeled('t1'), labeled('t2')], 't1');
+const entryB: FloatEntry<PaneData> = {
+	id: floatIds.entryB,
+	rect: { x: 50, y: 50, width: 120, height: 90 },
+	content: paneB
+};
+
+const entryStack = buildStack('stk', [buildLabeledPane('t1'), buildLabeledPane('t2')], 't1');
+
+function buildNewEntry(content: LayoutNode<PaneData>): FloatEntry<PaneData> {
+	return { id: ENTRY_ID, rect: FLOAT_RECT, content };
+}
 
 describe.each([
 	{
@@ -70,11 +67,11 @@ describe.each([
 		run: (root: LayoutNode<PaneData> | undefined, id: string, hostId?: string) =>
 			floatPane(root, id, FLOAT_RECT, ENTRY_ID, FLOAT_ID, hostId),
 		sourceId: stackIds.solo,
-		wrapped: split(stackIds.rootSplit, 'row', 0.6, TAB_STACK_A, {
+		wrapped: buildSplit(stackIds.rootSplit, 'row', 0.6, tabStackA, {
 			type: 'float',
 			id: FLOAT_ID,
-			base: TAB_STACK_B,
-			floats: [newEntry(SOLO_PANE)]
+			base: tabStackB,
+			floats: [buildNewEntry(soloPane)]
 		})
 	},
 	{
@@ -82,11 +79,11 @@ describe.each([
 		run: (root: LayoutNode<PaneData> | undefined, id: string, hostId?: string) =>
 			floatStack(root, id, FLOAT_RECT, ENTRY_ID, FLOAT_ID, hostId),
 		sourceId: stackIds.stackA,
-		wrapped: split(stackIds.sideSplit, 'column', 0.4, SOLO_PANE, {
+		wrapped: buildSplit(stackIds.sideSplit, 'column', 0.4, soloPane, {
 			type: 'float',
 			id: FLOAT_ID,
-			base: TAB_STACK_B,
-			floats: [newEntry(TAB_STACK_A)]
+			base: tabStackB,
+			floats: [buildNewEntry(tabStackA)]
 		})
 	}
 ])('$name shared rules', ({ run, sourceId, wrapped }) => {
@@ -151,8 +148,8 @@ describe('floatPane', () => {
 		expect(result).toEqual({
 			type: 'float',
 			id: FLOAT_ID,
-			base: INNER,
-			floats: [newEntry(CAMERA)]
+			base: innerSplit,
+			floats: [buildNewEntry(cameraPane)]
 		});
 	});
 
@@ -172,22 +169,22 @@ describe('floatPane', () => {
 		const result = floatPane(root, ids.mycam, FLOAT_RECT, ENTRY_ID, FLOAT_ID, ids.mysensor);
 
 		expect(result).toEqual(
-			split(
+			buildSplit(
 				ids.innerSplit,
 				'row',
 				0.6,
-				TIME_SERIES,
-				split(
+				timeSeriesPane,
+				buildSplit(
 					ids.lowerSplit,
 					'column',
 					0.5,
 					{
 						type: 'float',
 						id: FLOAT_ID,
-						base: SENSOR,
-						floats: [newEntry(CAMERA)]
+						base: sensorPane,
+						floats: [buildNewEntry(cameraPane)]
 					},
-					CAMERA_2
+					camera2Pane
 				)
 			)
 		);
@@ -199,17 +196,17 @@ describe('floatPane', () => {
 		const result = floatPane(root, stackIds.tabB1, FLOAT_RECT, ENTRY_ID, FLOAT_ID, stackIds.solo);
 
 		expect(result).toEqual(
-			split(
+			buildSplit(
 				stackIds.rootSplit,
 				'row',
 				0.6,
-				TAB_STACK_A,
-				split(
+				tabStackA,
+				buildSplit(
 					stackIds.sideSplit,
 					'column',
 					0.4,
-					{ type: 'float', id: FLOAT_ID, base: SOLO_PANE, floats: [newEntry(TAB_B1)] },
-					TAB_B2
+					{ type: 'float', id: FLOAT_ID, base: soloPane, floats: [buildNewEntry(tabB1)] },
+					tabB2
 				)
 			)
 		);
@@ -222,7 +219,7 @@ describe('floatPane', () => {
 			floatPane(root, stackIds.tabA3, FLOAT_RECT, ENTRY_ID, FLOAT_ID, stackIds.solo)
 		);
 
-		expect(result.first).toEqual(stack(stackIds.stackA, [TAB_A1, TAB_A2], stackIds.tabA2));
+		expect(result.first).toEqual(buildStack(stackIds.stackA, [tabA1, tabA2], stackIds.tabA2));
 	});
 
 	it('takes a pane out of a stack that is the host, and what remains is the host', () => {
@@ -235,8 +232,8 @@ describe('floatPane', () => {
 		expect(result.first).toEqual({
 			type: 'float',
 			id: FLOAT_ID,
-			base: stack(stackIds.stackA, [TAB_A2, TAB_A3], stackIds.tabA2),
-			floats: [newEntry(TAB_A1)]
+			base: buildStack(stackIds.stackA, [tabA2, tabA3], stackIds.tabA2),
+			floats: [buildNewEntry(tabA1)]
 		});
 	});
 
@@ -250,8 +247,8 @@ describe('floatPane', () => {
 		expect(expectSplit(result.second).second).toEqual({
 			type: 'float',
 			id: FLOAT_ID,
-			base: TAB_B2,
-			floats: [newEntry(TAB_B1)]
+			base: tabB2,
+			floats: [buildNewEntry(tabB1)]
 		});
 	});
 
@@ -268,8 +265,8 @@ describe('floatPane', () => {
 			expect(result).toEqual({
 				type: 'float',
 				id: floatIds.float,
-				base: BASE_RIGHT,
-				floats: [ENTRY_A, ENTRY_B, newEntry(BASE_LEFT)]
+				base: baseRight,
+				floats: [entryA, entryB, buildNewEntry(baseLeft)]
 			});
 		}
 	);
@@ -303,13 +300,13 @@ describe('floatPane', () => {
 		expect(result).toEqual({
 			type: 'float',
 			id: floatIds.float,
-			base: split(floatIds.base, 'row', 0.5, BASE_LEFT, {
+			base: buildSplit(floatIds.base, 'row', 0.5, baseLeft, {
 				type: 'float',
 				id: FLOAT_ID,
-				base: BASE_RIGHT,
-				floats: [newEntry(PANE_A)]
+				base: baseRight,
+				floats: [buildNewEntry(paneA)]
 			}),
-			floats: [ENTRY_B]
+			floats: [entryB]
 		});
 	});
 
@@ -328,13 +325,13 @@ describe('floatPane', () => {
 		expect(result).toEqual({
 			type: 'float',
 			id: floatIds.float,
-			base: BASE_RIGHT,
+			base: baseRight,
 			floats: [
 				{
-					...ENTRY_A,
-					content: { type: 'float', id: FLOAT_ID, base: PANE_A, floats: [newEntry(BASE_LEFT)] }
+					...entryA,
+					content: { type: 'float', id: FLOAT_ID, base: paneA, floats: [buildNewEntry(baseLeft)] }
 				},
-				ENTRY_B
+				entryB
 			]
 		});
 	});
@@ -343,16 +340,11 @@ describe('floatPane', () => {
 		const root = deepFreeze<LayoutNode<PaneData>>({
 			type: 'float',
 			id: floatIds.float,
-			base: BASE_RIGHT,
+			base: baseRight,
 			floats: [
 				{
-					...ENTRY_A,
-					content: {
-						type: 'float',
-						id: FLOAT_ID,
-						base: PANE_A,
-						floats: [newEntry(BASE_LEFT)]
-					}
+					...entryA,
+					content: { type: 'float', id: FLOAT_ID, base: paneA, floats: [buildNewEntry(baseLeft)] }
 				}
 			]
 		});
@@ -371,14 +363,14 @@ describe('floatPane', () => {
 			id: floatIds.float,
 			floats: [
 				{
-					...ENTRY_A,
+					...entryA,
 					content: {
 						type: 'float',
 						id: FLOAT_ID,
-						base: PANE_A,
+						base: paneA,
 						floats: [
-							newEntry(BASE_LEFT),
-							{ id: 'second-entry', rect: FLOAT_RECT, content: BASE_RIGHT }
+							buildNewEntry(baseLeft),
+							{ id: 'second-entry', rect: FLOAT_RECT, content: baseRight }
 						]
 					}
 				}
@@ -387,11 +379,11 @@ describe('floatPane', () => {
 	});
 
 	it('leaves a base-less float node when the base pane floats out of a float node with entries', () => {
-		const entry = { id: 'e', rect: FLOAT_RECT, content: labeled('p') };
+		const entry = { id: 'e', rect: FLOAT_RECT, content: buildLabeledPane('p') };
 		const root = deepFreeze<LayoutNode<PaneData>>({
 			type: 'float',
 			id: 'f',
-			base: labeled('only-base'),
+			base: buildLabeledPane('only-base'),
 			floats: [entry]
 		});
 
@@ -400,7 +392,7 @@ describe('floatPane', () => {
 		expect(result).toEqual({
 			type: 'float',
 			id: 'f',
-			floats: [entry, newEntry(labeled('only-base'))]
+			floats: [entry, buildNewEntry(buildLabeledPane('only-base'))]
 		});
 	});
 
@@ -408,7 +400,7 @@ describe('floatPane', () => {
 		const root = deepFreeze<LayoutNode<PaneData>>({
 			type: 'float',
 			id: 'outer',
-			base: labeled('outer-base'),
+			base: buildLabeledPane('outer-base'),
 			floats: [
 				{
 					id: 'holder',
@@ -416,8 +408,8 @@ describe('floatPane', () => {
 					content: {
 						type: 'float',
 						id: 'inner',
-						base: labeled('inner-base'),
-						floats: [{ id: 'inner-entry', rect: FLOAT_RECT, content: labeled('x') }]
+						base: buildLabeledPane('inner-base'),
+						floats: [{ id: 'inner-entry', rect: FLOAT_RECT, content: buildLabeledPane('x') }]
 					}
 				}
 			]
@@ -428,10 +420,10 @@ describe('floatPane', () => {
 		expect(result).toEqual({
 			type: 'float',
 			id: 'outer',
-			base: labeled('outer-base'),
+			base: buildLabeledPane('outer-base'),
 			floats: [
-				{ id: 'holder', rect: FLOAT_RECT, content: labeled('inner-base') },
-				newEntry(labeled('x'))
+				{ id: 'holder', rect: FLOAT_RECT, content: buildLabeledPane('inner-base') },
+				buildNewEntry(buildLabeledPane('x'))
 			]
 		});
 	});
@@ -447,7 +439,7 @@ describe('floatPane', () => {
 					content: {
 						type: 'float',
 						id: 'inner',
-						floats: [{ id: 'inner-entry', rect: FLOAT_RECT, content: labeled('x') }]
+						floats: [{ id: 'inner-entry', rect: FLOAT_RECT, content: buildLabeledPane('x') }]
 					}
 				}
 			]
@@ -458,7 +450,7 @@ describe('floatPane', () => {
 		expect(result).toEqual({
 			type: 'float',
 			id: FLOAT_ID,
-			floats: [newEntry(labeled('x'))]
+			floats: [buildNewEntry(buildLabeledPane('x'))]
 		});
 	});
 });
@@ -498,8 +490,8 @@ describe('floatStack', () => {
 		expect(result).toEqual({
 			type: 'float',
 			id: FLOAT_ID,
-			base: split(stackIds.sideSplit, 'column', 0.4, SOLO_PANE, TAB_STACK_B),
-			floats: [newEntry(TAB_STACK_A)]
+			base: buildSplit(stackIds.sideSplit, 'column', 0.4, soloPane, tabStackB),
+			floats: [buildNewEntry(tabStackA)]
 		});
 	});
 
@@ -507,8 +499,8 @@ describe('floatStack', () => {
 		const root = deepFreeze<LayoutNode<PaneData>>({
 			type: 'float',
 			id: 'f',
-			base: labeled('b'),
-			floats: [{ id: 'e', rect: FLOAT_RECT, content: ENTRY_STACK }]
+			base: buildLabeledPane('b'),
+			floats: [{ id: 'e', rect: FLOAT_RECT, content: entryStack }]
 		});
 
 		const result = floatStack(root, 'stk', FLOAT_RECT, ENTRY_ID, FLOAT_ID);
@@ -517,12 +509,12 @@ describe('floatStack', () => {
 	});
 
 	it('adds the stack as an entry of a float node host', () => {
-		const entry = { id: 'e', rect: FLOAT_RECT, content: labeled('p') };
+		const entry = { id: 'e', rect: FLOAT_RECT, content: buildLabeledPane('p') };
 		const root = deepFreeze(
-			split('outer', 'row', 0.5, ENTRY_STACK, {
+			buildSplit('outer', 'row', 0.5, entryStack, {
 				type: 'float',
 				id: 'f',
-				base: labeled('b'),
+				base: buildLabeledPane('b'),
 				floats: [entry]
 			})
 		);
@@ -532,8 +524,8 @@ describe('floatStack', () => {
 		expect(result).toEqual({
 			type: 'float',
 			id: 'f',
-			base: labeled('b'),
-			floats: [entry, newEntry(ENTRY_STACK)]
+			base: buildLabeledPane('b'),
+			floats: [entry, buildNewEntry(entryStack)]
 		});
 	});
 });
@@ -547,14 +539,14 @@ describe('docking out of an entry', () => {
 		expect(result).toEqual({
 			type: 'float',
 			id: floatIds.float,
-			base: split(
+			base: buildSplit(
 				floatIds.base,
 				'row',
 				0.5,
-				BASE_LEFT,
-				split('s', 'column', 0.5, PANE_A, BASE_RIGHT)
+				baseLeft,
+				buildSplit('s', 'column', 0.5, paneA, baseRight)
 			),
-			floats: [ENTRY_B]
+			floats: [entryB]
 		});
 	});
 
@@ -562,13 +554,15 @@ describe('docking out of an entry', () => {
 		const root = deepFreeze<LayoutNode<PaneData>>({
 			type: 'float',
 			id: 'f',
-			base: labeled('b'),
-			floats: [{ id: 'e', rect: FLOAT_RECT, content: labeled('p') }]
+			base: buildLabeledPane('b'),
+			floats: [{ id: 'e', rect: FLOAT_RECT, content: buildLabeledPane('p') }]
 		});
 
 		const result = movePane(root, 'p', 'b', 'row', 'second', 's');
 
-		expect(result).toEqual(split('s', 'row', 0.5, labeled('b'), labeled('p')));
+		expect(result).toEqual(
+			buildSplit('s', 'row', 0.5, buildLabeledPane('b'), buildLabeledPane('p'))
+		);
 	});
 
 	it('stackPanes docks an entry pane into a stack with a base pane and drops the entry', () => {
@@ -579,14 +573,14 @@ describe('docking out of an entry', () => {
 		expect(result).toEqual({
 			type: 'float',
 			id: floatIds.float,
-			base: split(
+			base: buildSplit(
 				floatIds.base,
 				'row',
 				0.5,
-				stack('new-stack', [BASE_LEFT, PANE_B], floatIds.paneB),
-				BASE_RIGHT
+				buildStack('new-stack', [baseLeft, paneB], floatIds.paneB),
+				baseRight
 			),
-			floats: [ENTRY_A]
+			floats: [entryA]
 		});
 	});
 
@@ -598,8 +592,8 @@ describe('docking out of an entry', () => {
 		expect(result).toEqual({
 			type: 'float',
 			id: floatIds.float,
-			base: split(floatIds.base, 'row', 0.5, PANE_A, BASE_RIGHT),
-			floats: [{ ...ENTRY_A, content: BASE_LEFT }, ENTRY_B]
+			base: buildSplit(floatIds.base, 'row', 0.5, paneA, baseRight),
+			floats: [{ ...entryA, content: baseLeft }, entryB]
 		});
 	});
 
@@ -607,12 +601,12 @@ describe('docking out of an entry', () => {
 		const root = deepFreeze<LayoutNode<PaneData>>({
 			type: 'float',
 			id: 'f',
-			base: labeled('b'),
-			floats: [{ id: 'e', rect: FLOAT_RECT, content: ENTRY_STACK }]
+			base: buildLabeledPane('b'),
+			floats: [{ id: 'e', rect: FLOAT_RECT, content: entryStack }]
 		});
 
 		const result = moveStack(root, 'stk', 'b', 'row', 'first', 's');
 
-		expect(result).toEqual(split('s', 'row', 0.5, ENTRY_STACK, labeled('b')));
+		expect(result).toEqual(buildSplit('s', 'row', 0.5, entryStack, buildLabeledPane('b')));
 	});
 });

@@ -19,8 +19,8 @@
 		reorderable?: boolean;
 		moveTag?: 'div' | 'a';
 		moveRole?: string;
-		onControlClick?: (name: string) => void;
 		dragPreview?: Snippet<[DragPreview<PaneData>]>;
+		oncontrolclick?: (name: string) => void;
 	}
 
 	const {
@@ -28,23 +28,23 @@
 		reorderable,
 		moveTag = 'div',
 		moveRole,
-		onControlClick,
-		dragPreview
+		dragPreview,
+		oncontrolclick
 	}: Props = $props();
 
 	let layout = $state<LayoutNode<PaneData> | undefined>(structuredClone(layoutRoot));
 
-	export function getLayout() {
+	export function readLayout() {
 		return $state.snapshot(layout);
 	}
 
-	const reportClicks =
-		(name: string): Attachment<HTMLElement> =>
-		(element) =>
+	function reportClicks(name: string): Attachment<HTMLElement> {
+		return (element) =>
 			on(element, 'click', (event) => {
 				event.preventDefault();
-				onControlClick?.(name);
+				oncontrolclick?.(name);
 			});
+	}
 </script>
 
 <div style="width: 800px; height: 600px">
