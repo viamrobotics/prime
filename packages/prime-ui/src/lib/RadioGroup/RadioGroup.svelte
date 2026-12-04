@@ -30,12 +30,9 @@ item.
 
 	import { warnIfUnnamed } from '../accessible-name-warning.ts';
 	import { fieldState, FieldStates, type FieldState } from '../Field/state.ts';
-	import { controlName, useField } from '../Field/useField.svelte.ts';
+	import { resolveControlName, useField } from '../Field/useField.svelte.ts';
 
 	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'onchange'> {
-		/** The selected value. Two-way bindable. */
-		value?: string;
-
 		/** Direction the items are laid out. @default 'vertical' */
 		orientation?: 'vertical' | 'horizontal';
 
@@ -50,6 +47,9 @@ item.
 
 		/** Contextual state. Defaults to the enclosing field's `state`. */
 		state?: FieldState;
+
+		/** The selected value. Two-way bindable. */
+		value?: string;
 	}
 
 	let {
@@ -72,7 +72,7 @@ item.
 	const uid = $props.id();
 	let element = $state<HTMLDivElement | null>(null);
 
-	const accessibleName = $derived(controlName(field, { ariaLabel, ariaLabelledBy }));
+	const accessibleName = $derived(resolveControlName(field, { ariaLabel, ariaLabelledBy }));
 
 	$effect(() => {
 		if (element) warnIfUnnamed(element, 'RadioGroup');
@@ -87,17 +87,17 @@ item.
 <RadioGroup.Root
 	bind:ref={element}
 	bind:value={() => value ?? '', (next) => (value = next)}
+	id={id ?? field?.controlId ?? uid}
+	aria-label={accessibleName['aria-label']}
+	aria-labelledby={accessibleName['aria-labelledby']}
+	class={['group flex', orientation === 'vertical' ? 'flex-col' : 'flex-row', extraClasses]}
 	{orientation}
 	{name}
 	disabled={isDisabled}
 	required={isRequired}
-	aria-invalid={isError || undefined}
-	aria-label={accessibleName['aria-label']}
-	aria-labelledby={accessibleName['aria-labelledby']}
-	aria-describedby={describedBy ?? field?.describedBy}
-	id={id ?? field?.controlId ?? uid}
-	class={['group flex', orientation === 'vertical' ? 'flex-col' : 'flex-row', extraClasses]}
 	loop
+	aria-invalid={isError || undefined}
+	aria-describedby={describedBy ?? field?.describedBy}
 	{...restProps}
 >
 	{@render children?.()}

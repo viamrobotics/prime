@@ -6,7 +6,7 @@ import {
 	deepFreeze,
 	expectFloat,
 	floatIds,
-	pane
+	buildPane
 } from '../../../test/layouts.ts';
 
 import type { FloatRect, LayoutNode } from '../layout.ts';
@@ -16,11 +16,11 @@ const RECT = { x: 1, y: 2, width: 3, height: 4 };
 
 const NOT_ENTRY_IDS = ['missing', floatIds.float, floatIds.paneA];
 
-function nestedLayout(): LayoutNode<PaneData> {
+function buildNestedLayout(): LayoutNode<PaneData> {
 	return {
 		type: 'float',
 		id: 'outer',
-		base: pane('outer-base', 'Outer base'),
+		base: buildPane('outer-base', 'Outer base'),
 		floats: [
 			{
 				id: 'outer-entry',
@@ -28,10 +28,10 @@ function nestedLayout(): LayoutNode<PaneData> {
 				content: {
 					type: 'float',
 					id: 'inner',
-					base: pane('inner-base', 'Inner base'),
+					base: buildPane('inner-base', 'Inner base'),
 					floats: [
-						{ id: 'inner-a', rect: RECT, content: pane('inner-a-pane', 'A') },
-						{ id: 'inner-b', rect: RECT, content: pane('inner-b-pane', 'B') }
+						{ id: 'inner-a', rect: RECT, content: buildPane('inner-a-pane', 'A') },
+						{ id: 'inner-b', rect: RECT, content: buildPane('inner-b-pane', 'B') }
 					]
 				}
 			}
@@ -39,15 +39,15 @@ function nestedLayout(): LayoutNode<PaneData> {
 	};
 }
 
-function threeEntryLayout(): LayoutNode<PaneData> {
+function buildThreeEntryLayout(): LayoutNode<PaneData> {
 	return {
 		type: 'float',
 		id: 'three',
-		base: pane('base', 'Base'),
+		base: buildPane('base', 'Base'),
 		floats: [
-			{ id: 'one', rect: RECT, content: pane('p1', 'P1') },
-			{ id: 'two', rect: RECT, content: pane('p2', 'P2') },
-			{ id: 'three', rect: RECT, content: pane('p3', 'P3') }
+			{ id: 'one', rect: RECT, content: buildPane('p1', 'P1') },
+			{ id: 'two', rect: RECT, content: buildPane('p2', 'P2') },
+			{ id: 'three', rect: RECT, content: buildPane('p3', 'P3') }
 		]
 	};
 }
@@ -99,13 +99,14 @@ describe('setFloatRect', () => {
 		const result = expectFloat(setFloatRect(root, floatIds.entryA, RECT));
 
 		expect(result.floats).toEqual([
-			{ id: floatIds.entryA, rect: RECT, content: pane(floatIds.paneA, floatIds.paneA) },
+			{ id: floatIds.entryA, rect: RECT, content: buildPane(floatIds.paneA, floatIds.paneA) },
 			{
 				id: floatIds.entryB,
 				rect: { x: 50, y: 50, width: 120, height: 90 },
-				content: pane(floatIds.paneB, floatIds.paneB)
+				content: buildPane(floatIds.paneB, floatIds.paneB)
 			}
 		]);
+
 		expect(result.floats[1]).toBe(expectFloat(root).floats[1]);
 		expect(result.base).toBe(expectFloat(root).base);
 	});
@@ -153,7 +154,7 @@ describe('setFloatRect', () => {
 		});
 
 		it('hands the updater the rect of an entry in a nested float node', () => {
-			const root = deepFreeze(nestedLayout());
+			const root = deepFreeze(buildNestedLayout());
 
 			const outer = expectFloat(
 				setFloatRect(root, 'inner-b', (rect) => ({ ...rect, y: rect.y + 7 }))
@@ -169,7 +170,7 @@ describe('setFloatRect', () => {
 	});
 
 	it('finds an entry of a float node nested in an entry', () => {
-		const root = deepFreeze(nestedLayout());
+		const root = deepFreeze(buildNestedLayout());
 
 		const outer = expectFloat(setFloatRect(root, 'inner-b', { ...RECT, x: 99 }));
 
@@ -218,7 +219,7 @@ describe('raiseFloat', () => {
 	});
 
 	it('keeps the order of the other entries when a middle entry is raised', () => {
-		const root = deepFreeze(threeEntryLayout());
+		const root = deepFreeze(buildThreeEntryLayout());
 
 		const result = expectFloat(raiseFloat(root, 'two'));
 
@@ -226,7 +227,7 @@ describe('raiseFloat', () => {
 	});
 
 	it('raises an entry of a nested float node within its own float node', () => {
-		const root = deepFreeze(nestedLayout());
+		const root = deepFreeze(buildNestedLayout());
 
 		const outer = expectFloat(raiseFloat(root, 'inner-a'));
 
@@ -266,7 +267,7 @@ describe('removeFloat', () => {
 	});
 
 	it('removes a middle entry and keeps the others in order', () => {
-		const root = deepFreeze(threeEntryLayout());
+		const root = deepFreeze(buildThreeEntryLayout());
 
 		const result = expectFloat(removeFloat(root, 'two'));
 
@@ -274,12 +275,12 @@ describe('removeFloat', () => {
 	});
 
 	it('collapses a float node left with no entries to its base', () => {
-		const base = pane('base', 'Base');
+		const base = buildPane('base', 'Base');
 		const root = deepFreeze<LayoutNode<PaneData>>({
 			type: 'float',
 			id: 'f',
 			base,
-			floats: [{ id: 'only', rect: RECT, content: pane('p', 'P') }]
+			floats: [{ id: 'only', rect: RECT, content: buildPane('p', 'P') }]
 		});
 
 		const result = removeFloat(root, 'only');
@@ -291,7 +292,7 @@ describe('removeFloat', () => {
 		const root = deepFreeze<LayoutNode<PaneData>>({
 			type: 'float',
 			id: 'solo-float',
-			floats: [{ id: 'only', rect: RECT, content: pane('p', 'P') }]
+			floats: [{ id: 'only', rect: RECT, content: buildPane('p', 'P') }]
 		});
 
 		const result = removeFloat(root, 'only');
@@ -300,7 +301,7 @@ describe('removeFloat', () => {
 	});
 
 	it('removes an emptied base-less float node from its parent split and collapses the split', () => {
-		const sibling = pane('sibling', 'Sibling');
+		const sibling = buildPane('sibling', 'Sibling');
 		const root = deepFreeze<LayoutNode<PaneData>>({
 			type: 'split',
 			id: 'split',
@@ -309,7 +310,7 @@ describe('removeFloat', () => {
 			first: {
 				type: 'float',
 				id: 'solo-float',
-				floats: [{ id: 'only', rect: RECT, content: pane('p', 'P') }]
+				floats: [{ id: 'only', rect: RECT, content: buildPane('p', 'P') }]
 			},
 			second: sibling
 		});
@@ -323,7 +324,7 @@ describe('removeFloat', () => {
 		const root = deepFreeze<LayoutNode<PaneData>>({
 			type: 'float',
 			id: 'outer',
-			base: pane('outer-base', 'Outer base'),
+			base: buildPane('outer-base', 'Outer base'),
 			floats: [
 				{
 					id: 'holder',
@@ -331,10 +332,10 @@ describe('removeFloat', () => {
 					content: {
 						type: 'float',
 						id: 'inner',
-						floats: [{ id: 'only', rect: RECT, content: pane('p', 'P') }]
+						floats: [{ id: 'only', rect: RECT, content: buildPane('p', 'P') }]
 					}
 				},
-				{ id: 'kept', rect: RECT, content: pane('kept-pane', 'Kept') }
+				{ id: 'kept', rect: RECT, content: buildPane('kept-pane', 'Kept') }
 			]
 		});
 
@@ -349,8 +350,8 @@ describe('removeFloat', () => {
 			type: 'float',
 			id: 'f',
 			floats: [
-				{ id: 'one', rect: RECT, content: pane('p1', 'P1') },
-				{ id: 'two', rect: RECT, content: pane('p2', 'P2') }
+				{ id: 'one', rect: RECT, content: buildPane('p1', 'P1') },
+				{ id: 'two', rect: RECT, content: buildPane('p2', 'P2') }
 			]
 		});
 
@@ -364,7 +365,7 @@ describe('removeFloat', () => {
 		const root = deepFreeze<LayoutNode<PaneData>>({
 			type: 'float',
 			id: 'outer',
-			base: pane('outer-base', 'Outer base'),
+			base: buildPane('outer-base', 'Outer base'),
 			floats: [
 				{
 					id: 'outer-entry',
@@ -372,8 +373,8 @@ describe('removeFloat', () => {
 					content: {
 						type: 'float',
 						id: 'inner',
-						base: pane('inner-base', 'Inner base'),
-						floats: [{ id: 'inner-a', rect: RECT, content: pane('inner-a-pane', 'A') }]
+						base: buildPane('inner-base', 'Inner base'),
+						floats: [{ id: 'inner-a', rect: RECT, content: buildPane('inner-a-pane', 'A') }]
 					}
 				}
 			]
@@ -381,14 +382,14 @@ describe('removeFloat', () => {
 
 		const result = expectFloat(removeFloat(root, 'inner-a'));
 
-		expect(result.floats[0]!.content).toEqual(pane('inner-base', 'Inner base'));
+		expect(result.floats[0]!.content).toEqual(buildPane('inner-base', 'Inner base'));
 	});
 
 	it('removes a whole entry holding a nested float node and collapses to the base', () => {
-		const root = deepFreeze(nestedLayout());
+		const root = deepFreeze(buildNestedLayout());
 
 		const result = removeFloat(root, 'outer-entry');
 
-		expect(result).toEqual(pane('outer-base', 'Outer base'));
+		expect(result).toEqual(buildPane('outer-base', 'Outer base'));
 	});
 });

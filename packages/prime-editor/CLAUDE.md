@@ -5,10 +5,12 @@ A CodeMirror 6 code editor for Svelte 5, themed with Viam's code tokens, with a 
 ## Layout
 
 - `src/lib/CodeEditor/CodeEditor.svelte`: the editor. It takes `bind:value`, `language`, `readonly`, `disabled`, `placeholder`, `lineNumbers`, `wrapLines`, `original`, `diff`, `collapseUnchanged`, and the attributes of a `div`. Setting `original` opens the diff view.
-- `src/lib/CodeEditor/code-editor.ts`: the `CodeEditorLanguage` and `CodeEditorDiff` types. Type only.
+- `src/lib/CodeEditor/code-editor.ts`: the `CodeEditorLanguage` and `CodeEditorDiff` types, the `AccessibleName` union the props take, and `COLLAPSED_CONTEXT`, the context `collapseUnchanged` keeps around each change.
+- `src/lib/CodeEditor/editability.ts`: resolves `disabled` and `readonly` to one editability and builds its extension.
+- `src/lib/CodeEditor/outside-write.ts`: `outsideWrite`, the annotation on a change that came from `value` or `original`, and `replaceDoc`, which makes that change.
 - `src/lib/CodeEditor/aria-attributes.ts`: routes the `aria-*` attributes onto the editing surface and builds the original side's name in a split diff.
 - `src/lib/CodeEditor/expand-unchanged.ts`: `expandUnchanged`, the command behind the expand key. It finds the collapsed run of unchanged lines at the cursor, on either side of a split diff.
-- `src/lib/CodeEditor/languages.ts`: `languageSupport`, which maps a `CodeEditorLanguage` to its CodeMirror grammar.
+- `src/lib/CodeEditor/languages.ts`: `buildLanguageSupport`, which maps a `CodeEditorLanguage` to its CodeMirror grammar.
 - `src/lib/CodeEditor/theme.ts`: `codeEditorTheme`, the editor theme and highlight style. Every color is a `--color-code-*` or other token variable from `@viamrobotics/tailwind-config`.
 - `src/lib/index.ts`: the public exports.
 - `src/lib/CodeEditor/__tests__/`: the specs, excluded from the published package. `fixtures/` holds the wrapper components the specs render.

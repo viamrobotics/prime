@@ -1,5 +1,21 @@
 import type * as toast from '@zag-js/toast';
 
+import { mdiAlert, mdiAlertCircle, mdiCheckCircle, mdiInformation } from '@mdi/js';
+
+export const GLYPHS: Record<ToastVariant, { path: string; tone: string }> = {
+	info: { path: mdiInformation, tone: 'text-info-dark' },
+	success: { path: mdiCheckCircle, tone: 'text-success-dark' },
+	warning: { path: mdiAlert, tone: 'text-warning-dark' },
+	danger: { path: mdiAlertCircle, tone: 'text-danger-dark' }
+};
+
+export const ROLES: Record<ToastVariant, 'status' | 'alert'> = {
+	info: 'status',
+	success: 'status',
+	warning: 'alert',
+	danger: 'alert'
+};
+
 /** The tone of a toast: which glyph it wears and whether it announces as a `status` or an `alert`. */
 export type ToastVariant = 'info' | 'success' | 'warning' | 'danger';
 

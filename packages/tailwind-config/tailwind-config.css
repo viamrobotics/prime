@@ -444,6 +444,54 @@
 }
 
 /*
+ * Native `<input type="range">`: a 4px rounded track and a 12px round thumb in both engines.
+ * Reads `:disabled`, `[aria-disabled="true"]`, and `[aria-invalid="true"]`. An invalid track stays red when disabled.
+ * It carries no layout, so width and height stay on the element.
+ */
+@utility range {
+  @apply cursor-pointer appearance-none bg-transparent focus-ring;
+
+  &::-webkit-slider-runnable-track {
+    @apply h-1 rounded-full bg-gray-3;
+  }
+  &::-moz-range-track {
+    @apply h-1 rounded-full bg-gray-3;
+  }
+  /* WebKit draws the thumb from the track's top edge, so it rises by half the height difference. */
+  &::-webkit-slider-thumb {
+    @apply -mt-1 size-3 appearance-none rounded-full bg-gray-7;
+  }
+  &::-moz-range-thumb {
+    @apply size-3 rounded-full border-0 bg-gray-7;
+  }
+  /* One pseudo-element per selector, since an engine drops a whole selector list holding one it does not know. */
+  &:is(:disabled, [aria-disabled="true"]) {
+    @apply cursor-not-allowed;
+
+    &::-webkit-slider-runnable-track {
+      @apply bg-disabled-light;
+    }
+    &::-moz-range-track {
+      @apply bg-disabled-light;
+    }
+    &::-webkit-slider-thumb {
+      @apply bg-disabled-dark;
+    }
+    &::-moz-range-thumb {
+      @apply bg-disabled-dark;
+    }
+  }
+  &[aria-invalid="true"] {
+    &::-webkit-slider-runnable-track {
+      @apply bg-danger-dark;
+    }
+    &::-moz-range-track {
+      @apply bg-danger-dark;
+    }
+  }
+}
+
+/*
  * Buttons compose a color family with a fill. `button` alone is the neutral family at the
  * outline fill, which is the default button. A color modifier (`button-danger`,
  * `button-warning`, `button-success`, `button-info`) assigns the five `--button-*` custom

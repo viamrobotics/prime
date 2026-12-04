@@ -17,7 +17,7 @@ and `children` replace the icon.
 	import { DatePicker } from 'bits-ui';
 
 	import Icon from '../Icon/Icon.svelte';
-	import { useDatePicker } from './useDatePicker.svelte.ts';
+	import { useDatePicker } from './useDatePicker.ts';
 
 	interface Props extends HTMLButtonAttributes {
 		/** Element id. `null` is not accepted. */
@@ -42,9 +42,9 @@ and `children` replace the icon.
 </script>
 
 <DatePicker.Trigger
-	disabled={disabled ?? (picker?.disabled || picker?.readonly) ?? false}
-	class={['input-button', extraClasses]}
 	aria-label={label}
+	class={['input-button', extraClasses]}
+	disabled={disabled ?? (picker?.disabled || picker?.readonly) ?? false}
 	{...restProps}
 >
 	{#if children}

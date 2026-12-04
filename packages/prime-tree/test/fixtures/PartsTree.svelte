@@ -21,13 +21,13 @@
 <h2 id="parts-heading">Files</h2>
 
 <Tree
+	bind:expanded
+	bind:selected
 	aria-labelledby="parts-heading"
 	class={['tree-root', { 'tree-root-active': true, 'tree-root-idle': false }]}
 	dir="rtl"
-	data-testid="tree"
 	nodes={sampleNodes}
-	bind:expanded
-	bind:selected
+	data-testid="tree"
 	{...sampleAccessors}
 >
 	{#snippet node(item, state)}
@@ -44,8 +44,8 @@
 		{:else}
 			<Tree.Item
 				aria-label={item.label}
-				aria-current={item.id === currentValue ? 'page' : undefined}
 				dir="rtl"
+				aria-current={item.id === currentValue ? 'page' : undefined}
 				data-testid="item-{item.id}"
 			>
 				<Tree.Indicator data-testid="indicator-{item.id}">*</Tree.Indicator>

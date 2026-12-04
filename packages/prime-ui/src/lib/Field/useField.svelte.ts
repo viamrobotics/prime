@@ -8,6 +8,11 @@ const FIELD_KEY = Symbol('Field');
 
 type Maybe<TValue> = TValue | null | undefined;
 
+interface ControlName {
+	'aria-label': string | undefined;
+	'aria-labelledby': string | undefined;
+}
+
 interface FieldOptions {
 	controlId: () => string;
 	disabled: () => boolean;
@@ -18,29 +23,7 @@ interface FieldOptions {
 	ariaLabelledBy: () => string | undefined;
 }
 
-const createRegistry = () => {
-	let ids = $state.raw<string[]>([]);
-	const joined = $derived(ids.length > 0 ? ids.join(' ') : undefined);
-
-	const register = (id: string) => {
-		// Parts register from an `$effect`, which would otherwise depend on the list it appends to and loop.
-		untrack(() => {
-			ids = [...ids, id];
-		});
-		return () => {
-			ids = ids.filter((existing) => existing !== id);
-		};
-	};
-
-	return {
-		get joined() {
-			return joined;
-		},
-		register
-	};
-};
-
-export const provideField = (options: FieldOptions): FieldContext => {
+export function provideField(options: FieldOptions): FieldContext {
 	const labels = createRegistry();
 	const hints = createRegistry();
 	const currentState = $derived(options.state() ?? FieldStates.None);
@@ -76,27 +59,47 @@ export const provideField = (options: FieldOptions): FieldContext => {
 		label: labels.register,
 		describe: hints.register
 	});
-};
+}
 
-export const useField = (): FieldContext | undefined =>
-	getContext<FieldContext | undefined>(FIELD_KEY);
-
-interface ControlName {
-	'aria-label': string | undefined;
-	'aria-labelledby': string | undefined;
+export function useField(): FieldContext | undefined {
+	return getContext<FieldContext | undefined>(FIELD_KEY);
 }
 
 // The control's own name wins whole, because a field `aria-labelledby` would outrank its `aria-label`.
-export const controlName = (
+export function resolveControlName(
 	field: FieldContext | undefined,
 	own: { ariaLabel: Maybe<string>; ariaLabelledBy: Maybe<string> }
-): ControlName => {
+): ControlName {
 	const ownLabel = own.ariaLabel ?? undefined;
 	const ownLabelledBy = own.ariaLabelledBy ?? undefined;
 	if (ownLabel !== undefined || ownLabelledBy !== undefined) {
 		return { 'aria-label': ownLabel, 'aria-labelledby': ownLabelledBy };
 	}
+
 	const labelledBy = field?.labelledBy ?? field?.ariaLabelledBy;
 	if (labelledBy !== undefined) return { 'aria-label': undefined, 'aria-labelledby': labelledBy };
 	return { 'aria-label': field?.labelText ?? field?.ariaLabel, 'aria-labelledby': undefined };
-};
+}
+
+function createRegistry() {
+	let ids = $state.raw<string[]>([]);
+	const joined = $derived(ids.length > 0 ? ids.join(' ') : undefined);
+
+	function register(id: string) {
+		// Parts register from an `$effect`, which would otherwise depend on the list it appends to and loop.
+		untrack(() => {
+			ids = [...ids, id];
+		});
+
+		return () => {
+			ids = ids.filter((existing) => existing !== id);
+		};
+	}
+
+	return {
+		get joined() {
+			return joined;
+		},
+		register
+	};
+}

@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 
 import SsrPanes from '../../../test/fixtures/SsrPanes.svelte';
 
-describe('server rendering', () => {
-	const { body } = render(SsrPanes);
+const { body } = render(SsrPanes);
 
+describe('server rendering', () => {
 	it('renders the pane of a split', () => {
 		expect(body).toContain('Body of Solo pane');
 	});

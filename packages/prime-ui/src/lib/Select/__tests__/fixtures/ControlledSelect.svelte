@@ -19,13 +19,13 @@
 
 <Field aria-label="Size">
 	<Select
-		{items}
 		bind:value={
 			() => value,
 			(next) => {
 				if (accept) value = next;
 			}
 		}
+		{items}
 	>
 		<Select.Trigger>
 			<Select.Value placeholder="Pick a size" />
@@ -33,7 +33,7 @@
 		<Select.Content>
 			<Select.Viewport>
 				{#each items as item (item.value)}
-					<Select.Item value={item.value} label={item.label} />
+					<Select.Item label={item.label} value={item.value} />
 				{/each}
 			</Select.Viewport>
 		</Select.Content>

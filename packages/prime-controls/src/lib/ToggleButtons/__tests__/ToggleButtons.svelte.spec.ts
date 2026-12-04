@@ -5,57 +5,49 @@ import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 
 import '../../../../test/tailwind.css';
+import {
+	readRootProperty,
+	resolveClassStyle,
+	resolveFontSize
+} from '../../../../test/computed-style.ts';
+
 import { ToggleButtons } from '../toggle-buttons.ts';
 import BoundToggleButtons from './fixtures/BoundToggleButtons.svelte';
 
-function probeStyle(className: string, read: (style: CSSStyleDeclaration) => string) {
-	const probe = document.createElement('span');
-	probe.className = className;
-	document.body.append(probe);
-	const value = read(getComputedStyle(probe));
-	probe.remove();
-	return value;
-}
-
 const MIN_ROW_HEIGHT_PX = 24;
+
 const MAX_ROW_HEIGHT_PX = 28;
 
-const option = (name: string) => page.getByRole('radio', { name, exact: true });
-const owner = (container: Element) => container.querySelector('[data-testid="owner"]')!.textContent;
-const rootProperty = (name: string) =>
-	getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+function queryRadio(name: string) {
+	return page.getByRole('radio', { name, exact: true });
+}
 
-const resolvedFontSize = (size: string) => {
-	const node = document.createElement('span');
-	node.style.fontSize = size;
-	document.body.append(node);
-	const resolved = getComputedStyle(node).fontSize;
-	node.remove();
-	return resolved;
-};
+function readOwner(container: Element) {
+	return container.querySelector('[data-testid="owner"]')!.textContent;
+}
 
 describe('ToggleButtons', () => {
 	it('checks the option that holds the bound value', async () => {
 		render(BoundToggleButtons, { props: { initial: 'world' } });
 
-		await expect.element(option('World')).toBeChecked();
-		await expect.element(option('Local')).not.toBeChecked();
+		await expect.element(queryRadio('World')).toBeChecked();
+		await expect.element(queryRadio('Local')).not.toBeChecked();
 	});
 
 	it('writes the pressed option to the bound value', async () => {
 		const { container } = render(BoundToggleButtons);
 
-		await userEvent.click(option('View'));
+		await userEvent.click(queryRadio('View'));
 
-		expect(owner(container)).toBe('view');
+		expect(readOwner(container)).toBe('view');
 	});
 
 	it('keeps the bound value when disabled', async () => {
 		const { container } = render(BoundToggleButtons, { props: { disabled: true } });
 
-		await userEvent.click(option('View'), { force: true });
+		await userEvent.click(queryRadio('View'), { force: true });
 
-		expect(owner(container)).toBe('local');
+		expect(readOwner(container)).toBe('local');
 	});
 
 	it.each([
@@ -64,12 +56,12 @@ describe('ToggleButtons', () => {
 	])('renders $form between 24px and 28px tall in text-xs', async ({ isComposed }) => {
 		render(BoundToggleButtons, { props: { isComposed } });
 
-		const item = option('Local').element();
+		const item = queryRadio('Local').element();
 		const height = item.getBoundingClientRect().height;
 
 		expect(height).toBeGreaterThanOrEqual(MIN_ROW_HEIGHT_PX);
 		expect(height).toBeLessThanOrEqual(MAX_ROW_HEIGHT_PX);
-		expect(getComputedStyle(item).fontSize).toBe(resolvedFontSize(rootProperty('--text-xs')));
+		expect(getComputedStyle(item).fontSize).toBe(resolveFontSize(readRootProperty('--text-xs')));
 	});
 
 	it('names the group from aria-label', async () => {
@@ -90,7 +82,7 @@ describe('ToggleButtons parts', () => {
 	it('sets item padding to 6px across and 2px down', () => {
 		render(BoundToggleButtons);
 
-		const item = getComputedStyle(option('Local').element());
+		const item = getComputedStyle(queryRadio('Local').element());
 
 		expect(item.paddingLeft).toBe('6px');
 		expect(item.paddingTop).toBe('2px');
@@ -99,16 +91,16 @@ describe('ToggleButtons parts', () => {
 	it('does not select an item whose entry is disabled', async () => {
 		const { container } = render(BoundToggleButtons, { props: { isViewDisabled: true } });
 
-		await userEvent.click(option('View'), { force: true });
+		await userEvent.click(queryRadio('View'), { force: true });
 
-		expect(owner(container)).toBe('local');
+		expect(readOwner(container)).toBe('local');
 	});
 
 	it('disables the radio of a disabled entry', async () => {
 		render(BoundToggleButtons, { props: { isViewDisabled: true } });
 
-		await expect.element(option('View')).toBeDisabled();
-		await expect.element(option('World')).not.toBeDisabled();
+		await expect.element(queryRadio('View')).toBeDisabled();
+		await expect.element(queryRadio('World')).not.toBeDisabled();
 	});
 
 	it('puts the class prop on the root row', () => {
@@ -116,9 +108,10 @@ describe('ToggleButtons parts', () => {
 
 		const root = container.querySelector('.extra')!;
 
-		expect(root.contains(option('Local').element()), 'the class element holds the buttons').toBe(
-			true
-		);
+		expect(
+			root.contains(queryRadio('Local').element()),
+			'the class element holds the buttons'
+		).toBe(true);
 	});
 
 	it('lays the label and the buttons out in one row with an 8px gap', () => {
@@ -195,7 +188,7 @@ describe('ToggleButtons root and naming', () => {
 		const style = getComputedStyle(container.querySelector('.control-label')!);
 
 		expect(style.fontSize).toBe('12px');
-		expect(style.color).toBe(probeStyle('text-subtle-1', (probe) => probe.color));
+		expect(style.color).toBe(resolveClassStyle('text-subtle-1', (probe) => probe.color));
 	});
 
 	it.each<{ by: string; props: ComponentProps<typeof ToggleButtons> }>([
@@ -224,6 +217,7 @@ describe('ToggleButtons root and naming', () => {
 			hint: 'Tip',
 			items
 		};
+
 		expect(props).toBeDefined();
 	});
 });

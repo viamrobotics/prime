@@ -17,8 +17,8 @@
 		isLabelled?: boolean;
 		hasAxes?: boolean;
 		isTableFirst?: boolean;
-		xFormat?: (value: Date) => string;
-		yFormat?: (value: number) => string;
+		formatX?: (value: Date) => string;
+		formatY?: (value: number) => string;
 		xMin?: Date | number;
 		xMax?: Date | number;
 		tableProps?: Record<string, string>;
@@ -31,8 +31,8 @@
 		isLabelled = false,
 		hasAxes = false,
 		isTableFirst = false,
-		xFormat,
-		yFormat,
+		formatX,
+		formatY,
 		tableProps = {},
 		...bounds
 	}: Props = $props();
@@ -40,7 +40,7 @@
 
 <div style:width="400px" style:height="240px">
 	{#snippet body()}
-		{#if isTableFirst}<Chart.Table {caption} class={tableClass} {...tableProps} />{/if}
+		{#if isTableFirst}<Chart.Table class={tableClass} {caption} {...tableProps} />{/if}
 		<Chart.Plot class="h-40">
 			{#each series as entry (entry.name)}
 				<Chart.Line
@@ -51,11 +51,11 @@
 				/>
 			{/each}
 			{#if hasAxes}
-				<Chart.XAxis format={xFormat} />
-				<Chart.YAxis format={yFormat} />
+				<Chart.XAxis format={formatX} />
+				<Chart.YAxis format={formatY} />
 			{/if}
 		</Chart.Plot>
-		{#if !isTableFirst}<Chart.Table {caption} class={tableClass} {...tableProps} />{/if}
+		{#if !isTableFirst}<Chart.Table class={tableClass} {caption} {...tableProps} />{/if}
 	{/snippet}
 	{#if isLabelled}
 		<span id="chart-title">Pump readings</span>

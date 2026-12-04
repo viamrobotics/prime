@@ -22,15 +22,15 @@ Built on [bits-ui `Collapsible`](https://bits-ui.com/docs/components/collapsible
 
 	import { Collapsible } from 'bits-ui';
 
-	import { provideCollapsible } from './useCollapsible.svelte.ts';
+	import { provideCollapsible } from './useCollapsible.ts';
 
 	interface Props extends HTMLAttributes<HTMLDivElement> {
 		/** Element id. `null` is not accepted. */
 		id?: string;
-		/** Whether the content is shown. Two-way bindable. @default false */
-		open?: boolean;
 		/** Disable the trigger. @default false */
 		disabled?: boolean;
+		/** Whether the content is shown. Two-way bindable. @default false */
+		open?: boolean;
 	}
 
 	let {
@@ -46,8 +46,8 @@ Built on [bits-ui `Collapsible`](https://bits-ui.com/docs/components/collapsible
 
 <Collapsible.Root
 	bind:open={() => open ?? false, (next) => (open = next)}
-	{disabled}
 	class={extraClasses}
+	{disabled}
 	{...restProps}
 >
 	{@render children?.()}

@@ -44,14 +44,14 @@
 		</Tabs.List>
 	{:else}
 		<Tabs.List
-			aria-label="Details"
-			reorderable
 			bind:order={
 				() => order,
 				(next) => {
 					if (!isRefusing) order = next;
 				}
 			}
+			aria-label="Details"
+			reorderable
 		>
 			{#each order as id (id)}
 				<Tabs.Trigger value={id} disabled={id === disabledTab}>

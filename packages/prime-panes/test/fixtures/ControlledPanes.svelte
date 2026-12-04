@@ -35,7 +35,7 @@
 
 	const rootRatio = $derived(layout?.type === 'split' ? layout.ratio : undefined);
 
-	export function getLayout() {
+	export function readLayout() {
 		return layout;
 	}
 </script>
@@ -53,9 +53,9 @@
 				if (accept) layout = next;
 			}
 		}
+		class="size-full"
 		{reorderable}
 		paneLabel={labelPanes ? (node) => node.data.label : undefined}
-		class="size-full"
 	>
 		{#snippet pane(node)}
 			{#if handles}
@@ -69,7 +69,7 @@
 					</Panes.MoveTrigger>
 				</Panes.DragTrigger>
 			{/if}
-			<section aria-label={node.data.label} data-pane-id={node.id} class="size-full">
+			<section aria-label={node.data.label} class="size-full" data-pane-id={node.id}>
 				{node.data.label}
 			</section>
 		{/snippet}

@@ -1,6 +1,6 @@
 import { getContext, setContext } from 'svelte';
 
-import { createPickerContext } from '../DatePicker/useDatePicker.svelte.ts';
+import { createPickerContext } from '../DatePicker/useDatePicker.ts';
 
 const DATE_RANGE_PICKER_FRAME_KEY = Symbol('DateRangePickerFrame');
 
@@ -11,9 +11,10 @@ export const provideDateRangePicker = dateRangePicker.provide;
 export const useDateRangePicker = dateRangePicker.use;
 
 // The attributes bits-ui computes for the range field's root element, which `DateRangePicker.Field` renders.
-export const provideDateRangePickerFrame = (props: () => Record<string, unknown>): void => {
+export function provideDateRangePickerFrame(props: () => Record<string, unknown>): void {
 	setContext(DATE_RANGE_PICKER_FRAME_KEY, props);
-};
+}
 
-export const useDateRangePickerFrame = (): (() => Record<string, unknown>) | undefined =>
-	getContext<(() => Record<string, unknown>) | undefined>(DATE_RANGE_PICKER_FRAME_KEY);
+export function useDateRangePickerFrame(): (() => Record<string, unknown>) | undefined {
+	return getContext<(() => Record<string, unknown>) | undefined>(DATE_RANGE_PICKER_FRAME_KEY);
+}

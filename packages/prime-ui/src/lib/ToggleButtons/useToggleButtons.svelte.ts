@@ -8,7 +8,7 @@ interface ToggleButtonsContext {
 	reportSelected: (disabled: boolean) => () => void;
 }
 
-export const provideToggleButtons = (): ToggleButtonsContext => {
+export function provideToggleButtons(): ToggleButtonsContext {
 	let selected = $state.raw<{ disabled: boolean }>();
 
 	return setContext<ToggleButtonsContext>(TOGGLE_BUTTONS_KEY, {
@@ -23,7 +23,8 @@ export const provideToggleButtons = (): ToggleButtonsContext => {
 			};
 		}
 	});
-};
+}
 
-export const useToggleButtons = (): ToggleButtonsContext | undefined =>
-	getContext<ToggleButtonsContext | undefined>(TOGGLE_BUTTONS_KEY);
+export function useToggleButtons(): ToggleButtonsContext | undefined {
+	return getContext<ToggleButtonsContext | undefined>(TOGGLE_BUTTONS_KEY);
+}

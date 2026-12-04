@@ -23,11 +23,11 @@ Pass a children snippet to render custom content:
 	import ListboxItemBody from '../Select/ListboxItemBody.svelte';
 
 	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
-		/** Element id. `null` is not accepted. */
-		id?: string;
-
 		/** The value this item selects when chosen. */
 		value: string;
+
+		/** Element id. `null` is not accepted. */
+		id?: string;
 
 		/**
 		 * Text shown for the item. Falls back to `value`. Once the item is selected, the input shows
@@ -53,14 +53,14 @@ Pass a children snippet to render custom content:
 </script>
 
 <Combobox.Item
-	{value}
 	{label}
+	class={['listbox-option justify-between', extraClasses]}
+	{value}
 	{disabled}
 	aria-disabled={disabled || undefined}
-	class={['listbox-option justify-between', extraClasses]}
 	{...restProps}
 >
 	{#snippet children({ selected, highlighted })}
-		<ListboxItemBody {value} {label} {selected} {highlighted} {content} />
+		<ListboxItemBody {label} {value} {selected} {highlighted} {content} />
 	{/snippet}
 </Combobox.Item>

@@ -1,6 +1,10 @@
 import type { CDPSession, Frame, Page } from 'playwright';
 import type { BrowserCommand } from 'vitest/node';
 
+const CENTER: Point = { x: '50%', y: '50%' };
+
+const sessions = new WeakMap<Page, Promise<CDPSession>>();
+
 // Pixels from the box's left or top edge, or a `'<n>%'` fraction of its width or height.
 export type Offset = number | `${number}%`;
 
@@ -11,11 +15,56 @@ export interface Point {
 
 type MouseButton = 'left' | 'right' | 'middle';
 
-const CENTER: Point = { x: '50%', y: '50%' };
+type InputCommands = {
+	[Name in keyof typeof inputCommands]: (typeof inputCommands)[Name] extends BrowserCommand<
+		infer Args
+	>
+		? (...args: Args) => Promise<void>
+		: never;
+};
 
-const sessions = new WeakMap<Page, Promise<CDPSession>>();
+const mouseMove: BrowserCommand<[selector: string, at?: Point]> = async (
+	{ page, frame },
+	selector,
+	at = CENTER
+) => {
+	const { x, y } = await measurePagePoint(await frame(), selector, at);
+	await page.mouse.move(x, y);
+};
 
-function sessionFor(page: Page) {
+const mouseDown: BrowserCommand<[button?: MouseButton]> = async ({ page }, button = 'left') => {
+	await page.mouse.down({ button });
+};
+
+const mouseUp: BrowserCommand<[button?: MouseButton]> = async ({ page }, button = 'left') => {
+	await page.mouse.up({ button });
+};
+
+const touchStart: BrowserCommand<[selector: string, at?: Point]> = async (
+	{ page, frame },
+	selector,
+	at = CENTER
+) => {
+	await dispatchTouch(page, 'touchStart', await measurePagePoint(await frame(), selector, at));
+};
+
+const touchMove: BrowserCommand<[selector: string, at?: Point]> = async (
+	{ page, frame },
+	selector,
+	at = CENTER
+) => {
+	await dispatchTouch(page, 'touchMove', await measurePagePoint(await frame(), selector, at));
+};
+
+const touchEnd: BrowserCommand<[]> = async ({ page }) => {
+	await dispatchTouch(page, 'touchEnd');
+};
+
+const touchCancel: BrowserCommand<[]> = async ({ page }) => {
+	await dispatchTouch(page, 'touchCancel');
+};
+
+function resolveSession(page: Page) {
 	let session = sessions.get(page);
 	if (!session) {
 		session = page.context().newCDPSession(page);
@@ -29,7 +78,7 @@ function resolveOffset(offset: Offset, size: number, scale: number) {
 }
 
 // Scaled when the test iframe is scaled.
-async function pagePoint(frame: Frame, selector: string, at: Point) {
+async function measurePagePoint(frame: Frame, selector: string, at: Point) {
 	const locator = frame.locator(selector);
 	const box = await locator.boundingBox();
 	if (!box) throw new Error(`No box for ${selector}`);
@@ -41,59 +90,18 @@ async function pagePoint(frame: Frame, selector: string, at: Point) {
 	};
 }
 
-const mouseMove: BrowserCommand<[selector: string, at?: Point]> = async (
-	{ page, frame },
-	selector,
-	at = CENTER
-) => {
-	const { x, y } = await pagePoint(await frame(), selector, at);
-	await page.mouse.move(x, y);
-};
-
-const mouseDown: BrowserCommand<[button?: MouseButton]> = async ({ page }, button = 'left') => {
-	await page.mouse.down({ button });
-};
-
-const mouseUp: BrowserCommand<[button?: MouseButton]> = async ({ page }, button = 'left') => {
-	await page.mouse.up({ button });
-};
-
 async function dispatchTouch(
 	page: Page,
 	type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel',
 	point?: { x: number; y: number }
 ) {
 	await (
-		await sessionFor(page)
+		await resolveSession(page)
 	).send('Input.dispatchTouchEvent', {
 		type,
 		touchPoints: point ? [{ ...point, id: 1 }] : []
 	});
 }
-
-const touchStart: BrowserCommand<[selector: string, at?: Point]> = async (
-	{ page, frame },
-	selector,
-	at = CENTER
-) => {
-	await dispatchTouch(page, 'touchStart', await pagePoint(await frame(), selector, at));
-};
-
-const touchMove: BrowserCommand<[selector: string, at?: Point]> = async (
-	{ page, frame },
-	selector,
-	at = CENTER
-) => {
-	await dispatchTouch(page, 'touchMove', await pagePoint(await frame(), selector, at));
-};
-
-const touchEnd: BrowserCommand<[]> = async ({ page }) => {
-	await dispatchTouch(page, 'touchEnd');
-};
-
-const touchCancel: BrowserCommand<[]> = async ({ page }) => {
-	await dispatchTouch(page, 'touchCancel');
-};
 
 export const inputCommands = {
 	mouseMove,
@@ -103,14 +111,6 @@ export const inputCommands = {
 	touchMove,
 	touchEnd,
 	touchCancel
-};
-
-type InputCommands = {
-	[Name in keyof typeof inputCommands]: (typeof inputCommands)[Name] extends BrowserCommand<
-		infer Args
-	>
-		? (...args: Args) => Promise<void>
-		: never;
 };
 
 declare module 'vitest/browser' {

@@ -2,8 +2,6 @@ import type { ComponentProps, Snippet } from 'svelte';
 
 import type { Select } from '../../select.ts';
 
-type SelectProps = ComponentProps<typeof Select>;
-
 declare const parts: Snippet;
 
 export const composed: SelectProps = { children: parts };
@@ -43,3 +41,5 @@ export const childlessWithClass: SelectProps = { 'aria-label': 'Mode', class: 'f
 
 // @ts-expect-error class lands on the childless trigger, so children cannot take one
 export const composedWithClass: SelectProps = { children: parts, class: 'flex-1' };
+
+type SelectProps = ComponentProps<typeof Select>;

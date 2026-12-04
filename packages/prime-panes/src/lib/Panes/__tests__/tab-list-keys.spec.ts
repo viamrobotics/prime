@@ -1,8 +1,21 @@
 import { describe, expect, it } from 'vitest';
 
-import { reorderStepOf, targetIndexFor } from '../tab-list-keys.ts';
+import { findReorderStep, findTargetIndex } from '../tab-list-keys.ts';
 
-describe('targetIndexFor', () => {
+const ALT_SHIFT = { altKey: true, shiftKey: true };
+
+function buildKeyEvent(key: string, modifiers: Partial<Record<string, boolean>> = {}) {
+	return {
+		key,
+		altKey: false,
+		shiftKey: false,
+		ctrlKey: false,
+		metaKey: false,
+		...modifiers
+	};
+}
+
+describe('findTargetIndex', () => {
 	it.each([
 		['ArrowRight', 0, 3, 1],
 		['ArrowRight', 2, 3, 0],
@@ -15,31 +28,29 @@ describe('targetIndexFor', () => {
 		['ArrowUp', 1, 3, undefined],
 		['a', 1, 3, undefined]
 	])('%s from %i of %i goes to %s', (key, index, count, expected) => {
-		expect(targetIndexFor(key, index, count)).toBe(expected);
+		expect(findTargetIndex(key, index, count)).toBe(expected);
 	});
 });
 
-describe('reorderStepOf', () => {
-	const press = (key: string, modifiers: Partial<Record<string, boolean>> = {}) => ({
-		key,
-		altKey: false,
-		shiftKey: false,
-		ctrlKey: false,
-		metaKey: false,
-		...modifiers
-	});
-	const altShift = { altKey: true, shiftKey: true };
-
+describe('findReorderStep', () => {
 	it.each([
-		['Alt+Shift+ArrowLeft', press('ArrowLeft', altShift), -1],
-		['Alt+Shift+ArrowRight', press('ArrowRight', altShift), 1],
-		['ArrowRight alone', press('ArrowRight'), undefined],
-		['Alt+ArrowRight', press('ArrowRight', { altKey: true }), undefined],
-		['Shift+ArrowRight', press('ArrowRight', { shiftKey: true }), undefined],
-		['Ctrl+Alt+Shift+ArrowRight', press('ArrowRight', { ...altShift, ctrlKey: true }), undefined],
-		['Meta+Alt+Shift+ArrowLeft', press('ArrowLeft', { ...altShift, metaKey: true }), undefined],
-		['Alt+Shift+Home', press('Home', altShift), undefined]
+		['Alt+Shift+ArrowLeft', buildKeyEvent('ArrowLeft', ALT_SHIFT), -1],
+		['Alt+Shift+ArrowRight', buildKeyEvent('ArrowRight', ALT_SHIFT), 1],
+		['ArrowRight alone', buildKeyEvent('ArrowRight'), undefined],
+		['Alt+ArrowRight', buildKeyEvent('ArrowRight', { altKey: true }), undefined],
+		['Shift+ArrowRight', buildKeyEvent('ArrowRight', { shiftKey: true }), undefined],
+		[
+			'Ctrl+Alt+Shift+ArrowRight',
+			buildKeyEvent('ArrowRight', { ...ALT_SHIFT, ctrlKey: true }),
+			undefined
+		],
+		[
+			'Meta+Alt+Shift+ArrowLeft',
+			buildKeyEvent('ArrowLeft', { ...ALT_SHIFT, metaKey: true }),
+			undefined
+		],
+		['Alt+Shift+Home', buildKeyEvent('Home', ALT_SHIFT), undefined]
 	])('%s gives %s', (_name, event, expected) => {
-		expect(reorderStepOf(event)).toBe(expected);
+		expect(findReorderStep(event)).toBe(expected);
 	});
 });

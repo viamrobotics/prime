@@ -10,25 +10,28 @@ const insideParts = ['Line', 'XAxis', 'YAxis', 'Grid', 'Tooltip'] as const;
 const chartlessParts = ['Plot', 'Legend', 'Table'] as const;
 const outsideParts = ['Legend', 'Table'] as const;
 
-const thrownMessage = (run: () => unknown) => {
+function readThrownMessage(run: () => unknown) {
 	try {
 		run();
 	} catch (error) {
 		return (error instanceof Error ? error.message : String(error)).split('\n')[0];
 	}
+
 	return 'did not throw';
-};
+}
 
-const plotSvg = (container: Element) => container.querySelector('[data-part="plot"] svg');
+function queryPlotSvg(container: Element) {
+	return container.querySelector('[data-part="plot"] svg');
+}
 
-const isFreshPlotDrawn = (container: Element, before: Element | null) => {
+function isFreshPlotDrawn(container: Element, before: Element | null) {
 	const current = container.querySelector('[data-part="plot"]');
-	return current !== null && current !== before && plotSvg(container) !== null;
-};
+	return current !== null && current !== before && queryPlotSvg(container) !== null;
+}
 
 describe('Chart placement', () => {
 	it('throws for two Chart.Plots in one Chart', () => {
-		const message = thrownMessage(() => render(PlacementTwoPlots));
+		const message = readThrownMessage(() => render(PlacementTwoPlots));
 
 		expect(message).toBe('A Chart takes one Chart.Plot.');
 	});
@@ -42,13 +45,13 @@ describe('Chart placement', () => {
 				] as const
 		)
 	)('throws for a Chart.$part placed in $placement outside Chart.Plot', ({ part, placement }) => {
-		const message = thrownMessage(() => render(PlacementPart, { props: { part, placement } }));
+		const message = readThrownMessage(() => render(PlacementPart, { props: { part, placement } }));
 
 		expect(message).toBe(`Chart.${part} must be placed inside Chart.Plot.`);
 	});
 
 	it.each(chartlessParts)('throws for a Chart.%s placed outside any Chart', (part) => {
-		const message = thrownMessage(() =>
+		const message = readThrownMessage(() =>
 			render(PlacementPart, { props: { part, placement: 'no-chart' } })
 		);
 
@@ -56,7 +59,7 @@ describe('Chart placement', () => {
 	});
 
 	it.each(outsideParts)('throws for a Chart.%s inside Chart.Plot', (part) => {
-		const message = thrownMessage(() =>
+		const message = readThrownMessage(() =>
 			render(PlacementPart, { props: { part, placement: 'plot' } })
 		);
 
@@ -72,7 +75,7 @@ describe('Chart placement', () => {
 		}
 	] as const)('draws the plot after an $swap swap', async ({ first, second }) => {
 		const { container, rerender } = render(PlacementSwap, { props: first });
-		await expect.poll(() => plotSvg(container)).not.toBeNull();
+		await expect.poll(() => queryPlotSvg(container)).not.toBeNull();
 		const before = container.querySelector('[data-part="plot"]');
 
 		await rerender(second);

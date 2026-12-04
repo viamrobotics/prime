@@ -3,70 +3,48 @@ import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 
 import FloatingPanes from '../../../../test/fixtures/FloatingPanes.svelte';
+import { readStoredRect, rectToStyle, renderWindow } from '../../../../test/floats.ts';
+import type { FloatingComponent } from '../../../../test/floats.ts';
 import {
-	createFloatLayout,
 	createNestedFloatLayout,
 	expectFloat,
 	floatIds,
 	nestedFloatIds
 } from '../../../../test/layouts.ts';
 import { FLOAT_RESIZE_AXES } from '../../FloatPanes/float-resize.ts';
-import type { FloatRect, LayoutNode } from '../../layout.ts';
-import type { PaneData } from '../../../../test/layouts.ts';
+import type { FloatRect } from '../../layout.ts';
 
 const RECT: FloatRect = { x: 200, y: 150, width: 300, height: 200 };
-
 const MINIMUM = { width: 120, height: 90 };
-
 const PAGE_FRAME_WIDTH = 800;
 const PAGE_FRAME_HEIGHT = 600;
 
-interface FloatingProps {
-	initial?: LayoutNode<PaneData>;
-	floatMinSize?: () => { width: number; height: number };
-	vetoesWrites?: boolean;
-	withFields?: boolean;
+function queryWindow() {
+	return page.getByFloatEntry(floatIds.entryA);
 }
 
-interface FloatingComponent {
-	getLayout: () => never;
-	getWrites: () => number;
+function queryNoteField() {
+	return page.getByRole('textbox', { name: `Notes for ${floatIds.paneA}` });
 }
 
-function renderWindow(rect: FloatRect, props: FloatingProps = {}) {
-	const layout = expectFloat(createFloatLayout());
-	const initial = { ...layout, floats: [{ ...layout.floats[0]!, rect }] };
-	const screen = render(FloatingPanes, { props: { initial, ...props } });
-	return screen.component as unknown as FloatingComponent;
+async function focusWindow() {
+	await expect.element(queryWindow()).toBeInTheDocument();
+	(queryWindow().element() as HTMLElement).focus();
 }
 
-const storedRect = (component: FloatingComponent) =>
-	expectFloat(component.getLayout()).floats[0]!.rect;
+function press(key: string) {
+	return userEvent.keyboard(`{${key}}`);
+}
 
-const windowElement = () => page.getByFloatEntry(floatIds.entryA);
-
-const toStyle = (rect: FloatRect) => ({
-	left: `${rect.x}px`,
-	top: `${rect.y}px`,
-	width: `${rect.width}px`,
-	height: `${rect.height}px`
-});
-
-const focusWindow = async () => {
-	await expect.element(windowElement()).toBeInTheDocument();
-	(windowElement().element() as HTMLElement).focus();
-};
-
-const press = (key: string) => userEvent.keyboard(`{${key}}`);
-
-const pressWith = (modifiers: string[], key: string) => {
+function pressWith(modifiers: string[], key: string) {
 	const down = modifiers.map((modifier) => `{${modifier}>}`).join('');
 	const up = [...modifiers]
 		.reverse()
 		.map((modifier) => `{/${modifier}}`)
 		.join('');
+
 	return userEvent.keyboard(`${down}{${key}}${up}`);
-};
+}
 
 describe('FloatWindowKeys', () => {
 	describe('dialog', () => {
@@ -110,7 +88,7 @@ describe('FloatWindowKeys', () => {
 			const component = screen.component as unknown as FloatingComponent;
 			await userEvent.click(page.getByPaneContent(floatIds.paneA));
 			await expect
-				.poll(() => expectFloat(component.getLayout()).floats.map((entry) => entry.id))
+				.poll(() => expectFloat(component.readLayout()).floats.map((entry) => entry.id))
 				.toEqual([floatIds.entryB, floatIds.entryA]);
 
 			const stackingAttributes = [floatIds.entryA, floatIds.entryB].flatMap((entryId) =>
@@ -128,7 +106,7 @@ describe('FloatWindowKeys', () => {
 
 			await userEvent.tab({ shift: true });
 
-			await expect.element(windowElement()).toHaveFocus();
+			await expect.element(queryWindow()).toHaveFocus();
 		});
 	});
 
@@ -144,9 +122,9 @@ describe('FloatWindowKeys', () => {
 
 			await press(key);
 
-			await expect.element(windowElement()).toHaveStyle(toStyle(expected));
-			expect(storedRect(component)).toEqual(expected);
-			expect(component.getWrites()).toBe(1);
+			await expect.element(queryWindow()).toHaveStyle(rectToStyle(expected));
+			expect(readStoredRect(component)).toEqual(expected);
+			expect(component.readWrites()).toBe(1);
 		});
 
 		it.each([
@@ -160,9 +138,9 @@ describe('FloatWindowKeys', () => {
 
 			await pressWith(['Shift'], key);
 
-			await expect.element(windowElement()).toHaveStyle(toStyle(expected));
-			expect(storedRect(component)).toEqual(expected);
-			expect(component.getWrites()).toBe(1);
+			await expect.element(queryWindow()).toHaveStyle(rectToStyle(expected));
+			expect(readStoredRect(component)).toEqual(expected);
+			expect(component.readWrites()).toBe(1);
 		});
 
 		it('steps each key from the rect the key before left, writing once per key', async () => {
@@ -173,9 +151,9 @@ describe('FloatWindowKeys', () => {
 			await press('ArrowRight');
 			await press('ArrowDown');
 
-			await expect.element(windowElement()).toHaveStyle(toStyle({ ...RECT, x: 220, y: 160 }));
-			expect(storedRect(component)).toEqual({ ...RECT, x: 220, y: 160 });
-			expect(component.getWrites()).toBe(3);
+			await expect.element(queryWindow()).toHaveStyle(rectToStyle({ ...RECT, x: 220, y: 160 }));
+			expect(readStoredRect(component)).toEqual({ ...RECT, x: 220, y: 160 });
+			expect(component.readWrites()).toBe(3);
 		});
 
 		it('stops at the edge of the box and writes nothing once there', async () => {
@@ -185,8 +163,8 @@ describe('FloatWindowKeys', () => {
 			await press('ArrowLeft');
 			await press('ArrowLeft');
 
-			await expect.element(windowElement()).toHaveStyle(toStyle({ ...RECT, x: 0 }));
-			expect(component.getWrites()).toBe(1);
+			await expect.element(queryWindow()).toHaveStyle(rectToStyle({ ...RECT, x: 0 }));
+			expect(component.readWrites()).toBe(1);
 		});
 
 		it.each(['Control', 'Meta'])('leaves a %s+Arrow alone', async (modifier) => {
@@ -195,18 +173,18 @@ describe('FloatWindowKeys', () => {
 
 			await pressWith([modifier], 'ArrowRight');
 
-			await expect.element(windowElement()).toHaveStyle(toStyle(RECT));
-			expect(component.getWrites()).toBe(0);
+			await expect.element(queryWindow()).toHaveStyle(rectToStyle(RECT));
+			expect(component.readWrites()).toBe(0);
 		});
 
 		it('moves nothing while the window is not focused', async () => {
 			const component = renderWindow(RECT);
-			await expect.element(windowElement()).toBeInTheDocument();
+			await expect.element(queryWindow()).toBeInTheDocument();
 
 			await press('ArrowRight');
 
-			await expect.element(windowElement()).toHaveStyle(toStyle(RECT));
-			expect(component.getWrites()).toBe(0);
+			await expect.element(queryWindow()).toHaveStyle(rectToStyle(RECT));
+			expect(component.readWrites()).toBe(0);
 		});
 	});
 
@@ -222,9 +200,9 @@ describe('FloatWindowKeys', () => {
 
 			await pressWith(['Alt'], testCase.key);
 
-			await expect.element(windowElement()).toHaveStyle(toStyle(testCase.expected));
-			expect(storedRect(component)).toEqual(testCase.expected);
-			expect(component.getWrites()).toBe(1);
+			await expect.element(queryWindow()).toHaveStyle(rectToStyle(testCase.expected));
+			expect(readStoredRect(component)).toEqual(testCase.expected);
+			expect(component.readWrites()).toBe(1);
 		});
 
 		it.each([
@@ -238,9 +216,9 @@ describe('FloatWindowKeys', () => {
 
 			await pressWith(['Shift', 'Alt'], testCase.key);
 
-			await expect.element(windowElement()).toHaveStyle(toStyle(testCase.expected));
-			expect(storedRect(component)).toEqual(testCase.expected);
-			expect(component.getWrites()).toBe(1);
+			await expect.element(queryWindow()).toHaveStyle(rectToStyle(testCase.expected));
+			expect(readStoredRect(component)).toEqual(testCase.expected);
+			expect(component.readWrites()).toBe(1);
 		});
 
 		it('stops shrinking the width at the minimum and writes nothing once there', async () => {
@@ -251,8 +229,11 @@ describe('FloatWindowKeys', () => {
 			await pressWith(['Shift', 'Alt'], 'ArrowLeft');
 			await pressWith(['Shift', 'Alt'], 'ArrowLeft');
 
-			await expect.element(windowElement()).toHaveStyle(toStyle({ ...RECT, width: MINIMUM.width }));
-			expect(component.getWrites()).toBe(2);
+			await expect
+				.element(queryWindow())
+				.toHaveStyle(rectToStyle({ ...RECT, width: MINIMUM.width }));
+
+			expect(component.readWrites()).toBe(2);
 		});
 
 		it('stops shrinking the height at the minimum', async () => {
@@ -263,9 +244,10 @@ describe('FloatWindowKeys', () => {
 			await pressWith(['Shift', 'Alt'], 'ArrowUp');
 
 			await expect
-				.element(windowElement())
-				.toHaveStyle(toStyle({ ...RECT, height: MINIMUM.height }));
-			expect(storedRect(component).height).toBe(MINIMUM.height);
+				.element(queryWindow())
+				.toHaveStyle(rectToStyle({ ...RECT, height: MINIMUM.height }));
+
+			expect(readStoredRect(component).height).toBe(MINIMUM.height);
 		});
 
 		it('stops growing the width at the east edge of the box', async () => {
@@ -278,8 +260,8 @@ describe('FloatWindowKeys', () => {
 			await pressWith(['Shift', 'Alt'], 'ArrowRight');
 
 			const widthToEdge = PAGE_FRAME_WIDTH - RECT.x;
-			await expect.element(windowElement()).toHaveStyle(toStyle({ ...RECT, width: widthToEdge }));
-			expect(component.getWrites()).toBe(3);
+			await expect.element(queryWindow()).toHaveStyle(rectToStyle({ ...RECT, width: widthToEdge }));
+			expect(component.readWrites()).toBe(3);
 		});
 
 		it('stops growing the height at the south edge of the box', async () => {
@@ -291,8 +273,11 @@ describe('FloatWindowKeys', () => {
 			await pressWith(['Shift', 'Alt'], 'ArrowDown');
 
 			const heightToEdge = PAGE_FRAME_HEIGHT - RECT.y;
-			await expect.element(windowElement()).toHaveStyle(toStyle({ ...RECT, height: heightToEdge }));
-			expect(storedRect(component).height).toBe(heightToEdge);
+			await expect
+				.element(queryWindow())
+				.toHaveStyle(rectToStyle({ ...RECT, height: heightToEdge }));
+
+			expect(readStoredRect(component).height).toBe(heightToEdge);
 		});
 
 		it('does not navigate the page on Alt+ArrowLeft', async () => {
@@ -302,9 +287,10 @@ describe('FloatWindowKeys', () => {
 			const urlBefore = location.href;
 			onTestFinished(() => history.replaceState(null, '', location.pathname + location.search));
 			const defaultPreventedByKey: boolean[] = [];
-			const record = (event: KeyboardEvent) => {
+			function record(event: KeyboardEvent) {
 				if (event.key === 'ArrowLeft') defaultPreventedByKey.push(event.defaultPrevented);
-			};
+			}
+
 			window.addEventListener('keydown', record);
 			onTestFinished(() => window.removeEventListener('keydown', record));
 
@@ -316,27 +302,25 @@ describe('FloatWindowKeys', () => {
 	});
 
 	describe('a text field inside the window', () => {
-		const noteField = () => page.getByRole('textbox', { name: `Notes for ${floatIds.paneA}` });
-
 		it('keeps its arrows, so none moves the window', async () => {
 			const component = renderWindow(RECT, { withFields: true });
-			await noteField().fill('abc');
+			await queryNoteField().fill('abc');
 
 			await press('ArrowLeft');
 			await pressWith(['Shift'], 'ArrowRight');
 			await pressWith(['Alt'], 'ArrowLeft');
 
-			await expect.element(windowElement()).toHaveStyle(toStyle(RECT));
-			expect(component.getWrites()).toBe(0);
+			await expect.element(queryWindow()).toHaveStyle(rectToStyle(RECT));
+			expect(component.readWrites()).toBe(0);
 		});
 
 		it('moves its caret on an arrow key', async () => {
 			renderWindow(RECT, { withFields: true });
-			await noteField().fill('abc');
+			await queryNoteField().fill('abc');
 
 			await press('ArrowLeft');
 
-			expect((noteField().element() as HTMLInputElement).selectionStart).toBe(2);
+			expect((queryNoteField().element() as HTMLInputElement).selectionStart).toBe(2);
 		});
 	});
 
@@ -381,9 +365,9 @@ describe('FloatWindowKeys', () => {
 
 			await press('ArrowRight');
 
-			await expect.element(windowElement()).toHaveStyle(toStyle(RECT));
-			expect(storedRect(component)).toEqual(RECT);
-			expect(component.getWrites()).toBe(1);
+			await expect.element(queryWindow()).toHaveStyle(rectToStyle(RECT));
+			expect(readStoredRect(component)).toEqual(RECT);
+			expect(component.readWrites()).toBe(1);
 		});
 
 		it('leaves the window the same size after an Alt+Arrow key', async () => {
@@ -392,9 +376,9 @@ describe('FloatWindowKeys', () => {
 
 			await pressWith(['Alt'], 'ArrowRight');
 
-			await expect.element(windowElement()).toHaveStyle(toStyle(RECT));
-			expect(storedRect(component)).toEqual(RECT);
-			expect(component.getWrites()).toBe(1);
+			await expect.element(queryWindow()).toHaveStyle(rectToStyle(RECT));
+			expect(readStoredRect(component)).toEqual(RECT);
+			expect(component.readWrites()).toBe(1);
 		});
 	});
 });

@@ -41,6 +41,7 @@
 		start: new CalendarDate(2026, 3, 10),
 		end: new CalendarDate(2026, 3, 20)
 	});
+
 	let open = $state(false);
 </script>
 
@@ -54,6 +55,8 @@
 
 <Field label="Billing period">
 	<DateRangePicker
+		bind:value
+		bind:open
 		{disabled}
 		{required}
 		{name}
@@ -61,8 +64,6 @@
 		{max}
 		{readonly}
 		{locale}
-		bind:value
-		bind:open
 	>
 		<DateRangePicker.Field state={fieldState} {...fieldProps}>
 			<DateRangePicker.Trigger {...triggerProps} />

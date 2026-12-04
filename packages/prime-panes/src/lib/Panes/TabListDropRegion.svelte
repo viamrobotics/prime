@@ -18,7 +18,7 @@ Three placements work: a visible strip over the tabs, a grip area, and an edge s
 	import type { Attachment } from 'svelte/attachments';
 	import type { HTMLAttributes } from 'svelte/elements';
 
-	import { usePane } from './usePanes.svelte.ts';
+	import { usePane } from './usePane.ts';
 
 	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
 		/**
@@ -38,10 +38,10 @@ Three placements work: a visible strip over the tabs, a grip area, and an edge s
 
 <div
 	{...rest}
-	aria-hidden="true"
-	inert
-	data-tab-list-drop-region
 	class={['pointer-events-none', className]}
+	inert
+	aria-hidden="true"
+	data-tab-list-drop-region
 	{@attach register}
 >
 	{@render children?.()}

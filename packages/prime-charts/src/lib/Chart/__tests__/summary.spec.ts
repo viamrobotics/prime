@@ -2,16 +2,32 @@ import { describe, expect, it } from 'vitest';
 import type { ChartPoint, ChartXValue } from '../point.ts';
 import { summarizeFigure } from '../summary.ts';
 import { X_SCALES } from '../x-scales.ts';
+import { MINUTE } from '../../../../test/time.ts';
 
-const MINUTE = 60_000;
 const toNumber = X_SCALES.time.toNumber;
-const at = (minutes: number) => new Date(minutes * MINUTE);
+
+const temperature: SeriesInput = {
+	name: 'Temperature',
+	unit: '°',
+	points: [
+		{ x: buildDate(0), y: 2 },
+		{ x: buildDate(1), y: 8 }
+	]
+};
+
+const load: SeriesInput = {
+	name: 'Load',
+	points: [
+		{ x: buildDate(0), y: 4 },
+		{ x: buildDate(1), y: 6 }
+	]
+};
 
 interface SeriesInput {
 	name: string;
+	points: ChartPoint<ChartXValue>[];
 	unit?: string;
 	hidden?: boolean;
-	points: ChartPoint<ChartXValue>[];
 }
 
 interface Bounds {
@@ -21,21 +37,9 @@ interface Bounds {
 	yMax?: number;
 }
 
-const temperature: SeriesInput = {
-	name: 'Temperature',
-	unit: '°',
-	points: [
-		{ x: at(0), y: 2 },
-		{ x: at(1), y: 8 }
-	]
-};
-const load: SeriesInput = {
-	name: 'Load',
-	points: [
-		{ x: at(0), y: 4 },
-		{ x: at(1), y: 6 }
-	]
-};
+function buildDate(minutes: number) {
+	return new Date(minutes * MINUTE);
+}
 
 function summarize(series: SeriesInput[], window: [number, number], bounds: Bounds = {}) {
 	return summarizeFigure({
@@ -64,7 +68,7 @@ describe('summarizeFigure', () => {
 
 	it.each([
 		{ kind: 'no series', series: [] },
-		{ kind: 'only gaps', series: [{ name: 'Load', points: [{ x: at(0), y: null }] }] },
+		{ kind: 'only gaps', series: [{ name: 'Load', points: [{ x: buildDate(0), y: null }] }] },
 		{ kind: 'only string x values', series: [{ name: 'Load', points: [{ x: 'cell', y: 1 }] }] }
 	])('says "No data." for $kind', ({ series }) => {
 		const text = summarize(series, [0, 1]);
@@ -85,7 +89,7 @@ describe('summarizeFigure', () => {
 	});
 
 	it('leaves a hidden series out of the labels and both ranges', () => {
-		const outlier = { name: 'Outlier', hidden: true, points: [{ x: at(5), y: 100 }] };
+		const outlier = { name: 'Outlier', hidden: true, points: [{ x: buildDate(5), y: 100 }] };
 
 		const text = summarize([temperature, outlier], [0, 5]);
 
@@ -93,7 +97,7 @@ describe('summarizeFigure', () => {
 	});
 
 	it('leaves a gap out of the time range', () => {
-		const withGap = { ...load, points: [...load.points, { x: at(3), y: null }] };
+		const withGap = { ...load, points: [...load.points, { x: buildDate(3), y: null }] };
 
 		const text = summarize([withGap], [0, 3]);
 

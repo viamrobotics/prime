@@ -30,12 +30,6 @@ name from there.
 		HTMLInputAttributes,
 		'value' | 'files' | 'type' | 'children' | 'class' | 'placeholder' | 'readonly'
 	> {
-		/**
-		 * The chosen files, in the order the browser lists them. Without `multiple` it holds at most
-		 * one. A cleared input is an empty array.
-		 */
-		value?: File[];
-
 		/** Text shown while no file is chosen. @default 'No file chosen' */
 		placeholder?: string;
 
@@ -45,14 +39,20 @@ name from there.
 		/** Contextual state. Defaults to the enclosing field's `state`. */
 		state?: FieldState;
 
+		/** Classes for the root element, the frame that holds the native input. */
+		class?: ClassValue;
+
+		/**
+		 * The chosen files, in the order the browser lists them. Without `multiple` it holds at most
+		 * one. A cleared input is an empty array.
+		 */
+		value?: File[];
+
 		/**
 		 * Replaces the prompt, an upload icon and "Choose file", or "Choose files" with `multiple`.
 		 * It is decoration, hidden from assistive technology, which reads the native input.
 		 */
 		children?: Snippet;
-
-		/** Classes for the root element, the frame that holds the native input. */
-		class?: ClassValue;
 	}
 
 	let {
@@ -69,7 +69,7 @@ name from there.
 		'aria-labelledby': ariaLabelledBy,
 		class: extraClasses,
 		children,
-		onchange,
+		onchange: consumerOnchange,
 		...restProps
 	}: Props = $props();
 
@@ -88,10 +88,10 @@ name from there.
 	const files = $derived(value ?? []);
 	const names = $derived(files.map((file) => file.name).join(', '));
 
-	const syncNativeInput = () => {
+	function syncNativeInput() {
 		if (!input || holdsFiles(input.files, files)) return;
 		input.files = toFileList(files);
-	};
+	}
 
 	// Carries a value written from outside to the native input, so a cleared file can be chosen again.
 	$effect(syncNativeInput);
@@ -103,35 +103,35 @@ name from there.
 
 		let pendingReset: ReturnType<typeof setTimeout> | undefined;
 
-		const followReset = (event: Event) => {
+		function onreset(event: Event) {
 			// The browser resets its controls after this event's listeners, unless one cancels it.
 			pendingReset = setTimeout(() => {
 				if (event.defaultPrevented) return;
 				value = [];
 				syncNativeInput();
 			});
-		};
+		}
 
-		form.addEventListener('reset', followReset);
+		form.addEventListener('reset', onreset);
 		return () => {
-			form.removeEventListener('reset', followReset);
+			form.removeEventListener('reset', onreset);
 			clearTimeout(pendingReset);
 		};
 	});
 
-	const choose: HTMLInputAttributes['onchange'] = (event) => {
+	const onchange: HTMLInputAttributes['onchange'] = (event) => {
 		value = Array.from(event.currentTarget.files ?? []);
 		// A function binding may have refused the write, which leaves the native input ahead of `value`.
 		syncNativeInput();
-		onchange?.(event);
+		consumerOnchange?.(event);
 	};
 
-	const clear = () => {
+	function onclearclick() {
 		value = [];
 		syncNativeInput();
 		// The clear button unmounts with the last file, so focus moves to the input before it is lost.
 		input?.focus();
-	};
+	}
 </script>
 
 <div
@@ -144,13 +144,13 @@ name from there.
 		{...restProps}
 		{...control.attributes}
 		bind:this={input}
+		class="absolute inset-0 size-full cursor-pointer opacity-0 file:cursor-pointer disabled:cursor-not-allowed disabled:file:cursor-not-allowed"
 		type="file"
 		{multiple}
-		onchange={choose}
+		{onchange}
 		{@attach accessibleNameWarning('FileInput')}
-		class="absolute inset-0 size-full cursor-pointer opacity-0 file:cursor-pointer disabled:cursor-not-allowed disabled:file:cursor-not-allowed"
 	/>
-	<span aria-hidden="true" class="flex shrink-0 items-center gap-1 border-r border-light pr-2">
+	<span class="flex shrink-0 items-center gap-1 border-r border-light pr-2" aria-hidden="true">
 		{#if children}
 			{@render children()}
 		{:else}
@@ -168,15 +168,15 @@ name from there.
 	</span>
 	{#if files.length > 0}
 		<button
-			type="button"
 			aria-label={clearLabel}
-			disabled={control.attributes.disabled}
-			onclick={clear}
 			class={[
 				'relative -my-1 -mr-1 flex min-h-6 min-w-6 shrink-0 items-center justify-center rounded-sm',
 				'text-subtle-2 focus-ring hover:text-default active:text-default',
 				'disabled:cursor-not-allowed disabled:text-disabled-dark'
 			]}
+			type="button"
+			disabled={control.attributes.disabled}
+			onclick={onclearclick}
 		>
 			<Icon icon={mdiClose} size="sm" />
 		</button>

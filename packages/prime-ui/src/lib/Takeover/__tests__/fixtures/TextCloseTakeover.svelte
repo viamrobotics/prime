@@ -14,6 +14,6 @@
 		<Takeover.Header>
 			<Takeover.Title>Settings</Takeover.Title>
 		</Takeover.Header>
-		<Takeover.Close class="button" aria-label={label}>Cancel</Takeover.Close>
+		<Takeover.Close aria-label={label} class="button">Cancel</Takeover.Close>
 	</Takeover.Content>
 </Takeover>

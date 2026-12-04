@@ -20,13 +20,13 @@
 
 <Field aria-label="Size">
 	<Combobox
-		{items}
 		bind:value={
 			() => value,
 			(next) => {
 				if (accept) value = next;
 			}
 		}
+		{items}
 	>
 		<Combobox.Input />
 		<Combobox.Content>

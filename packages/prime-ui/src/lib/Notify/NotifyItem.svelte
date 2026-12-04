@@ -6,7 +6,8 @@
 	import * as toast from '@zag-js/toast';
 
 	import { Banner } from '../Banner/banner.ts';
-	import { notifyVariantOf, type NotifyMeta } from './useNotify.svelte.ts';
+	import { COUNTDOWN_STEP_MS } from './notify.ts';
+	import { typeToNotifyVariant, type NotifyMeta } from './useNotify.ts';
 
 	interface Props {
 		item: toast.Props<string | Snippet>;
@@ -14,8 +15,6 @@
 		index: number;
 		parent: toast.GroupService;
 	}
-
-	const COUNTDOWN_STEP_MS = 100;
 
 	const { item, index, parent }: Props = $props();
 
@@ -34,7 +33,7 @@
 		> & { id?: string | null }
 	);
 
-	const variant = $derived(notifyVariantOf(api.type));
+	const variant = $derived(typeToNotifyVariant(api.type));
 	const description = $derived(item.description);
 	const meta = $derived(item.meta as NotifyMeta | undefined);
 	const progress = $derived(variant === 'pending' ? meta?.progress : undefined);
@@ -53,6 +52,7 @@
 		const timer = setInterval(() => {
 			if (!api.paused) elapsed += COUNTDOWN_STEP_MS;
 		}, COUNTDOWN_STEP_MS);
+
 		return () => clearInterval(timer);
 	});
 </script>
@@ -61,9 +61,9 @@
 <Banner
 	{...rootProps}
 	id={rootProps.id ?? undefined}
-	role={undefined}
-	{variant}
 	class="toast-stack-item w-96 focus-ring"
+	{variant}
+	role={undefined}
 >
 	<Banner.Title {...titleProps} id={titleProps.id ?? undefined}>{item.title}</Banner.Title>
 	{#if description !== undefined}
@@ -80,8 +80,8 @@
 	{/if}
 	<Banner.Close {...closeProps} id={closeProps.id ?? undefined} aria-label="Dismiss" />
 	{#if progress !== undefined}
-		<Banner.Progress value={progress} label="Progress" />
+		<Banner.Progress label="Progress" value={progress} />
 	{:else if countdown}
-		<Banner.Progress value={countdown.value} max={countdown.max} label="Time until dismissed" />
+		<Banner.Progress label="Time until dismissed" max={countdown.max} value={countdown.value} />
 	{/if}
 </Banner>

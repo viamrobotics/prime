@@ -2,25 +2,26 @@ import { describe, expect, it } from 'vitest';
 
 import { stackPanes } from '../tree.ts';
 import {
-	CAMERA,
-	CAMERA_2,
+	cameraPane,
+	camera2Pane,
 	createLayout,
 	createStackLayout,
 	deepFreeze,
 	ids,
-	SENSOR,
-	SOLO_PANE,
-	split,
-	stack,
+	sensorPane,
+	soloPane,
+	buildSplit,
+	buildStack,
+	buildStackRoot,
 	stackIds,
-	TAB_A1,
-	TAB_A2,
-	TAB_A3,
-	TAB_B1,
-	TAB_B2,
-	TAB_STACK_A,
-	TAB_STACK_B,
-	TIME_SERIES
+	tabA1,
+	tabA2,
+	tabA3,
+	tabB1,
+	tabB2,
+	tabStackA,
+	tabStackB,
+	timeSeriesPane
 } from '../../../test/layouts.ts';
 
 import type { LayoutNode } from '../layout.ts';
@@ -28,12 +29,8 @@ import type { PaneData } from '../../../test/layouts.ts';
 
 const NEW_STACK_ID = 'new-stack';
 
-function stackLayout(first: LayoutNode<PaneData>, second: LayoutNode<PaneData>) {
-	return split(stackIds.rootSplit, 'row', 0.6, first, second);
-}
-
-function cameraLayout(camera: LayoutNode<PaneData>, innerSplit: LayoutNode<PaneData>) {
-	return split(ids.rootSplit, 'column', 0.3, camera, innerSplit);
+function buildCameraRoot(camera: LayoutNode<PaneData>, innerSplit: LayoutNode<PaneData>) {
+	return buildSplit(ids.rootSplit, 'column', 0.3, camera, innerSplit);
 }
 
 describe('stackPanes', () => {
@@ -76,9 +73,9 @@ describe('stackPanes', () => {
 		const result = stackPanes(root, ids.mycam, ids.mycam2, NEW_STACK_ID);
 
 		expect(result).toEqual(
-			cameraLayout(
-				stack(NEW_STACK_ID, [CAMERA, CAMERA_2], ids.mycam2),
-				split(ids.innerSplit, 'row', 0.6, TIME_SERIES, SENSOR)
+			buildCameraRoot(
+				buildStack(NEW_STACK_ID, [cameraPane, camera2Pane], ids.mycam2),
+				buildSplit(ids.innerSplit, 'row', 0.6, timeSeriesPane, sensorPane)
 			)
 		);
 	});
@@ -89,9 +86,9 @@ describe('stackPanes', () => {
 		const result = stackPanes(root, stackIds.tabA1, stackIds.solo, NEW_STACK_ID);
 
 		expect(result).toEqual(
-			stackLayout(
-				stack(stackIds.stackA, [TAB_A1, TAB_A2, TAB_A3, SOLO_PANE], stackIds.solo),
-				TAB_STACK_B
+			buildStackRoot(
+				buildStack(stackIds.stackA, [tabA1, tabA2, tabA3, soloPane], stackIds.solo),
+				tabStackB
 			)
 		);
 	});
@@ -102,7 +99,7 @@ describe('stackPanes', () => {
 		const result = stackPanes(root, stackIds.solo, stackIds.stackB, NEW_STACK_ID);
 
 		expect(result).toEqual(
-			stackLayout(TAB_STACK_A, stack(NEW_STACK_ID, [SOLO_PANE, TAB_B1, TAB_B2], stackIds.tabB1))
+			buildStackRoot(tabStackA, buildStack(NEW_STACK_ID, [soloPane, tabB1, tabB2], stackIds.tabB1))
 		);
 	});
 
@@ -112,9 +109,9 @@ describe('stackPanes', () => {
 		const result = stackPanes(root, stackIds.tabA1, stackIds.stackB, NEW_STACK_ID);
 
 		expect(result).toEqual(
-			stackLayout(
-				stack(stackIds.stackA, [TAB_A1, TAB_A2, TAB_A3, TAB_B1, TAB_B2], stackIds.tabB1),
-				SOLO_PANE
+			buildStackRoot(
+				buildStack(stackIds.stackA, [tabA1, tabA2, tabA3, tabB1, tabB2], stackIds.tabB1),
+				soloPane
 			)
 		);
 	});
@@ -125,14 +122,14 @@ describe('stackPanes', () => {
 		const result = stackPanes(root, stackIds.solo, stackIds.tabA2, NEW_STACK_ID);
 
 		expect(result).toEqual(
-			stackLayout(
-				stack(stackIds.stackA, [TAB_A1, TAB_A3], stackIds.tabA3),
-				split(
+			buildStackRoot(
+				buildStack(stackIds.stackA, [tabA1, tabA3], stackIds.tabA3),
+				buildSplit(
 					stackIds.sideSplit,
 					'column',
 					0.4,
-					stack(NEW_STACK_ID, [SOLO_PANE, TAB_A2], stackIds.tabA2),
-					TAB_STACK_B
+					buildStack(NEW_STACK_ID, [soloPane, tabA2], stackIds.tabA2),
+					tabStackB
 				)
 			)
 		);
@@ -144,14 +141,14 @@ describe('stackPanes', () => {
 		const result = stackPanes(root, stackIds.solo, stackIds.tabB2, NEW_STACK_ID);
 
 		expect(result).toEqual(
-			stackLayout(
-				TAB_STACK_A,
-				split(
+			buildStackRoot(
+				tabStackA,
+				buildSplit(
 					stackIds.sideSplit,
 					'column',
 					0.4,
-					stack(NEW_STACK_ID, [SOLO_PANE, TAB_B2], stackIds.tabB2),
-					TAB_B1
+					buildStack(NEW_STACK_ID, [soloPane, tabB2], stackIds.tabB2),
+					tabB1
 				)
 			)
 		);
@@ -174,36 +171,36 @@ describe('stackPanes', () => {
 
 describe('stackPanes with an index', () => {
 	it.each([
-		{ index: 0, expected: [SOLO_PANE, TAB_A1, TAB_A2, TAB_A3] },
-		{ index: 2, expected: [TAB_A1, TAB_A2, SOLO_PANE, TAB_A3] },
-		{ index: 3, expected: [TAB_A1, TAB_A2, TAB_A3, SOLO_PANE] },
-		{ index: 99, expected: [TAB_A1, TAB_A2, TAB_A3, SOLO_PANE] },
-		{ index: -1, expected: [SOLO_PANE, TAB_A1, TAB_A2, TAB_A3] },
-		{ index: -5, expected: [SOLO_PANE, TAB_A1, TAB_A2, TAB_A3] },
-		{ index: 1.9, expected: [TAB_A1, SOLO_PANE, TAB_A2, TAB_A3] },
-		{ index: undefined, expected: [TAB_A1, TAB_A2, TAB_A3, SOLO_PANE] }
+		{ index: 0, expected: [soloPane, tabA1, tabA2, tabA3] },
+		{ index: 2, expected: [tabA1, tabA2, soloPane, tabA3] },
+		{ index: 3, expected: [tabA1, tabA2, tabA3, soloPane] },
+		{ index: 99, expected: [tabA1, tabA2, tabA3, soloPane] },
+		{ index: -1, expected: [soloPane, tabA1, tabA2, tabA3] },
+		{ index: -5, expected: [soloPane, tabA1, tabA2, tabA3] },
+		{ index: 1.9, expected: [tabA1, soloPane, tabA2, tabA3] },
+		{ index: undefined, expected: [tabA1, tabA2, tabA3, soloPane] }
 	])('puts the source at index $index of a stacked target', ({ index, expected }) => {
 		const root = createStackLayout();
 
 		const result = stackPanes(root, stackIds.tabA1, stackIds.solo, NEW_STACK_ID, index);
 
 		expect(result).toEqual(
-			stackLayout(stack(stackIds.stackA, expected, stackIds.solo), TAB_STACK_B)
+			buildStackRoot(buildStack(stackIds.stackA, expected, stackIds.solo), tabStackB)
 		);
 	});
 
 	it.each([
-		{ index: 0, expected: [CAMERA_2, CAMERA] },
-		{ index: 1, expected: [CAMERA, CAMERA_2] }
+		{ index: 0, expected: [camera2Pane, cameraPane] },
+		{ index: 1, expected: [cameraPane, camera2Pane] }
 	])('puts the source at index $index of an unstacked target', ({ index, expected }) => {
 		const root = createLayout();
 
 		const result = stackPanes(root, ids.mycam, ids.mycam2, NEW_STACK_ID, index);
 
 		expect(result).toEqual(
-			cameraLayout(
-				stack(NEW_STACK_ID, expected, ids.mycam2),
-				split(ids.innerSplit, 'row', 0.6, TIME_SERIES, SENSOR)
+			buildCameraRoot(
+				buildStack(NEW_STACK_ID, expected, ids.mycam2),
+				buildSplit(ids.innerSplit, 'row', 0.6, timeSeriesPane, sensorPane)
 			)
 		);
 	});
@@ -214,9 +211,9 @@ describe('stackPanes with an index', () => {
 		const result = stackPanes(root, stackIds.tabA1, stackIds.stackB, NEW_STACK_ID, 1);
 
 		expect(result).toEqual(
-			stackLayout(
-				stack(stackIds.stackA, [TAB_A1, TAB_B1, TAB_B2, TAB_A2, TAB_A3], stackIds.tabB1),
-				SOLO_PANE
+			buildStackRoot(
+				buildStack(stackIds.stackA, [tabA1, tabB1, tabB2, tabA2, tabA3], stackIds.tabB1),
+				soloPane
 			)
 		);
 	});
@@ -227,7 +224,7 @@ describe('stackPanes with an index', () => {
 		const result = stackPanes(root, stackIds.solo, stackIds.stackB, NEW_STACK_ID, 0);
 
 		expect(result).toEqual(
-			stackLayout(TAB_STACK_A, stack(NEW_STACK_ID, [TAB_B1, TAB_B2, SOLO_PANE], stackIds.tabB1))
+			buildStackRoot(tabStackA, buildStack(NEW_STACK_ID, [tabB1, tabB2, soloPane], stackIds.tabB1))
 		);
 	});
 });

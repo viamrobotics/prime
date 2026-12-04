@@ -5,9 +5,13 @@ import BasicTree from '../../../../test/fixtures/BasicTree.svelte';
 import CustomRowsTree from '../../../../test/fixtures/CustomRowsTree.svelte';
 import PartsTree from '../../../../test/fixtures/PartsTree.svelte';
 
-const countOf = (html: string, fragment: string) => html.split(fragment).length - 1;
-const groupTagOf = (html: string, value: string) =>
-	html.match(new RegExp(`<div[^>]*role="group"[^>]*data-value="${value}"[^>]*>`))?.[0] ?? '';
+function count(html: string, fragment: string): number {
+	return html.split(fragment).length - 1;
+}
+
+function readGroupTag(html: string, value: string): string {
+	return html.match(new RegExp(`<div[^>]*role="group"[^>]*data-value="${value}"[^>]*>`))?.[0] ?? '';
+}
 
 describe('Tree on the server', () => {
 	it('renders the tree, its branches, and its items', () => {
@@ -35,7 +39,7 @@ describe('Tree on the server', () => {
 
 		expect(body).toContain('data-testid="indicator-docs"');
 		expect(body).toContain('data-testid="indicator-readme"');
-		expect(countOf(body, 'aria-hidden="true"')).toBeGreaterThanOrEqual(2);
+		expect(count(body, 'aria-hidden="true"')).toBeGreaterThanOrEqual(2);
 	});
 
 	it('renders the rows, the indent guide, and the group of a custom arrangement', () => {
@@ -52,8 +56,8 @@ describe('Tree on the server', () => {
 		const collapsed = render(BasicTree).body;
 		const expanded = render(BasicTree, { props: { initialExpanded: ['docs'] } }).body;
 
-		expect(groupTagOf(collapsed, 'docs')).toContain('hidden');
-		expect(groupTagOf(expanded, 'docs')).toContain('role="group"');
-		expect(groupTagOf(expanded, 'docs')).not.toContain('hidden');
+		expect(readGroupTag(collapsed, 'docs')).toContain('hidden');
+		expect(readGroupTag(expanded, 'docs')).toContain('role="group"');
+		expect(readGroupTag(expanded, 'docs')).not.toContain('hidden');
 	});
 });

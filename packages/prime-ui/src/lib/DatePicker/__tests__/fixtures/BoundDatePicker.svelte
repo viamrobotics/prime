@@ -52,6 +52,8 @@
 
 <Field label="Start date">
 	<DatePicker
+		bind:value
+		bind:open
 		{disabled}
 		{required}
 		{name}
@@ -60,8 +62,6 @@
 		{granularity}
 		{readonly}
 		{locale}
-		bind:value
-		bind:open
 	>
 		<DatePicker.Field state={fieldState} {...fieldProps}>
 			<DatePicker.Trigger {...triggerProps} />

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Toast from '../../Toast/Toast.svelte';
-	import { provideToast } from '../../Toast/useToast.svelte.ts';
+	import { provideToast } from '../../Toast/useToast.ts';
 
 	provideToast({ placement: 'bottom-end' });
 </script>

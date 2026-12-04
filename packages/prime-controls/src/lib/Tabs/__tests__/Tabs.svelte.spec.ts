@@ -5,24 +5,19 @@ import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 
 import '../../../../test/tailwind.css';
+import { readRootProperty, resolveFontSize } from '../../../../test/computed-style.ts';
 import { Tabs } from '../tabs.ts';
 import BoundTabs from './fixtures/BoundTabs.svelte';
 import ClassedTabs from './fixtures/ClassedTabs.svelte';
 import TabsHarness from './fixtures/TabsHarness.svelte';
 
-const tab = (name: string) => page.getByRole('tab', { name, exact: true });
-const owner = (container: Element) => container.querySelector('[data-testid="owner"]')!.textContent;
-const rootProperty = (name: string) =>
-	getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+function queryTab(name: string) {
+	return page.getByRole('tab', { name, exact: true });
+}
 
-const resolvedFontSize = (size: string) => {
-	const node = document.createElement('span');
-	node.style.fontSize = size;
-	document.body.append(node);
-	const resolved = getComputedStyle(node).fontSize;
-	node.remove();
-	return resolved;
-};
+function readOwner(container: Element) {
+	return container.querySelector('[data-testid="owner"]')!.textContent;
+}
 
 describe('Tabs', () => {
 	it('names the tablist from its aria-label', async () => {
@@ -34,14 +29,14 @@ describe('Tabs', () => {
 	it.each(['Move', 'Rotate', 'Scale'])('names the %s tab from its text', async (name) => {
 		render(TabsHarness);
 
-		await expect.element(tab(name)).toBeInTheDocument();
+		await expect.element(queryTab(name)).toBeInTheDocument();
 	});
 
 	it('selects the first tab and shows its content', async () => {
 		render(TabsHarness);
 
-		await expect.element(tab('Move')).toHaveAttribute('aria-selected', 'true');
-		await expect.element(tab('Rotate')).toHaveAttribute('aria-selected', 'false');
+		await expect.element(queryTab('Move')).toHaveAttribute('aria-selected', 'true');
+		await expect.element(queryTab('Rotate')).toHaveAttribute('aria-selected', 'false');
 		await expect.element(page.getByText('Move controls')).toBeVisible();
 		await expect.element(page.getByText('Rotate controls')).not.toBeVisible();
 	});
@@ -49,40 +44,40 @@ describe('Tabs', () => {
 	it('selects a clicked tab and swaps the content', async () => {
 		render(TabsHarness);
 
-		await tab('Rotate').click();
+		await queryTab('Rotate').click();
 
-		await expect.element(tab('Rotate')).toHaveAttribute('aria-selected', 'true');
-		await expect.element(tab('Move')).toHaveAttribute('aria-selected', 'false');
+		await expect.element(queryTab('Rotate')).toHaveAttribute('aria-selected', 'true');
+		await expect.element(queryTab('Move')).toHaveAttribute('aria-selected', 'false');
 		await expect.element(page.getByText('Rotate controls')).toBeVisible();
 		await expect.element(page.getByText('Move controls')).not.toBeVisible();
 	});
 
 	it('moves focus to the next tab with ArrowRight', async () => {
 		render(TabsHarness);
-		(tab('Move').element() as HTMLElement).focus();
+		(queryTab('Move').element() as HTMLElement).focus();
 
 		await userEvent.keyboard('{ArrowRight}');
 
-		await expect.element(tab('Rotate')).toHaveFocus();
+		await expect.element(queryTab('Rotate')).toHaveFocus();
 	});
 
 	it('selects the focused tab with Enter', async () => {
 		render(TabsHarness);
-		(tab('Move').element() as HTMLElement).focus();
+		(queryTab('Move').element() as HTMLElement).focus();
 		await userEvent.keyboard('{ArrowRight}');
 
 		await userEvent.keyboard('{Enter}');
 
-		await expect.element(tab('Rotate')).toHaveAttribute('aria-selected', 'true');
+		await expect.element(queryTab('Rotate')).toHaveAttribute('aria-selected', 'true');
 		await expect.element(page.getByText('Rotate controls')).toBeVisible();
 	});
 
 	it('writes the clicked tab to bind:value', async () => {
 		const { container } = render(BoundTabs, { props: { initial: 'move' } });
 
-		await tab('Rotate').click();
+		await queryTab('Rotate').click();
 
-		expect(owner(container)).toBe('rotate');
+		expect(readOwner(container)).toBe('rotate');
 	});
 
 	it('selects the tab the parent sets through the value', async () => {
@@ -90,9 +85,9 @@ describe('Tabs', () => {
 
 		await page.getByRole('button', { name: 'Pick scale' }).click();
 
-		await expect.element(tab('Scale')).toHaveAttribute('aria-selected', 'true');
+		await expect.element(queryTab('Scale')).toHaveAttribute('aria-selected', 'true');
 		await expect.element(page.getByText('Scale controls')).toBeVisible();
-		expect(owner(container)).toBe('scale');
+		expect(readOwner(container)).toBe('scale');
 	});
 
 	it.each([
@@ -113,16 +108,16 @@ describe('Tabs panel scale', () => {
 	it('sets trigger text to text-xs', () => {
 		render(TabsHarness);
 
-		const trigger = getComputedStyle(tab('Move').element());
+		const trigger = getComputedStyle(queryTab('Move').element());
 
-		expect(trigger.fontSize).toBe(resolvedFontSize(rootProperty('--text-xs')));
-		expect(trigger.fontSize).not.toBe(resolvedFontSize(rootProperty('--text-sm')));
+		expect(trigger.fontSize).toBe(resolveFontSize(readRootProperty('--text-xs')));
+		expect(trigger.fontSize).not.toBe(resolveFontSize(readRootProperty('--text-sm')));
 	});
 
 	it('sets a trigger minimum height of 24px', () => {
 		render(TabsHarness);
 
-		const trigger = getComputedStyle(tab('Move').element());
+		const trigger = getComputedStyle(queryTab('Move').element());
 
 		expect(trigger.minHeight).toBe('24px');
 	});
@@ -130,7 +125,7 @@ describe('Tabs panel scale', () => {
 	it('sets trigger padding to 4px above and 2px below, tighter than prime-ui', () => {
 		render(TabsHarness);
 
-		const trigger = getComputedStyle(tab('Move').element());
+		const trigger = getComputedStyle(queryTab('Move').element());
 
 		expect(trigger.paddingTop).toBe('4px');
 		expect(trigger.paddingBottom).toBe('2px');

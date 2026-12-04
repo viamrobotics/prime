@@ -10,7 +10,7 @@ while it is open, Escape closes it, focus returns to the trigger, and the page b
 
 	import { Dialog } from 'bits-ui';
 
-	import { portalProps, type PortalTarget } from '../portal.ts';
+	import { buildPortalProps, type PortalTarget } from '../portal.ts';
 
 	interface Props extends HTMLAttributes<HTMLDivElement> {
 		/** Element id. `null` is not accepted. */
@@ -23,7 +23,7 @@ while it is open, Escape closes it, focus returns to the trigger, and the page b
 	const { class: extraClasses, children, portal, ...restProps }: Props = $props();
 </script>
 
-<Dialog.Portal {...portalProps(portal)}>
+<Dialog.Portal {...buildPortalProps(portal)}>
 	<Dialog.Overlay class="fixed inset-0 z-overlay bg-scrim" />
 	<Dialog.Content
 		class={[

@@ -3,7 +3,7 @@
 
 	import type { ClassValue } from 'svelte/elements';
 
-	import { CAMERA_ROW } from '../layouts.ts';
+	import { cameraRow } from '../layouts.ts';
 	import type { PaneData } from '../layouts.ts';
 	import type { LayoutNode, PaneNode } from '../../src/lib/layout.ts';
 	import { Panes } from '../../src/lib/Panes/panes.ts';
@@ -47,10 +47,10 @@
 	}: Props = $props();
 
 	let layout = $derived<LayoutNode<PaneData> | undefined>(
-		initialLayout ?? structuredClone(CAMERA_ROW)
+		initialLayout ?? structuredClone(cameraRow)
 	);
 
-	export function getLayout() {
+	export function readLayout() {
 		return $state.snapshot(layout);
 	}
 </script>
@@ -97,10 +97,10 @@
 				if (isAccepting) layout = next;
 			}
 		}
+		class="size-full"
 		{keepInactiveMounted}
 		{reorderable}
 		paneLabel={(node) => node.data.label}
-		class="size-full"
 	>
 		{#snippet pane(node, state)}
 			{#if hasStateProbe}
@@ -136,7 +136,7 @@
 				{/if}
 			{/if}
 			{#if hasPaneBody}
-				<Panes.PaneBody data-pane-body={node.id} class={bodyClass}>
+				<Panes.PaneBody class={bodyClass} data-pane-body={node.id}>
 					<input aria-label="Note for {node.data.label}" data-pane-id={node.id} />
 				</Panes.PaneBody>
 			{:else}

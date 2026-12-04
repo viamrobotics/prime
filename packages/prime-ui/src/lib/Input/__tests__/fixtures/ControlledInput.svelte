@@ -11,12 +11,12 @@
 </script>
 
 <Input
-	aria-label="Name"
 	bind:value={
 		() => value,
 		(v) => {
 			if (accept) value = v as string;
 		}
 	}
+	aria-label="Name"
 />
 <span data-testid="owner">{value}</span>

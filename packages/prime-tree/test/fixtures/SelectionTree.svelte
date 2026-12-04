@@ -20,20 +20,20 @@
 	let expanded = $state<string[]>(untrack(() => [...initialExpanded]));
 	let selected = $state<string[]>([]);
 
-	export function getExpanded() {
+	export function readExpanded() {
 		return $state.snapshot(expanded);
 	}
 
-	export function getSelected() {
+	export function readSelected() {
 		return $state.snapshot(selected);
 	}
 </script>
 
 <Tree
-	aria-label="Sample"
-	{nodes}
 	bind:expanded
 	bind:selected
+	aria-label="Sample"
+	{nodes}
 	{selectionMode}
 	{branchClick}
 	{...sampleAccessors}

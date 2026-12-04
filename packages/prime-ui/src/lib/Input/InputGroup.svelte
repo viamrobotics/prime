@@ -24,7 +24,7 @@ JavaScript. Only an `<input>` counts, so a disabled button beside it leaves the 
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 
-	import { interactiveDescendantAt } from '../interactive-descendant.ts';
+	import { findInteractiveDescendant } from '../interactive-descendant.ts';
 	import SpinButtons from './SpinButtons.svelte';
 	import { provideInputGroup } from './useInputGroup.ts';
 
@@ -33,7 +33,12 @@ JavaScript. Only an `<input>` counts, so a disabled button beside it leaves the 
 		children?: Snippet;
 	}
 
-	const { class: extraClasses, children, onpointerdown, ...restProps }: Props = $props();
+	const {
+		class: extraClasses,
+		children,
+		onpointerdown: consumerOnpointerdown,
+		...restProps
+	}: Props = $props();
 
 	let numberInputs = $state(0);
 	let placedSteppers = $state(0);
@@ -49,23 +54,23 @@ JavaScript. Only an `<input>` counts, so a disabled button beside it leaves the 
 		}
 	});
 
-	const focusInput = (event: PointerEvent & { currentTarget: EventTarget & HTMLDivElement }) => {
-		onpointerdown?.(event);
+	function onpointerdown(event: PointerEvent & { currentTarget: EventTarget & HTMLDivElement }) {
+		consumerOnpointerdown?.(event);
 		const group = event.currentTarget;
-		if (event.defaultPrevented || interactiveDescendantAt(event.target, group)) return;
+		if (event.defaultPrevented || findInteractiveDescendant(event.target, group)) return;
 
 		event.preventDefault();
 		group.querySelector('input')?.focus();
-	};
+	}
 </script>
 
 <div
 	{...restProps}
-	onpointerdown={focusInput}
 	class={[
 		'group/input relative inline-flex input items-center gap-1 focus-ring-within',
 		extraClasses
 	]}
+	{onpointerdown}
 >
 	{@render children?.()}
 	{#if numberInputs > 0 && placedSteppers === 0}

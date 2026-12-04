@@ -10,5 +10,6 @@ interface HeadlessPortalProps {
 }
 
 /** Translates the `portal` prop into the headless portal's own props, which stay off the public surface. */
-export const portalProps = (portal: PortalTarget = true): HeadlessPortalProps =>
-	typeof portal === 'boolean' ? { disabled: !portal } : { disabled: false, to: portal };
+export function buildPortalProps(portal: PortalTarget = true): HeadlessPortalProps {
+	return typeof portal === 'boolean' ? { disabled: !portal } : { disabled: false, to: portal };
+}

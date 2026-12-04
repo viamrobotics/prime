@@ -4,7 +4,7 @@
 	import type { ToastPlacement, ToastVariant } from '../../toast.ts';
 
 	import Toast from '../../Toast.svelte';
-	import { provideToast } from '../../useToast.svelte.ts';
+	import { provideToast } from '../../useToast.ts';
 
 	interface Props {
 		duration?: number;

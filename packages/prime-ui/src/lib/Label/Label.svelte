@@ -62,12 +62,12 @@ On its own, associate it with `for`:
 <label
 	{...restProps}
 	id={labelId}
-	for={htmlFor ?? field?.controlId}
 	class={[
 		'inline-flex items-center gap-1 text-sm text-default',
 		isDisabled && 'cursor-not-allowed text-disabled-dark',
 		extraClasses
 	]}
+	for={htmlFor ?? field?.controlId}
 >
 	<span>
 		{#if children}

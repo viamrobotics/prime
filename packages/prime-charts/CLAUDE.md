@@ -9,16 +9,23 @@ Svelte 5 charts built on LayerCake, themed with Viam's design tokens.
 - `src/lib/Chart/chart.ts`: assembles the compound from `Chart.svelte` (the root) and one file per part. `Plot.svelte` measures the plot and owns the drawing.
 - `src/lib/Chart/point.ts` and `src/lib/Chart/scale.ts`: the public `ChartPoint`, `ChartXValue` and `ChartScale` types.
 - `src/lib/Chart/x-scales.ts`: the scale table, which pairs each kind with its d3 scale and the converter that places an x on it.
-- `src/lib/Chart/context.svelte.ts`: the internal context. Lines register their series, and axes their formats, on the chart's context. Drawing parts register their layers, and the tooltip the plot's attributes, on the plot's context.
+- `src/lib/Chart/useChart.svelte.ts`: the chart's internal context. `provideChart` sets it from the root. Lines register their series, and axes their formatters, on it. `useChart` is for parts placed inside `Chart` and outside `Chart.Plot`, and throws for any other placement.
+- `src/lib/Chart/usePlot.svelte.ts`: the plot's internal context. Drawing parts register their layers, and the tooltip the plot's attributes, on it. `usePlot` is for parts placed inside `Chart.Plot`, throws elsewhere, and returns the chart context, the plot context, and the plot's measured size and scales. Those scales are typed in this module, so no declaration imports `d3-scale`.
+- `src/lib/Chart/line.ts`: splits a series into runs of drawable points, builds the path through every run of two or more, and sets the radius of a lone point's dot.
+- `src/lib/Chart/palette.ts`: the series palette, and `resolveSeriesColor`, which resolves a line's color from its override or the order it mounted in.
+- `src/lib/Chart/registry.svelte.ts`: `createRegistry`, the list each context keeps its registrations in. An entry drops when the component that registered it unmounts.
+- `src/lib/Chart/plot.ts`: the plot's padding, the larger of what its layers reserve on each side, and the overhang its clip box allows past the drawing. Each layer reports its padding through a getter, so the plot reads it fresh.
+- `src/lib/Chart/tooltip.ts`: places the readout beside the active point, flipped and clamped to stay inside the plot.
+- `src/lib/Chart/clamp.ts`: `clamp`, shared by navigation and the tooltip.
 - `src/lib/Chart/domain.ts`: computes a domain from the registered points, placing each x with the scale kind's converter.
-- `src/lib/Chart/ticks.ts`: the tick size, the x and y tick counts for the room a plot has, and the overhang of the first and last x labels.
+- `src/lib/Chart/ticks.ts`: the tick size, the gap between a y tick and its label, the x and y tick counts for the room a plot has, and the overhang of the first and last x labels.
 - `src/lib/Chart/navigation.ts`: the active point, how each key steps from it, and the point nearest the pointer.
 - `src/lib/Chart/summary.ts`: builds the summary text from the series and the x window.
 - `src/lib/Chart/table.ts`: merges the visible series into table rows on x, inside the x window.
-- `src/lib/Chart/formats.ts`: the default time and value formats and the series label, shared by the tooltip, the legend, the table and the summary.
+- `src/lib/Chart/formats.ts`: the default time and value formatters and the series label, shared by the tooltip, the legend, the table and the summary.
 - `src/lib/Chart/__tests__/`: the browser specs, the server specs of the logic modules, and `Chart.ssr.spec.ts`, which server-renders a chart with every part placed. The specs' wrapper components sit in `__tests__/fixtures/`.
 - `src/lib/__tests__/exports.spec.ts`: checks that no published declaration names LayerCake or imports a d3 module.
-- `test/`: shared test infrastructure, never published. `tailwind.css` is the stylesheet the specs import, and `frames.ts` holds `nextFrame` and `settleFrames`.
+- `test/`: shared test infrastructure, never published. `tailwind.css` is the stylesheet the specs import. `frames.ts` waits on animation frames, including `waitUntilStable`, which waits until a read stops changing. `parts.ts` queries a rendered chart's parts, and `time.ts` holds the specs' shared epoch, minute, and UTC clock formatter.
 - `styles.css`: the consumer's Tailwind entry. It imports the tokens and points Tailwind at `dist`.
 - The demos live on the package's page in [docs](../../docs/), under `src/content/docs/packages/prime-charts/`.
 
@@ -91,7 +98,7 @@ One series.
 ### `Chart.Tooltip`
 
 - Shows the active point: the series color, its name, the time, and the value followed by the unit.
-- `xFormat?: (value: Date) => string` and `yFormat?: (value: number) => string`. Each defaults to its axis's `format`. Without one, the time shows as a full date and time with seconds, and the value through `Intl.NumberFormat`.
+- `formatX?: (value: Date) => string` and `formatY?: (value: number) => string`. Each defaults to its axis's `format`. Without one, the time shows as a full date and time with seconds, and the value through `Intl.NumberFormat`.
 - `class?: ClassValue`: lands on the visible readout box.
 - The pointer picks the nearest point of a visible series. The pointer and the keyboard share one active point.
 
@@ -107,7 +114,7 @@ One series.
 - `caption?: string` and `class?: ClassValue`. `class` lands on a wrapper `div` around the `<table>`, every other attribute of a `div` goes to that wrapper with the table's own attributes winning, and neither has a layout utility of its own. The table is visible by default, and `class="sr-only"` hides it visually and keeps it for screen readers. A table treats `width` and `height` as minimums, so the wrapper, not the table, takes `sr-only`, and a long hidden table never grows the page.
 - The table's name is `caption`, else the chart's `aria-label`, rendered as a `<caption>`. With only `aria-labelledby` on the chart, the table takes that name through `aria-labelledby` and renders no caption.
 - Rows merge the visible series on x inside the x window. A series with no value at a row's x leaves an empty cell.
-- Time and values format with the axis formats, then the tooltip defaults.
+- Time and values format with the axis formatters, then the tooltip defaults.
 
 ### Domains, empty and loading
 

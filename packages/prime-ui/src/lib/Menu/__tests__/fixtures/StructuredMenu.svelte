@@ -3,9 +3,11 @@
 
 	let log = $state<string[]>([]);
 
-	const record = (name: string) => () => {
-		log.push(name);
-	};
+	function createRecorder(name: string) {
+		return () => {
+			log.push(name);
+		};
+	}
 </script>
 
 <Menu>
@@ -13,16 +15,16 @@
 	<Menu.Content aria-label="Actions">
 		<Menu.Group>
 			<Menu.GroupHeading>File</Menu.GroupHeading>
-			<Menu.Item onclick={record('New')}>New</Menu.Item>
-			<Menu.Item onclick={record('Open')}>Open</Menu.Item>
+			<Menu.Item onclick={createRecorder('New')}>New</Menu.Item>
+			<Menu.Item onclick={createRecorder('Open')}>Open</Menu.Item>
 		</Menu.Group>
 		<Menu.Separator />
 		<Menu.Sub>
 			<Menu.SubTrigger>Export</Menu.SubTrigger>
 			<Menu.SubContent>
-				<Menu.Item onclick={record('PDF')}>PDF</Menu.Item>
-				<Menu.Item onclick={record('PNG')}>PNG</Menu.Item>
-				<Menu.Item onclick={record('Markdown')}>Markdown</Menu.Item>
+				<Menu.Item onclick={createRecorder('PDF')}>PDF</Menu.Item>
+				<Menu.Item onclick={createRecorder('PNG')}>PNG</Menu.Item>
+				<Menu.Item onclick={createRecorder('Markdown')}>Markdown</Menu.Item>
 			</Menu.SubContent>
 		</Menu.Sub>
 	</Menu.Content>

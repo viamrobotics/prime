@@ -14,6 +14,6 @@ link, and carries `aria-current="page"`.
 	const { class: extraClasses, children, ...restProps }: Props = $props();
 </script>
 
-<span {...restProps} aria-current="page" class={['text-default', extraClasses]}>
+<span {...restProps} class={['text-default', extraClasses]} aria-current="page">
 	{@render children?.()}
 </span>

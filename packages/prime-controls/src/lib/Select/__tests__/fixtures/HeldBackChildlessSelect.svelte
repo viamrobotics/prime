@@ -10,9 +10,9 @@
 </script>
 
 <Select
-	{items}
 	bind:value
 	label="Mode"
+	{items}
 	hint="How the gizmo moves the part"
 	aria-disabled="true"
 	aria-describedby="busy-reason"

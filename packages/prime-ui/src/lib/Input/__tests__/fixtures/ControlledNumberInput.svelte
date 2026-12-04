@@ -11,12 +11,12 @@
 </script>
 
 <NumberInput
-	aria-label="Quantity"
 	bind:value={
 		() => value,
 		(v) => {
 			if (accept) value = v;
 		}
 	}
+	aria-label="Quantity"
 />
 <span data-testid="owner">{value}</span>

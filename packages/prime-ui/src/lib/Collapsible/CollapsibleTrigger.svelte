@@ -12,7 +12,7 @@ the default chevron, which turns when the content is open.
 	import { Collapsible } from 'bits-ui';
 
 	import Icon from '../Icon/Icon.svelte';
-	import { useCollapsible } from './useCollapsible.svelte.ts';
+	import { useCollapsible } from './useCollapsible.ts';
 
 	interface Props extends HTMLButtonAttributes {
 		/** Element id. `null` is not accepted. */
@@ -28,9 +28,9 @@ the default chevron, which turns when the content is open.
 
 {#snippet chevron()}
 	<Icon
+		class="shrink-0 text-subtle-2 transition-transform group-disabled:text-disabled-dark group-data-[state=open]:rotate-180"
 		icon={mdiChevronDown}
 		size="sm"
-		class="shrink-0 text-subtle-2 transition-transform group-disabled:text-disabled-dark group-data-[state=open]:rotate-180"
 	/>
 {/snippet}
 

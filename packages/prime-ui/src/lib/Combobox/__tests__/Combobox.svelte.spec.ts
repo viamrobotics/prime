@@ -5,7 +5,9 @@ import { userEvent } from 'vitest/browser';
 
 import type { ComboboxFilter } from '../filter.ts';
 
-import { borderColor, colorOf } from '../../../../test/computed-style.ts';
+import { readBorderColor, resolveBorderColor } from '../../../../test/computed-style.ts';
+import { queryButton, queryListbox } from '../../../../test/locators.ts';
+import { readOwner } from '../../../../test/readouts.ts';
 import ComboboxEmpty from '../ComboboxEmpty.svelte';
 import ComboboxInput from '../ComboboxInput.svelte';
 import ComboboxItems from '../ComboboxItems.svelte';
@@ -15,57 +17,69 @@ import CustomItemsCombobox from './fixtures/CustomItemsCombobox.svelte';
 import IndicatorCombobox from './fixtures/IndicatorCombobox.svelte';
 import UndefinedCombobox from './fixtures/UndefinedCombobox.svelte';
 
-const input = (container: Element) =>
-	container.querySelector<HTMLInputElement>('[role="combobox"]')!;
-const trigger = (container: Element) => container.querySelector('button')!;
-const owner = (container: Element) => container.querySelector('[data-testid="owner"]')?.textContent;
-const boundQuery = (container: Element) =>
-	container.querySelector('[data-testid="query"]')?.textContent;
-const group = (container: Element) => container.querySelector('[data-testid="group"]')!;
-const listbox = () => document.querySelector('[role="listbox"]');
-const statusRegion = (container: Element) =>
-	container.querySelector<HTMLElement>('[role="status"]')!;
-const options = () => [...document.querySelectorAll('[role="option"]')];
-const optionLabels = () => options().map((option) => option.textContent?.trim());
-const borderOf = (utility: string) => colorOf(utility, 'borderTopColor');
-
-const optionLabeled = async (label: string) => {
-	let option: Element | undefined;
-	await vi.waitFor(() => {
-		option = options().find((candidate) => candidate.textContent?.trim() === label);
-		expect(option, `an option labeled ${label} is listed`).toBeTruthy();
-	});
-	return option!;
-};
-
-const typeInto = async (container: Element, text: string) => {
-	input(container).focus();
-	input(container).select();
-	await userEvent.keyboard(text);
-};
-
-const openFromTrigger = async (container: Element) => {
-	await userEvent.click(trigger(container));
-	await vi.waitFor(() => expect(options().length, 'options rendered').toBeGreaterThan(0));
-};
-
-const innermostWithText = (root: Element | null, text: string) =>
-	[...(root?.querySelectorAll('*') ?? [])]
-		.filter((node) => node.textContent?.trim() === text)
-		.at(-1);
-
 const startsWithQuery: ComboboxFilter = (option, query) =>
 	option.label.toLowerCase().startsWith(query.toLowerCase());
 
+function queryInput(container: Element) {
+	return container.querySelector<HTMLInputElement>('[role="combobox"]')!;
+}
+
+function readBoundQuery(container: Element) {
+	return container.querySelector('[data-testid="query"]')?.textContent;
+}
+
+function queryGroupFrame(container: Element) {
+	return container.querySelector('[data-testid="group"]')!;
+}
+
+function queryStatusRegion(container: Element) {
+	return container.querySelector<HTMLElement>('[role="status"]')!;
+}
+
+function queryOptions() {
+	return [...document.querySelectorAll('[role="option"]')];
+}
+
+function readOptionLabels() {
+	return queryOptions().map((option) => option.textContent?.trim());
+}
+
+async function waitForOption(label: string) {
+	let option: Element | undefined;
+	await vi.waitFor(() => {
+		option = queryOptions().find((candidate) => candidate.textContent?.trim() === label);
+		expect(option, `an option labeled ${label} is listed`).toBeTruthy();
+	});
+
+	return option!;
+}
+
+async function typeInto(container: Element, text: string) {
+	queryInput(container).focus();
+	queryInput(container).select();
+	await userEvent.keyboard(text);
+}
+
+async function openFromTrigger(container: Element) {
+	await userEvent.click(queryButton(container));
+	await vi.waitFor(() => expect(queryOptions().length, 'options rendered').toBeGreaterThan(0));
+}
+
+function findInnermostWithText(root: Element | null, text: string) {
+	return [...(root?.querySelectorAll('*') ?? [])]
+		.filter((node) => node.textContent?.trim() === text)
+		.at(-1);
+}
+
 afterEach(async () => {
-	if (listbox()) await userEvent.keyboard('{Escape}');
+	if (queryListbox()) await userEvent.keyboard('{Escape}');
 });
 
 describe('Combobox', () => {
 	it('shows the bound value as the selected label', () => {
 		const { container } = render(BoundCombobox);
 
-		expect(input(container).value).toBe('Small');
+		expect(queryInput(container).value).toBe('Small');
 	});
 
 	it('filters the list to the options whose label contains the typed text', async () => {
@@ -73,7 +87,7 @@ describe('Combobox', () => {
 
 		await typeInto(container, 'ar');
 
-		await vi.waitFor(() => expect(optionLabels()).toEqual(['Large']));
+		await vi.waitFor(() => expect(readOptionLabels()).toEqual(['Large']));
 	});
 
 	it('binds the typed text to query', async () => {
@@ -81,7 +95,7 @@ describe('Combobox', () => {
 
 		await typeInto(container, 'ar');
 
-		await vi.waitFor(() => expect(boundQuery(container)).toBe('ar'));
+		await vi.waitFor(() => expect(readBoundQuery(container)).toBe('ar'));
 	});
 
 	it('ignores case and surrounding spaces in the default filter', async () => {
@@ -89,7 +103,7 @@ describe('Combobox', () => {
 
 		await typeInto(container, ' LA ');
 
-		await vi.waitFor(() => expect(optionLabels()).toEqual(['Large']));
+		await vi.waitFor(() => expect(readOptionLabels()).toEqual(['Large']));
 	});
 
 	it('keeps the options a custom filter accepts', async () => {
@@ -97,7 +111,7 @@ describe('Combobox', () => {
 
 		await typeInto(container, 'l');
 
-		await vi.waitFor(() => expect(optionLabels()).toEqual(['Large']));
+		await vi.waitFor(() => expect(readOptionLabels()).toEqual(['Large']));
 	});
 
 	it('shows the empty message in the list when no option matches', async () => {
@@ -105,18 +119,18 @@ describe('Combobox', () => {
 
 		await typeInto(container, 'zz');
 
-		await vi.waitFor(() => expect(listbox()?.textContent?.trim()).toBe('No matching size'));
-		expect(optionLabels()).toEqual([]);
+		await vi.waitFor(() => expect(queryListbox()?.textContent?.trim()).toBe('No matching size'));
+		expect(readOptionLabels()).toEqual([]);
 	});
 
 	it('selects nothing on Enter when no option matches', async () => {
 		const { container } = render(BoundCombobox);
 		await typeInto(container, 'zz');
-		await vi.waitFor(() => expect(listbox()?.textContent?.trim()).toBe('No matching size'));
+		await vi.waitFor(() => expect(queryListbox()?.textContent?.trim()).toBe('No matching size'));
 
 		await userEvent.keyboard('{Enter}');
 
-		expect(owner(container)).toBe('sm');
+		expect(readOwner(container)).toBe('sm');
 	});
 
 	it.each([
@@ -130,10 +144,11 @@ describe('Combobox', () => {
 			await typeInto(container, typed);
 
 			await vi.waitFor(() => {
-				expect(statusRegion(container).textContent?.trim()).toBe(status);
+				expect(queryStatusRegion(container).textContent?.trim()).toBe(status);
 			});
+
 			expect(
-				listbox()?.contains(statusRegion(container)),
+				queryListbox()?.contains(queryStatusRegion(container)),
 				'status region sits outside the listbox'
 			).toBe(false);
 		}
@@ -142,20 +157,20 @@ describe('Combobox', () => {
 	it('keeps the status region mounted and empty while the list is closed', async () => {
 		const { container } = render(BoundCombobox);
 
-		expect(statusRegion(container).textContent?.trim(), 'before opening').toBe('');
+		expect(queryStatusRegion(container).textContent?.trim(), 'before opening').toBe('');
 
 		await typeInto(container, 'zz');
 
 		await vi.waitFor(() =>
-			expect(statusRegion(container).textContent?.trim(), 'while open with no match').toBe(
+			expect(queryStatusRegion(container).textContent?.trim(), 'while open with no match').toBe(
 				'No matching size'
 			)
 		);
 
 		await userEvent.keyboard('{Escape}');
 
-		await vi.waitFor(() => expect(listbox(), 'list closed').toBeNull());
-		expect(statusRegion(container).textContent?.trim(), 'after closing').toBe('');
+		await vi.waitFor(() => expect(queryListbox(), 'list closed').toBeNull());
+		expect(queryStatusRegion(container).textContent?.trim(), 'after closing').toBe('');
 	});
 
 	it('hides the visible empty message from assistive technology', async () => {
@@ -164,44 +179,44 @@ describe('Combobox', () => {
 		await typeInto(container, 'zz');
 
 		await vi.waitFor(() =>
-			expect(innermostWithText(listbox(), 'No matching size')?.getAttribute('aria-hidden')).toBe(
-				'true'
-			)
+			expect(
+				findInnermostWithText(queryListbox(), 'No matching size')?.getAttribute('aria-hidden')
+			).toBe('true')
 		);
 	});
 
 	it('two-way: ArrowDown and Enter pick an option and show its label', async () => {
 		const { container } = render(BoundCombobox);
-		input(container).focus();
+		queryInput(container).focus();
 
 		await userEvent.keyboard('{ArrowDown}');
-		await optionLabeled('Medium');
+		await waitForOption('Medium');
 		await userEvent.keyboard('{ArrowDown}{Enter}');
 
-		await vi.waitFor(() => expect(owner(container)).toBe('md'));
-		expect(input(container).value).toBe('Medium');
-		expect(listbox(), 'list closed after Enter').toBeNull();
+		await vi.waitFor(() => expect(readOwner(container)).toBe('md'));
+		expect(queryInput(container).value).toBe('Medium');
+		expect(queryListbox(), 'list closed after Enter').toBeNull();
 	});
 
 	it('two-way: clicking an option picks it and shows its label', async () => {
 		const { container } = render(BoundCombobox);
 
-		await userEvent.click(trigger(container));
-		await userEvent.click(await optionLabeled('Large'));
+		await userEvent.click(queryButton(container));
+		await userEvent.click(await waitForOption('Large'));
 
-		await vi.waitFor(() => expect(owner(container)).toBe('lg'));
-		expect(input(container).value).toBe('Large');
+		await vi.waitFor(() => expect(readOwner(container)).toBe('lg'));
+		expect(queryInput(container).value).toBe('Large');
 	});
 
 	it('two-way: picks the first match of the typed text on Enter', async () => {
 		const { container } = render(BoundCombobox);
 
 		await typeInto(container, 'me');
-		await optionLabeled('Medium');
+		await waitForOption('Medium');
 		await userEvent.keyboard('{Enter}');
 
-		await vi.waitFor(() => expect(owner(container)).toBe('md'));
-		expect(input(container).value).toBe('Medium');
+		await vi.waitFor(() => expect(readOwner(container)).toBe('md'));
+		expect(queryInput(container).value).toBe('Medium');
 	});
 
 	it.each([
@@ -213,9 +228,9 @@ describe('Combobox', () => {
 			const { container } = render(BoundCombobox, { props: { allowDeselect } });
 			await openFromTrigger(container);
 
-			await userEvent.click(await optionLabeled('Small'));
+			await userEvent.click(await waitForOption('Small'));
 
-			await vi.waitFor(() => expect(owner(container)).toBe(value));
+			await vi.waitFor(() => expect(readOwner(container)).toBe(value));
 		}
 	);
 
@@ -226,48 +241,48 @@ describe('Combobox', () => {
 		const { container } = render(BoundCombobox, { props: { initial } });
 
 		await typeInto(container, 'zz');
-		await vi.waitFor(() => expect(listbox(), 'list opened').not.toBeNull());
+		await vi.waitFor(() => expect(queryListbox(), 'list opened').not.toBeNull());
 		await userEvent.tab();
 
-		await vi.waitFor(() => expect(listbox(), 'list closed').toBeNull());
-		expect(input(container).value).toBe(shown);
-		expect(owner(container)).toBe(initial);
+		await vi.waitFor(() => expect(queryListbox(), 'list closed').toBeNull());
+		expect(queryInput(container).value).toBe(shown);
+		expect(readOwner(container)).toBe(initial);
 	});
 
 	it('keeps showing the selected label once items no longer hold it', async () => {
 		const { container, rerender } = render(BoundCombobox);
-		await userEvent.click(trigger(container));
-		await userEvent.click(await optionLabeled('Large'));
-		await vi.waitFor(() => expect(owner(container)).toBe('lg'));
+		await userEvent.click(queryButton(container));
+		await userEvent.click(await waitForOption('Large'));
+		await vi.waitFor(() => expect(readOwner(container)).toBe('lg'));
 
 		await rerender({ items: [{ value: 'sm', label: 'Small' }] });
 
-		expect(input(container).value).toBe('Large');
+		expect(queryInput(container).value).toBe('Large');
 	});
 
 	it('Escape closes the list without clearing the value', async () => {
 		const { container } = render(BoundCombobox);
 
 		await typeInto(container, 'La');
-		await optionLabeled('Large');
+		await waitForOption('Large');
 		await userEvent.keyboard('{Escape}');
 
-		await vi.waitFor(() => expect(listbox(), 'list closed').toBeNull());
-		expect(owner(container)).toBe('sm');
-		expect(input(container).value).toBe('Small');
-		expect(boundQuery(container)).toBe('');
+		await vi.waitFor(() => expect(queryListbox(), 'list closed').toBeNull());
+		expect(readOwner(container)).toBe('sm');
+		expect(queryInput(container).value).toBe('Small');
+		expect(readBoundQuery(container)).toBe('');
 	});
 
 	it('lists every option when reopened after a selection', async () => {
 		const { container } = render(BoundCombobox);
 		await typeInto(container, 'me');
-		await optionLabeled('Medium');
+		await waitForOption('Medium');
 		await userEvent.keyboard('{Enter}');
-		await vi.waitFor(() => expect(listbox(), 'list closed').toBeNull());
+		await vi.waitFor(() => expect(queryListbox(), 'list closed').toBeNull());
 
-		await userEvent.click(trigger(container));
+		await userEvent.click(queryButton(container));
 
-		await vi.waitFor(() => expect(optionLabels()).toEqual(['Small', 'Medium', 'Large']));
+		await vi.waitFor(() => expect(readOptionLabels()).toEqual(['Small', 'Medium', 'Large']));
 	});
 
 	it('draws a check on the selected option only', async () => {
@@ -276,7 +291,7 @@ describe('Combobox', () => {
 		await openFromTrigger(container);
 
 		expect(
-			options().map((option) => option.querySelector('svg path')?.getAttribute('d') ?? null)
+			queryOptions().map((option) => option.querySelector('svg path')?.getAttribute('d') ?? null)
 		).toEqual([mdiCheck, null, null]);
 	});
 
@@ -293,7 +308,7 @@ describe('Combobox', () => {
 
 		await openFromTrigger(container);
 
-		expect(options().map((option) => option.getAttribute('aria-disabled'))).toEqual([
+		expect(queryOptions().map((option) => option.getAttribute('aria-disabled'))).toEqual([
 			null,
 			'true',
 			null
@@ -302,41 +317,41 @@ describe('Combobox', () => {
 
 	it('renders a custom snippet for each matching option', async () => {
 		const { container } = render(CustomItemsCombobox);
-		input(container).focus();
+		queryInput(container).focus();
 
 		await userEvent.keyboard('{ArrowDown}');
 
-		await vi.waitFor(() => expect(optionLabels()).toEqual(['SMALL (selected)', 'LARGE']));
+		await vi.waitFor(() => expect(readOptionLabels()).toEqual(['SMALL (selected)', 'LARGE']));
 	});
 
 	it('opens the list from the trigger while focus stays in the input', async () => {
 		const { container } = render(BoundCombobox);
 
-		await userEvent.click(trigger(container));
+		await userEvent.click(queryButton(container));
 
-		await vi.waitFor(() => expect(listbox(), 'list opened').not.toBeNull());
-		expect(document.activeElement).toBe(input(container));
+		await vi.waitFor(() => expect(queryListbox(), 'list opened').not.toBeNull());
+		expect(document.activeElement).toBe(queryInput(container));
 	});
 
 	it('closes the open list when the trigger is pressed again', async () => {
 		const { container } = render(BoundCombobox);
 		await openFromTrigger(container);
 
-		await userEvent.click(trigger(container));
+		await userEvent.click(queryButton(container));
 
-		await vi.waitFor(() => expect(listbox(), 'list closed').toBeNull());
+		await vi.waitFor(() => expect(queryListbox(), 'list closed').toBeNull());
 	});
 
 	it('names the trigger Show options', () => {
 		const { container } = render(BoundCombobox);
 
-		expect(trigger(container).getAttribute('aria-label')).toBe('Show options');
+		expect(queryButton(container).getAttribute('aria-label')).toBe('Show options');
 	});
 
 	it('keeps the trigger out of the tab order', () => {
 		const { container } = render(BoundCombobox);
 
-		expect(trigger(container).tabIndex).toBe(-1);
+		expect(queryButton(container).tabIndex).toBe(-1);
 	});
 
 	it('renders a passed trigger indicator instead of the chevron', () => {
@@ -354,7 +369,7 @@ describe('Combobox', () => {
 		({ required, ariaRequired }) => {
 			const { container } = render(BoundCombobox, { props: { required } });
 
-			expect(input(container).getAttribute('aria-required')).toBe(ariaRequired);
+			expect(queryInput(container).getAttribute('aria-required')).toBe(ariaRequired);
 		}
 	);
 
@@ -367,39 +382,39 @@ describe('Combobox', () => {
 			const { container } = render(ControlledCombobox, { props: { accept } });
 
 			await typeInto(container, 'med');
-			await optionLabeled('Medium');
+			await waitForOption('Medium');
 			await userEvent.keyboard('{Enter}');
 
-			await vi.waitFor(() => expect(listbox(), 'list closed').toBeNull());
-			expect(owner(container)).toBe(picked);
-			expect(input(container).value).toBe(shown);
+			await vi.waitFor(() => expect(queryListbox(), 'list closed').toBeNull());
+			expect(readOwner(container)).toBe(picked);
+			expect(queryInput(container).value).toBe(shown);
 		}
 	);
 
 	it('controlled: a refused click leaves the input showing the old label', async () => {
 		const { container } = render(ControlledCombobox, { props: { accept: false } });
-		input(container).focus();
+		queryInput(container).focus();
 		await userEvent.keyboard('{ArrowDown}');
 
-		await userEvent.click(await optionLabeled('Large'));
+		await userEvent.click(await waitForOption('Large'));
 
-		await vi.waitFor(() => expect(listbox(), 'list closed').toBeNull());
-		expect(owner(container)).toBe('sm');
-		expect(input(container).value).toBe('Small');
+		await vi.waitFor(() => expect(queryListbox(), 'list closed').toBeNull());
+		expect(readOwner(container)).toBe('sm');
+		expect(queryInput(container).value).toBe('Small');
 	});
 
 	it('two-way: starts empty from undefined state and writes the picked value back', async () => {
 		const { container } = render(UndefinedCombobox);
 
-		expect(input(container).value, 'input before picking').toBe('');
-		expect(owner(container), 'owner before picking').toBe('undefined');
+		expect(queryInput(container).value, 'input before picking').toBe('');
+		expect(readOwner(container), 'owner before picking').toBe('undefined');
 
 		await typeInto(container, 'lar');
-		await optionLabeled('Large');
+		await waitForOption('Large');
 		await userEvent.keyboard('{Enter}');
 
-		await vi.waitFor(() => expect(owner(container), 'owner after picking').toBe('lg'));
-		expect(input(container).value, 'input after picking').toBe('Large');
+		await vi.waitFor(() => expect(readOwner(container), 'owner after picking').toBe('lg'));
+		expect(queryInput(container).value, 'input after picking').toBe('Large');
 	});
 
 	it('renders a hidden form input carrying the value when given a name', () => {
@@ -411,24 +426,24 @@ describe('Combobox', () => {
 	it('wears the shared input frame, which carries the focus ring', () => {
 		const { container } = render(ControlledCombobox);
 
-		expect(input(container).classList.contains('input'), 'input class').toBe(true);
+		expect(queryInput(container).classList.contains('input'), 'input class').toBe(true);
 	});
 
 	it('hands its frame to the enclosing input group', () => {
 		const { container } = render(BoundCombobox);
 
-		expect(getComputedStyle(group(container)).borderTopWidth).toBe('1px');
-		expect(getComputedStyle(input(container)).borderTopWidth).toBe('0px');
+		expect(getComputedStyle(queryGroupFrame(container)).borderTopWidth).toBe('1px');
+		expect(getComputedStyle(queryInput(container)).borderTopWidth).toBe('0px');
 	});
 
 	it('lines the panel up with the enclosing input group', async () => {
 		const { container } = render(BoundCombobox);
-		const frame = group(container).getBoundingClientRect();
+		const frame = queryGroupFrame(container).getBoundingClientRect();
 
-		await userEvent.click(trigger(container));
+		await userEvent.click(queryButton(container));
 
 		await vi.waitFor(() => {
-			const panel = listbox()!.getBoundingClientRect();
+			const panel = queryListbox()!.getBoundingClientRect();
 			expect(
 				{ left: Math.round(panel.left), width: Math.round(panel.width) },
 				'panel edge and width'
@@ -438,14 +453,15 @@ describe('Combobox', () => {
 
 	it('gives the trigger a 24px hit area without growing the group past a plain input', () => {
 		const { container } = render(BoundCombobox);
-		const button = trigger(container).getBoundingClientRect();
-		const frame = group(container).getBoundingClientRect();
+		const button = queryButton(container).getBoundingClientRect();
+		const frame = queryGroupFrame(container).getBoundingClientRect();
 		const plain = container.querySelector('[data-testid="plain"]')!.getBoundingClientRect();
 
 		expect({ width: button.width, height: button.height }, 'trigger box').toEqual({
 			width: 24,
 			height: 24
 		});
+
 		expect(frame.height, 'group height').toBe(plain.height);
 	});
 
@@ -455,7 +471,7 @@ describe('Combobox', () => {
 	] as const)('colors the group $border in the $state state', ({ state, border }) => {
 		const { container } = render(BoundCombobox, { props: { state } });
 
-		expect(borderColor(group(container))).toBe(borderOf(border));
+		expect(readBorderColor(queryGroupFrame(container))).toBe(resolveBorderColor(border));
 	});
 
 	it.each([
@@ -464,17 +480,17 @@ describe('Combobox', () => {
 	] as const)('sets aria-invalid to $invalid in the $state state', ({ state, invalid }) => {
 		const { container } = render(BoundCombobox, { props: { state } });
 
-		expect(input(container).getAttribute('aria-invalid')).toBe(invalid);
+		expect(queryInput(container).getAttribute('aria-invalid')).toBe(invalid);
 	});
 
 	it('disables the input and the trigger when disabled', async () => {
 		const { container } = render(BoundCombobox, { props: { disabled: true } });
 
-		await userEvent.click(trigger(container), { force: true });
+		await userEvent.click(queryButton(container), { force: true });
 
-		expect(input(container).disabled, 'input disabled').toBe(true);
-		expect(trigger(container).disabled, 'trigger disabled').toBe(true);
-		expect(listbox(), 'list stays closed').toBeNull();
+		expect(queryInput(container).disabled, 'input disabled').toBe(true);
+		expect(queryButton(container).disabled, 'trigger disabled').toBe(true);
+		expect(queryListbox(), 'list stays closed').toBeNull();
 	});
 
 	it.each([

@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import { createAttachedElements } from '../attached-elements.ts';
 
-const element = () => ({}) as HTMLElement;
+function buildElement(): HTMLElement {
+	return {} as HTMLElement;
+}
 
 describe('createAttachedElements', () => {
 	it('has no latest element before any attach', () => {
@@ -11,7 +13,7 @@ describe('createAttachedElements', () => {
 
 	it('reports the attached element as latest', () => {
 		const attached = createAttachedElements();
-		const first = element();
+		const first = buildElement();
 
 		attached.attach(first);
 
@@ -20,8 +22,8 @@ describe('createAttachedElements', () => {
 
 	it('reports the most recently attached element as latest', () => {
 		const attached = createAttachedElements();
-		attached.attach(element());
-		const second = element();
+		attached.attach(buildElement());
+		const second = buildElement();
 
 		attached.attach(second);
 
@@ -30,9 +32,9 @@ describe('createAttachedElements', () => {
 
 	it('falls back to the previous element when the latest detaches', () => {
 		const attached = createAttachedElements();
-		const first = element();
+		const first = buildElement();
 		attached.attach(first);
-		const detachSecond = attached.attach(element());
+		const detachSecond = attached.attach(buildElement());
 
 		detachSecond();
 
@@ -41,8 +43,8 @@ describe('createAttachedElements', () => {
 
 	it('keeps the latest when an earlier element detaches', () => {
 		const attached = createAttachedElements();
-		const detachFirst = attached.attach(element());
-		const second = element();
+		const detachFirst = attached.attach(buildElement());
+		const second = buildElement();
 		attached.attach(second);
 
 		detachFirst();
@@ -52,7 +54,7 @@ describe('createAttachedElements', () => {
 
 	it('has no latest after every element detaches', () => {
 		const attached = createAttachedElements();
-		const detach = attached.attach(element());
+		const detach = attached.attach(buildElement());
 
 		detach();
 
@@ -61,8 +63,8 @@ describe('createAttachedElements', () => {
 
 	it('keeps the original position when the same element attaches again', () => {
 		const attached = createAttachedElements();
-		const first = element();
-		const second = element();
+		const first = buildElement();
+		const second = buildElement();
 		attached.attach(first);
 		attached.attach(second);
 

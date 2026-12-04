@@ -20,10 +20,7 @@ as [`Combobox.Item`](./ComboboxItem.svelte)s. Pair it with a
 
 	const { children }: Props = $props();
 
-	const combobox = useCombobox();
-	if (!combobox) {
-		throw new Error('Combobox.Items must be rendered inside a Combobox.');
-	}
+	const combobox = useCombobox('Combobox.Items');
 </script>
 
 <ListboxItems options={combobox.matches} Item={ComboboxItem} {children} />

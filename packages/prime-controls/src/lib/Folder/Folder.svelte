@@ -19,11 +19,11 @@ short text at the end of the title row, such as what the folder holds while it i
 	import { Collapsible, Icon } from '@viamrobotics/prime-ui';
 
 	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'class' | 'children' | 'id'> {
-		/** Element id of the root. */
-		id?: string;
-
 		/** Visible title, the text of the button that opens and closes the folder. */
 		title: string;
+
+		/** Element id of the root. */
+		id?: string;
 
 		/**
 		 * Short text at the end of the title row, such as what the folder holds while it is closed.
@@ -31,17 +31,17 @@ short text at the end of the title row, such as what the folder holds while it i
 		 */
 		summary?: string;
 
-		/** Whether the controls are shown. Two-way bindable. Open while it is `undefined`. */
-		open?: boolean;
-
-		/** Replaces the default chevron before the title. Receives `{ open }`. */
-		indicator?: Snippet<[{ open: boolean }]>;
-
 		/** Disable the button that opens and closes the folder. @default false */
 		disabled?: boolean;
 
 		/** Classes for the root element. */
 		class?: ClassValue;
+
+		/** Whether the controls are shown. Two-way bindable. Open while it is `undefined`. */
+		open?: boolean;
+
+		/** Replaces the default chevron before the title. Receives `{ open }`. */
+		indicator?: Snippet<[{ open: boolean }]>;
 
 		/** The folder's controls. */
 		children?: Snippet;
@@ -72,8 +72,8 @@ replaces with one before the title. -->
 <Collapsible
 	{...restProps}
 	bind:open={() => open ?? true, (next) => (open = next)}
-	{disabled}
 	class={extraClasses}
+	{disabled}
 >
 	<Collapsible.Trigger
 		class="min-h-6 rounded-sm px-1 text-xs font-semibold enabled:hover:bg-ghost-light enabled:active:bg-ghost-medium"
@@ -84,12 +84,12 @@ replaces with one before the title. -->
 				{@render indicator({ open: isOpen })}
 			{:else}
 				<Icon
-					icon={mdiChevronRight}
-					size="sm"
 					class={[
 						'shrink-0 text-subtle-2 transition-transform group-disabled:text-disabled-dark motion-reduce:transition-none',
 						isOpen && 'rotate-90'
 					]}
+					icon={mdiChevronRight}
+					size="sm"
 				/>
 			{/if}
 			<span class="min-w-0 truncate">{title}</span>

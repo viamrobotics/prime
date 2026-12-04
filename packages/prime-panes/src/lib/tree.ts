@@ -7,14 +7,16 @@ import type {
 	StackNode
 } from './layout.ts';
 import {
-	childrenOf,
+	listChildren,
 	isContainer,
 	isSlot,
 	removeChild,
 	replaceChild,
-	withChildren,
+	replaceChildren,
 	type ContainerNode
 } from './node-kind.ts';
+
+const NEW_SPLIT_RATIO = 0.5;
 
 export interface PathStep<TData> {
 	parent: ContainerNode<TData>;
@@ -26,35 +28,21 @@ export interface FoundNode<TData> {
 	path: PathStep<TData>[];
 }
 
-const NEW_SPLIT_RATIO = 0.5;
+interface Stacking<TData> {
+	panes: readonly PaneNode<TData>[];
+	activeId: string;
+}
 
 export function findNode<TData>(root: LayoutNode<TData>, id: string): FoundNode<TData> | undefined {
 	if (root.id === id) return { node: root, path: [] };
 	if (!isContainer(root)) return undefined;
 
-	for (const [index, child] of childrenOf(root).entries()) {
+	for (const [index, child] of listChildren(root).entries()) {
 		const found = findNode(child, id);
 		if (found) return { node: found.node, path: [{ parent: root, index }, ...found.path] };
 	}
 
 	return undefined;
-}
-
-function clampIndex(index: number, max: number) {
-	return Math.min(Math.max(Math.trunc(index), 0), max);
-}
-
-function stackOf<TData>(found: FoundNode<TData>): StackNode<TData> | undefined {
-	const parent = found.path.at(-1)?.parent;
-	return parent?.type === 'stack' ? parent : undefined;
-}
-
-function slotOf<TData>(found: FoundNode<TData>): LayoutNode<TData> {
-	return stackOf(found) ?? found.node;
-}
-
-function slotPath<TData>(found: FoundNode<TData>): PathStep<TData>[] {
-	return stackOf(found) ? found.path.slice(0, -1) : found.path;
 }
 
 export function replaceAtPath<TData>(
@@ -76,49 +64,6 @@ export function removeFound<TData>(found: FoundNode<TData>): LayoutNode<TData> |
 	const replacement = removeChild(step.parent, step.index);
 	if (replacement) return replaceAtPath(parentPath, replacement);
 	return removeFound({ node: step.parent, path: parentPath });
-}
-
-function createSplit<TData>(
-	node: LayoutNode<TData>,
-	slot: LayoutNode<TData>,
-	direction: SplitDirection,
-	key: SplitKey,
-	id: string
-): SplitNode<TData> {
-	const [first, second] = key === 'first' ? [node, slot] : [slot, node];
-	return { type: 'split', id, direction, ratio: NEW_SPLIT_RATIO, first, second };
-}
-
-function insertBeside<TData>(
-	root: LayoutNode<TData>,
-	targetPaneId: string,
-	node: LayoutNode<TData>,
-	direction: SplitDirection,
-	key: SplitKey,
-	newSplitId: string
-): LayoutNode<TData> {
-	const found = findNode(root, targetPaneId);
-	if (!found) return root;
-
-	return replaceAtPath(
-		slotPath(found),
-		createSplit(node, slotOf(found), direction, key, newSplitId)
-	);
-}
-
-// Pane nodes also match inside stacks, and a stack's `activeId` then follows its position.
-function exchangeNodes<TData>(
-	node: LayoutNode<TData>,
-	first: LayoutNode<TData>,
-	second: LayoutNode<TData>
-): LayoutNode<TData> {
-	if (node.id === first.id) return second;
-	if (node.id === second.id) return first;
-	if (!isContainer(node)) return node;
-
-	const children = childrenOf(node);
-	const exchanged = children.map((child) => exchangeNodes(child, first, second));
-	return withChildren(node, exchanged);
 }
 
 /**
@@ -171,43 +116,6 @@ export function movePane<TData>(
 	const remaining = removeFound(moved)!;
 
 	return insertBeside(remaining, targetId, moved.node, direction, key, newSplitId);
-}
-
-function upperRightStep<TData>(node: LayoutNode<TData>): PathStep<TData> | undefined {
-	switch (node.type) {
-		case 'split':
-			return { parent: node, index: node.direction === 'column' ? 0 : 1 };
-		case 'float':
-			return node.base ? { parent: node, index: 0 } : undefined;
-		case 'pane':
-		case 'stack':
-			return undefined;
-		default:
-			return node satisfies never;
-	}
-}
-
-function findUpperRightSlot<TData>(root: LayoutNode<TData>): FoundNode<TData> {
-	const path: PathStep<TData>[] = [];
-	let node = root;
-	for (let step = upperRightStep(node); step; step = upperRightStep(node)) {
-		path.push(step);
-		node = childrenOf(step.parent)[step.index]!;
-	}
-	return { node, path };
-}
-
-function splitAtUpperRight<TData>(
-	slot: FoundNode<TData>,
-	pane: PaneNode<TData>,
-	newSplitId: string
-): SplitNode<TData> {
-	const parent = slot.path.at(-1)?.parent;
-	const isParentRow = parent?.type === 'split' && parent.direction === 'row';
-	const [direction, key]: [SplitDirection, SplitKey] = isParentRow
-		? ['column', 'first']
-		: ['row', 'second'];
-	return createSplit(pane, slot.node, direction, key, newSplitId);
 }
 
 /**
@@ -290,28 +198,9 @@ export function selectPane<TData>(
 	if (!root) return undefined;
 
 	const found = findNode(root, paneId);
-	const stack = found && stackOf(found);
+	const stack = found && findParentStack(found);
 	if (!found || !stack || stack.activeId === paneId) return root;
-	return replaceAtPath(slotPath(found), { ...stack, activeId: paneId });
-}
-
-interface Stacking<TData> {
-	panes: readonly PaneNode<TData>[];
-	activeId: string;
-}
-
-function stackingOf<TData>(node: LayoutNode<TData>): Stacking<TData> | undefined {
-	switch (node.type) {
-		case 'pane':
-			return { panes: [node], activeId: node.id };
-		case 'stack':
-			return { panes: node.panes, activeId: node.activeId };
-		case 'split':
-		case 'float':
-			return undefined;
-		default:
-			return node satisfies never;
-	}
+	return replaceAtPath(resolveSlotPath(found), { ...stack, activeId: paneId });
 }
 
 /**
@@ -341,15 +230,15 @@ export function stackPanes<TData>(
 	const source = findNode(root, sourceId);
 	if (target?.node.type !== 'pane' || !source) return root;
 
-	const stacking = stackingOf(source.node);
+	const stacking = findStacking(source.node);
 	if (!stacking) return root;
-	const sourceStackId = stackOf(source)?.id ?? source.node.id;
-	if (stackOf(target)?.id === sourceStackId) return root;
+	const sourceStackId = findParentStack(source)?.id ?? source.node.id;
+	if (findParentStack(target)?.id === sourceStackId) return root;
 
 	const remaining = removeFound(source)!;
 
 	const targetInRemaining = findNode(remaining, targetPaneId)!;
-	const targetStack = stackOf(targetInRemaining);
+	const targetStack = findParentStack(targetInRemaining);
 	const stackedPanes = targetStack?.panes ?? [target.node];
 	const insertAt = clampIndex(index ?? stackedPanes.length, stackedPanes.length);
 	const stack: StackNode<TData> = {
@@ -358,7 +247,8 @@ export function stackPanes<TData>(
 		panes: stackedPanes.toSpliced(insertAt, 0, ...stacking.panes),
 		activeId: stacking.activeId
 	};
-	return replaceAtPath(slotPath(targetInRemaining), stack);
+
+	return replaceAtPath(resolveSlotPath(targetInRemaining), stack);
 }
 
 /**
@@ -377,7 +267,7 @@ export function reorderPane<TData>(
 	if (!root) return undefined;
 
 	const found = findNode(root, paneId);
-	const stack = found && stackOf(found);
+	const stack = found && findParentStack(found);
 	if (found?.node.type !== 'pane' || !stack) return root;
 
 	const { panes } = stack;
@@ -386,7 +276,7 @@ export function reorderPane<TData>(
 	if (from === to) return root;
 
 	const reordered = panes.toSpliced(from, 1).toSpliced(to, 0, found.node);
-	return replaceAtPath(slotPath(found), { ...stack, panes: reordered });
+	return replaceAtPath(resolveSlotPath(found), { ...stack, panes: reordered });
 }
 
 /**
@@ -411,7 +301,7 @@ export function moveStack<TData>(
 	const source = findNode(root, stackId);
 	const target = findNode(root, targetPaneId);
 	if (source?.node.type !== 'stack' || target?.node.type !== 'pane') return root;
-	if (stackOf(target)?.id === stackId) return root;
+	if (findParentStack(target)?.id === stackId) return root;
 
 	const remaining = removeFound(source)!;
 
@@ -437,10 +327,122 @@ export function swapSlots<TData>(
 	const second = findNode(root, secondId);
 	if (!first || !second) return root;
 
-	const firstSlot = slotOf(first);
-	const secondSlot = slotOf(second);
+	const firstSlot = resolveSlot(first);
+	const secondSlot = resolveSlot(second);
 	if (!isSlot(firstSlot) || !isSlot(secondSlot)) return root;
 	if (firstSlot.id === secondSlot.id) return root;
 
 	return exchangeNodes(root, firstSlot, secondSlot);
+}
+
+function clampIndex(index: number, max: number) {
+	return Math.min(Math.max(Math.trunc(index), 0), max);
+}
+
+function findParentStack<TData>(found: FoundNode<TData>): StackNode<TData> | undefined {
+	const parent = found.path.at(-1)?.parent;
+	return parent?.type === 'stack' ? parent : undefined;
+}
+
+function resolveSlot<TData>(found: FoundNode<TData>): LayoutNode<TData> {
+	return findParentStack(found) ?? found.node;
+}
+
+function resolveSlotPath<TData>(found: FoundNode<TData>): PathStep<TData>[] {
+	return findParentStack(found) ? found.path.slice(0, -1) : found.path;
+}
+
+function createSplit<TData>(
+	node: LayoutNode<TData>,
+	slot: LayoutNode<TData>,
+	direction: SplitDirection,
+	key: SplitKey,
+	id: string
+): SplitNode<TData> {
+	const [first, second] = key === 'first' ? [node, slot] : [slot, node];
+	return { type: 'split', id, direction, ratio: NEW_SPLIT_RATIO, first, second };
+}
+
+function insertBeside<TData>(
+	root: LayoutNode<TData>,
+	targetPaneId: string,
+	node: LayoutNode<TData>,
+	direction: SplitDirection,
+	key: SplitKey,
+	newSplitId: string
+): LayoutNode<TData> {
+	const found = findNode(root, targetPaneId);
+	if (!found) return root;
+
+	return replaceAtPath(
+		resolveSlotPath(found),
+		createSplit(node, resolveSlot(found), direction, key, newSplitId)
+	);
+}
+
+// Pane nodes also match inside stacks, and a stack's `activeId` then follows its position.
+function exchangeNodes<TData>(
+	node: LayoutNode<TData>,
+	first: LayoutNode<TData>,
+	second: LayoutNode<TData>
+): LayoutNode<TData> {
+	if (node.id === first.id) return second;
+	if (node.id === second.id) return first;
+	if (!isContainer(node)) return node;
+
+	const children = listChildren(node);
+	const exchanged = children.map((child) => exchangeNodes(child, first, second));
+	return replaceChildren(node, exchanged);
+}
+
+function findUpperRightStep<TData>(node: LayoutNode<TData>): PathStep<TData> | undefined {
+	switch (node.type) {
+		case 'split':
+			return { parent: node, index: node.direction === 'column' ? 0 : 1 };
+		case 'float':
+			return node.base ? { parent: node, index: 0 } : undefined;
+		case 'pane':
+		case 'stack':
+			return undefined;
+		default:
+			return node satisfies never;
+	}
+}
+
+function findUpperRightSlot<TData>(root: LayoutNode<TData>): FoundNode<TData> {
+	const path: PathStep<TData>[] = [];
+	let node = root;
+	for (let step = findUpperRightStep(node); step; step = findUpperRightStep(node)) {
+		path.push(step);
+		node = listChildren(step.parent)[step.index]!;
+	}
+
+	return { node, path };
+}
+
+function splitAtUpperRight<TData>(
+	slot: FoundNode<TData>,
+	pane: PaneNode<TData>,
+	newSplitId: string
+): SplitNode<TData> {
+	const parent = slot.path.at(-1)?.parent;
+	const isParentRow = parent?.type === 'split' && parent.direction === 'row';
+	const [direction, key]: [SplitDirection, SplitKey] = isParentRow
+		? ['column', 'first']
+		: ['row', 'second'];
+	return createSplit(pane, slot.node, direction, key, newSplitId);
+}
+
+function findStacking<TData>(node: LayoutNode<TData>): Stacking<TData> | undefined {
+	switch (node.type) {
+		case 'pane':
+			return { panes: [node], activeId: node.id };
+		case 'stack':
+			return { panes: node.panes, activeId: node.activeId };
+		case 'split':
+		case 'float':
+			return undefined;
+		default:
+			return node satisfies never;
+	}
 }

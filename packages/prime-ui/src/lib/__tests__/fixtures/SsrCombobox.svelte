@@ -15,7 +15,7 @@
 			<Combobox.Items />
 			<Combobox.Group>
 				<Combobox.GroupHeading>Extras</Combobox.GroupHeading>
-				<Combobox.Item value="scale" label="Scale" />
+				<Combobox.Item label="Scale" value="scale" />
 			</Combobox.Group>
 			<Combobox.Empty>No matches</Combobox.Empty>
 		</Combobox.Viewport>

@@ -28,18 +28,10 @@
 	});
 
 	provideTreeNode({
-		get node() {
-			return node;
-		},
-		get indexPath() {
-			return indexPath;
-		},
-		get setSize() {
-			return setSize;
-		},
-		get state() {
-			return state;
-		}
+		node: () => node,
+		indexPath: () => indexPath,
+		setSize: () => setSize,
+		state: () => state
 	});
 </script>
 

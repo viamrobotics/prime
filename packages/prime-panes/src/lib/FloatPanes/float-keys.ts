@@ -15,7 +15,9 @@ const ARROW_DIRECTIONS = {
 
 export type ArrowKey = keyof typeof ARROW_DIRECTIONS;
 
-export const isArrowKey = (key: string): key is ArrowKey => Object.hasOwn(ARROW_DIRECTIONS, key);
+export function isArrowKey(key: string): key is ArrowKey {
+	return Object.hasOwn(ARROW_DIRECTIONS, key);
+}
 
 export function moveFloatRectByKey(
 	rect: FloatRect,
@@ -48,5 +50,6 @@ export function resizeFloatRectByKey(
 		width: start.width + direction.x * distance,
 		height: start.height + direction.y * distance
 	};
+
 	return resizeFloatRect(start, axis, size, box, minimum);
 }

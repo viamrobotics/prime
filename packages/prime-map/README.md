@@ -46,7 +46,7 @@ Requires `svelte` `^5.29.0` and `maplibre-gl` `^6.0.0`. Add `three` `>=0.178.0` 
 </div>
 ```
 
-`MapLibre` fills its parent, so size the parent. `bind:center`, `bind:zoom`, and `bind:satellite` follow the camera and the satellite view, and `bind:map` gives the maplibre-gl `Map`. Its children mount once the map loads its first style and read the map through `useMapLibre()`, whose fields are reactive: `map`, `center`, `zoom`, `maxZoom`, `size`, `mapProvider`, `apiKey`, and a writable `satellite`. `useMapLibreEvent(event, listener)` listens to a map event until the calling component unmounts. Set `mapProvider="google-maps"` and `mapProviderKey` for Google Maps tiles, which fall back to OpenStreetMap when the key cannot open a session.
+`MapLibre` fills its parent, so size the parent. `bind:center`, `bind:zoom`, and `bind:satellite` follow the camera and the satellite view, and `bind:map` gives the maplibre-gl `Map`. Its children mount once the map loads its first style and read the map through `useMapLibre()`, whose fields are reactive: `map`, `center`, `zoom`, `maxZoom`, `size`, `mapProvider`, `apiKey`, and a writable `satellite`. `useMapLibreEvent(type, listener)` listens to a map event until the calling component unmounts. Set `mapProvider="google-maps"` and `mapProviderKey` for Google Maps tiles, which fall back to OpenStreetMap when the key cannot open a session.
 
 `CenterControls`, `FollowControls`, `NavigationControls`, and `SatelliteControls` go inside a `MapLibre`. `CenterControls` saves the view in `localStorage` under its `storageKey`, when one is given. `LngLatInput` is a latitude and longitude pair of fields that works anywhere.
 

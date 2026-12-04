@@ -1,5 +1,5 @@
 /** The grammars `CodeSnippet` can highlight. */
-export const codeSnippetLanguages = [
+export const CODE_SNIPPET_LANGUAGES = [
 	'bash',
 	'dart',
 	'go',
@@ -11,4 +11,4 @@ export const codeSnippetLanguages = [
 ] as const;
 
 /** A grammar name `CodeSnippet` accepts for `language`. */
-export type CodeSnippetLanguage = (typeof codeSnippetLanguages)[number];
+export type CodeSnippetLanguage = (typeof CODE_SNIPPET_LANGUAGES)[number];

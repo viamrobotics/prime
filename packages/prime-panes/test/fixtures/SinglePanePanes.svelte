@@ -13,14 +13,14 @@
 </script>
 
 <div style="width: 800px; height: 600px">
-	<Panes bind:layout paneLabel={(node) => node.data.label} class="size-full">
+	<Panes bind:layout class="size-full" paneLabel={(node) => node.data.label}>
 		{#snippet pane(node)}
 			<Panes.DragTrigger>
 				<Panes.MoveTrigger aria-label="Move {node.data.label}" class="absolute top-2 left-2 size-6">
 					::
 				</Panes.MoveTrigger>
 			</Panes.DragTrigger>
-			<section aria-label={node.data.label} data-pane-id={node.id} class="size-full">
+			<section aria-label={node.data.label} class="size-full" data-pane-id={node.id}>
 				{node.data.label}
 			</section>
 		{/snippet}

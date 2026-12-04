@@ -18,8 +18,8 @@
 			if (accept) value = v;
 		}
 	}
-	name="size"
 	aria-label="Size"
+	name="size"
 >
 	<RadioGroupItem value="sm">Small</RadioGroupItem>
 	<RadioGroupItem value="md">Medium</RadioGroupItem>

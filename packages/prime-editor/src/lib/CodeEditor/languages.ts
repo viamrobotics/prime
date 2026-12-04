@@ -17,6 +17,6 @@ const LANGUAGE_SUPPORT: Record<CodeEditorLanguage, () => LanguageSupport> = {
 	typescript: () => javascript({ typescript: true })
 };
 
-export function languageSupport(language: CodeEditorLanguage): LanguageSupport {
+export function buildLanguageSupport(language: CodeEditorLanguage): LanguageSupport {
 	return LANGUAGE_SUPPORT[language]();
 }

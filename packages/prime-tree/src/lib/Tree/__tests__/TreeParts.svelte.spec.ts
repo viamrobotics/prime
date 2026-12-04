@@ -4,12 +4,12 @@ import { page } from 'vitest/browser';
 
 import PartOutsideNodeTree from '../../../../test/fixtures/PartOutsideNodeTree.svelte';
 import PartsTree from '../../../../test/fixtures/PartsTree.svelte';
+import { queryItem } from '../../../../test/locators.ts';
 import { Tree } from '../tree.ts';
 
-const itemOf = (name: string) => page.getByRole('treeitem', { name, exact: true });
-
-const depthOf = (testId: string) =>
-	(page.getByTestId(testId).element() as HTMLElement).style.getPropertyValue('--depth');
+function readDepth(testId: string): string {
+	return (page.getByTestId(testId).element() as HTMLElement).style.getPropertyValue('--depth');
+}
 
 describe('Tree parts', () => {
 	it.each([
@@ -31,13 +31,15 @@ describe('Tree parts', () => {
 	])('sets --depth to $depth on a $part at that depth', async ({ testId, depth }) => {
 		render(PartsTree, { initialExpanded: ['docs', 'guides'] });
 
-		await expect.poll(() => depthOf(testId)).toBe(depth);
+		await expect.poll(() => readDepth(testId)).toBe(depth);
 	});
 
 	it('groups the rows of an expanded branch in its role="group" element', async () => {
 		render(PartsTree, { initialExpanded: ['docs'] });
 
-		await expect.element(itemOf('Docs').getByRole('group').getByRole('treeitem')).toHaveLength(2);
+		await expect
+			.element(queryItem('Docs').getByRole('group').getByRole('treeitem'))
+			.toHaveLength(2);
 	});
 
 	it.each([
@@ -72,14 +74,14 @@ describe('Tree.Item', () => {
 	it('leaves aria-current off a selected leaf, whose aria-selected carries the selection', async () => {
 		render(PartsTree, { initialSelected: ['notes'] });
 
-		await expect.element(itemOf('Notes')).toHaveAttribute('aria-selected', 'true');
-		await expect.element(itemOf('Notes')).not.toHaveAttribute('aria-current');
+		await expect.element(queryItem('Notes')).toHaveAttribute('aria-selected', 'true');
+		await expect.element(queryItem('Notes')).not.toHaveAttribute('aria-current');
 	});
 
 	it('passes the consumer aria-current to the item', async () => {
 		render(PartsTree, { initialSelected: ['notes'], currentValue: 'notes' });
 
-		await expect.element(itemOf('Notes')).toHaveAttribute('aria-current', 'page');
+		await expect.element(queryItem('Notes')).toHaveAttribute('aria-current', 'page');
 	});
 });
 

@@ -30,14 +30,14 @@
 </script>
 
 <Field aria-label="Size">
-	<Select {items} {allowDeselect} {disabled} {name} bind:value>
+	<Select bind:value {items} {allowDeselect} {disabled} {name}>
 		<Select.Trigger class={triggerClass} state={fieldState}>
 			<Select.Value placeholder="Pick a size" />
 		</Select.Trigger>
 		<Select.Content>
 			<Select.Viewport>
 				{#each items as item (item.value)}
-					<Select.Item value={item.value} label={item.label} />
+					<Select.Item label={item.label} value={item.value} />
 				{/each}
 			</Select.Viewport>
 		</Select.Content>

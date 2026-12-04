@@ -24,14 +24,11 @@ Built on [bits-ui `ToggleGroup`](https://bits-ui.com/docs/components/toggle-grou
 
 	import { warnIfUnnamed } from '../accessible-name-warning.ts';
 	import { fieldState, FieldStates, type FieldState } from '../Field/state.ts';
-	import { controlName, useField } from '../Field/useField.svelte.ts';
+	import { resolveControlName, useField } from '../Field/useField.svelte.ts';
 	import Item from './ToggleButtonsItem.svelte';
 	import { provideToggleButtons } from './useToggleButtons.svelte.ts';
 
 	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'onchange'> {
-		/** The selected value. Two-way bindable. */
-		value?: string;
-
 		/** Options rendered as items, in order. Omit to compose `ToggleButtons.Item` children. */
 		items?: ToggleButtonsOption[];
 
@@ -40,6 +37,9 @@ Built on [bits-ui `ToggleGroup`](https://bits-ui.com/docs/components/toggle-grou
 
 		/** Contextual state. Defaults to the enclosing field's `state`. */
 		state?: FieldState;
+
+		/** The selected value. Two-way bindable. */
+		value?: string;
 	}
 
 	let {
@@ -60,7 +60,7 @@ Built on [bits-ui `ToggleGroup`](https://bits-ui.com/docs/components/toggle-grou
 	const uid = $props.id();
 	let element = $state<HTMLDivElement | null>(null);
 
-	const name = $derived(controlName(field, { ariaLabel, ariaLabelledBy }));
+	const name = $derived(resolveControlName(field, { ariaLabel, ariaLabelledBy }));
 
 	$effect(() => {
 		if (element) warnIfUnnamed(element, 'ToggleButtons');
@@ -74,7 +74,6 @@ Built on [bits-ui `ToggleGroup`](https://bits-ui.com/docs/components/toggle-grou
 </script>
 
 <ToggleGroup.Root
-	type="single"
 	bind:ref={element}
 	bind:value={
 		() => value ?? '',
@@ -82,14 +81,15 @@ Built on [bits-ui `ToggleGroup`](https://bits-ui.com/docs/components/toggle-grou
 			if (next) value = next;
 		}
 	}
-	disabled={isDisabled}
-	aria-invalid={isError || undefined}
+	id={id ?? field?.controlId ?? uid}
 	aria-label={name['aria-label']}
 	aria-labelledby={name['aria-labelledby']}
-	aria-describedby={describedBy ?? field?.describedBy}
-	id={id ?? field?.controlId ?? uid}
 	class={['group button-group', extraClasses]}
+	type="single"
+	disabled={isDisabled}
 	loop
+	aria-invalid={isError || undefined}
+	aria-describedby={describedBy ?? field?.describedBy}
 	{...restProps}
 >
 	{#snippet child({ props })}

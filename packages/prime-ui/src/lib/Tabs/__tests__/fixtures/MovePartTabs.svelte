@@ -7,7 +7,7 @@
 </script>
 
 <Tabs>
-	<Tabs.List aria-label="Details" reorderable bind:order>
+	<Tabs.List bind:order aria-label="Details" reorderable>
 		{#each order as id (id)}
 			<Tabs.Trigger value={id}>
 				{labels[id]}

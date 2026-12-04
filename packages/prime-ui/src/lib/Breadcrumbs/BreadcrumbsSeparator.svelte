@@ -20,9 +20,9 @@ of the list, hidden from assistive technology, and draws a chevron unless given 
 
 <li
 	{...restProps}
+	class={['inline-flex items-center text-subtle-2', extraClasses]}
 	role="presentation"
 	aria-hidden="true"
-	class={['inline-flex items-center text-subtle-2', extraClasses]}
 >
 	{#if children}
 		{@render children()}

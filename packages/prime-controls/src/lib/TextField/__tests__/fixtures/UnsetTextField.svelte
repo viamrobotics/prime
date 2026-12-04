@@ -4,5 +4,5 @@
 	let value = $state<string | undefined>();
 </script>
 
-<TextField label="Pin" bind:value />
+<TextField bind:value label="Pin" />
 <span data-testid="owner">{JSON.stringify(value ?? null)}</span>

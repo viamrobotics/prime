@@ -5,7 +5,7 @@
 	let value = $state<string>();
 </script>
 
-<RadioGroupRoot bind:value name="size" aria-label="Size">
+<RadioGroupRoot bind:value aria-label="Size" name="size">
 	<RadioGroupItem value="sm">Small</RadioGroupItem>
 	<RadioGroupItem value="md">Medium</RadioGroupItem>
 	<RadioGroupItem value="lg">Large</RadioGroupItem>

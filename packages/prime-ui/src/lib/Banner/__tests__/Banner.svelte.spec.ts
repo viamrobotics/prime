@@ -9,7 +9,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 
-import { backgroundColor, colorOf, textColor } from '../../../../test/computed-style.ts';
+import {
+	readBackgroundColor,
+	resolveUtilityColor,
+	readTextColor
+} from '../../../../test/computed-style.ts';
 import { emulateReducedMotion } from '../../../../test/reduced-motion.ts';
 import { Banner } from '../banner.ts';
 import CloseBanner from './fixtures/CloseBanner.svelte';
@@ -19,12 +23,19 @@ import ProgressBanner from './fixtures/ProgressBanner.svelte';
 import StackedBanner from './fixtures/StackedBanner.svelte';
 import VariantBanner from './fixtures/VariantBanner.svelte';
 
-const banner = (container: Element) => container.querySelector<HTMLElement>('.banner')!;
-const chip = (container: Element) => container.querySelector<HTMLElement>('.banner-chip')!;
-const glyphPath = (container: Element) =>
-	chip(container).querySelector('svg path')?.getAttribute('d');
-
 const FLEX_START = /^(flex|flow)-start$/;
+
+function queryBanner(container: Element) {
+	return container.querySelector<HTMLElement>('.banner')!;
+}
+
+function queryChip(container: Element) {
+	return container.querySelector<HTMLElement>('.banner-chip')!;
+}
+
+function readGlyphPath(container: Element) {
+	return queryChip(container).querySelector('svg path')?.getAttribute('d');
+}
 
 afterEach(() => emulateReducedMotion('no-preference'));
 
@@ -38,7 +49,7 @@ describe('Banner', () => {
 	] as const)('has role $role for the $variant variant', ({ variant, role }) => {
 		const { container } = render(VariantBanner, { props: { variant } });
 
-		expect(banner(container).getAttribute('role')).toBe(role);
+		expect(queryBanner(container).getAttribute('role')).toBe(role);
 	});
 
 	it.each([
@@ -47,7 +58,7 @@ describe('Banner', () => {
 	] as const)('takes a role of $role over the variant default', ({ role, rendered }) => {
 		const { container } = render(VariantBanner, { props: { variant: 'danger', role } });
 
-		expect(banner(container).getAttribute('role')).toBe(rendered);
+		expect(queryBanner(container).getAttribute('role')).toBe(rendered);
 	});
 
 	it.each([
@@ -61,8 +72,11 @@ describe('Banner', () => {
 		({ variant, background, text }) => {
 			const { container } = render(VariantBanner, { props: { variant } });
 
-			expect(backgroundColor(chip(container))).toBe(colorOf(background, 'backgroundColor'));
-			expect(textColor(chip(container))).toBe(colorOf(text, 'color'));
+			expect(readBackgroundColor(queryChip(container))).toBe(
+				resolveUtilityColor(background, 'backgroundColor')
+			);
+
+			expect(readTextColor(queryChip(container))).toBe(resolveUtilityColor(text, 'color'));
 		}
 	);
 
@@ -71,35 +85,38 @@ describe('Banner', () => {
 		(variant) => {
 			const { container } = render(VariantBanner, { props: { variant } });
 
-			expect(banner(container).querySelector('.sr-only')).toBeNull();
-			expect(chip(container).textContent?.trim()).toBe('');
+			expect(queryBanner(container).querySelector('.sr-only')).toBeNull();
+			expect(queryChip(container).textContent?.trim()).toBe('');
 		}
 	);
 
 	it('defaults to the info variant', () => {
 		const { container } = render(VariantBanner);
 
-		expect(banner(container).getAttribute('role')).toBe('status');
-		expect(backgroundColor(chip(container))).toBe(colorOf('bg-info-light', 'backgroundColor'));
+		expect(queryBanner(container).getAttribute('role')).toBe('status');
+		expect(readBackgroundColor(queryChip(container))).toBe(
+			resolveUtilityColor('bg-info-light', 'backgroundColor')
+		);
 	});
 
 	it('is a compact one-liner without a title', () => {
 		const { container } = render(VariantBanner);
 
-		const style = getComputedStyle(banner(container));
+		const style = getComputedStyle(queryBanner(container));
 		expect(style.minHeight).toBe('40px');
 		expect(style.alignItems).toBe('center');
-		expect(getComputedStyle(chip(container)).height).toBe('28px');
+		expect(getComputedStyle(queryChip(container)).height).toBe('28px');
 	});
 
 	it('stacks when a title is present', () => {
 		const { container } = render(StackedBanner);
 
 		expect(
-			getComputedStyle(banner(container)).alignItems,
+			getComputedStyle(queryBanner(container)).alignItems,
 			'Chromium 158 serializes flex-start as its newer alias flow-start'
 		).toMatch(FLEX_START);
-		expect(getComputedStyle(chip(container)).height).toBe('32px');
+
+		expect(getComputedStyle(queryChip(container)).height).toBe('32px');
 	});
 
 	it.each([
@@ -111,7 +128,7 @@ describe('Banner', () => {
 		const { container } = render(VariantBanner, { props: { variant } });
 
 		expect(container.querySelectorAll('.banner-chip')).toHaveLength(1);
-		expect(glyphPath(container)).toBe(glyph);
+		expect(readGlyphPath(container)).toBe(glyph);
 	});
 
 	it('spins in the chip for the pending variant', () => {
@@ -140,8 +157,8 @@ describe('Banner', () => {
 		const { container } = render(IconBanner);
 
 		expect(container.querySelectorAll('.banner-chip')).toHaveLength(1);
-		expect(chip(container).querySelector('[data-testid="custom-glyph"]')).toBeTruthy();
-		expect(chip(container).querySelector('svg')).toBeNull();
+		expect(queryChip(container).querySelector('[data-testid="custom-glyph"]')).toBeTruthy();
+		expect(queryChip(container).querySelector('svg')).toBeNull();
 	});
 
 	it('restores the default glyph when Banner.Icon unmounts', async () => {
@@ -150,7 +167,7 @@ describe('Banner', () => {
 		await rerender({ showIcon: false });
 
 		expect(container.querySelectorAll('.banner-chip')).toHaveLength(1);
-		expect(glyphPath(container)).toBe(mdiInformationOutline);
+		expect(readGlyphPath(container)).toBe(mdiInformationOutline);
 	});
 
 	it('names Banner.Close by aria-label', () => {
@@ -185,7 +202,7 @@ describe('Banner', () => {
 	it('drops the side and top borders for the block placement', () => {
 		const { container } = render(VariantBanner, { props: { placement: 'block' } });
 
-		const style = getComputedStyle(banner(container));
+		const style = getComputedStyle(queryBanner(container));
 		expect(style.borderLeftWidth).toBe('0px');
 		expect(style.borderRightWidth).toBe('0px');
 		expect(style.borderTopWidth).toBe('0px');
@@ -195,7 +212,7 @@ describe('Banner', () => {
 	it('keeps all four borders inline', () => {
 		const { container } = render(VariantBanner);
 
-		const style = getComputedStyle(banner(container));
+		const style = getComputedStyle(queryBanner(container));
 		expect(style.borderLeftWidth).toBe('1px');
 		expect(style.borderRightWidth).toBe('1px');
 		expect(style.borderTopWidth).toBe('1px');

@@ -2,23 +2,24 @@ import { describe, expect, it } from 'vitest';
 
 import { updatePaneData } from '../tree.ts';
 import {
-	CAMERA,
-	CAMERA_2,
+	buildCameraLayout,
+	cameraPane,
+	camera2Pane,
 	createLayout,
 	createStackLayout,
 	deepFreeze,
 	expectSplit,
 	expectStack,
 	ids,
-	pane,
-	SOLO_PANE,
-	split,
+	buildPane,
+	soloPane,
+	buildSplit,
 	stackIds,
-	TAB_A1,
-	TAB_A2,
-	TAB_B1,
-	TAB_B2,
-	TIME_SERIES
+	tabA1,
+	tabA2,
+	tabB1,
+	tabB2,
+	timeSeriesPane
 } from '../../../test/layouts.ts';
 
 import type { LayoutNode, PaneNode } from '../layout.ts';
@@ -26,37 +27,16 @@ import type { PaneData } from '../../../test/layouts.ts';
 
 const RENAMED = { label: 'Renamed' };
 
-function cameraLayout(
-	camera: LayoutNode<PaneData>,
-	timeSeries: LayoutNode<PaneData>,
-	sensor: LayoutNode<PaneData>,
-	camera2: LayoutNode<PaneData>
-) {
-	return split(
-		ids.rootSplit,
-		'column',
-		0.3,
-		camera,
-		split(
-			ids.innerSplit,
-			'row',
-			0.6,
-			timeSeries,
-			split(ids.lowerSplit, 'column', 0.5, sensor, camera2)
-		)
-	);
-}
-
-function stackLayout(
+function buildStackPanesLayout(
 	panesA: PaneNode<PaneData>[],
 	panesB: PaneNode<PaneData>[]
 ): LayoutNode<PaneData> {
-	return split(
+	return buildSplit(
 		stackIds.rootSplit,
 		'row',
 		0.6,
 		{ type: 'stack', id: stackIds.stackA, panes: panesA, activeId: stackIds.tabA2 },
-		split(stackIds.sideSplit, 'column', 0.4, SOLO_PANE, {
+		buildSplit(stackIds.sideSplit, 'column', 0.4, soloPane, {
 			type: 'stack',
 			id: stackIds.stackB,
 			panes: panesB,
@@ -80,7 +60,7 @@ describe('updatePaneData', () => {
 		const result = updatePaneData(root, ids.mysensor, RENAMED);
 
 		expect(result).toEqual(
-			cameraLayout(CAMERA, TIME_SERIES, pane(ids.mysensor, 'Renamed'), CAMERA_2)
+			buildCameraLayout(cameraPane, timeSeriesPane, buildPane(ids.mysensor, 'Renamed'), camera2Pane)
 		);
 	});
 
@@ -110,7 +90,7 @@ describe('updatePaneData', () => {
 		const result = updatePaneData(root, stackIds.tabA3, RENAMED);
 
 		expect(result).toEqual(
-			stackLayout([TAB_A1, TAB_A2, pane(stackIds.tabA3, 'Renamed')], [TAB_B1, TAB_B2])
+			buildStackPanesLayout([tabA1, tabA2, buildPane(stackIds.tabA3, 'Renamed')], [tabB1, tabB2])
 		);
 	});
 
@@ -127,11 +107,11 @@ describe('updatePaneData', () => {
 	});
 
 	it('replaces the data of the pane in a float entry', () => {
-		const entry = { id: 'entry', rect: { x: 1, y: 2, width: 30, height: 40 }, content: TAB_A1 };
+		const entry = { id: 'entry', rect: { x: 1, y: 2, width: 30, height: 40 }, content: tabA1 };
 		const root: LayoutNode<PaneData> = {
 			type: 'float',
 			id: 'float',
-			base: SOLO_PANE,
+			base: soloPane,
 			floats: [entry]
 		};
 
@@ -140,8 +120,8 @@ describe('updatePaneData', () => {
 		expect(result).toEqual({
 			type: 'float',
 			id: 'float',
-			base: SOLO_PANE,
-			floats: [{ ...entry, content: pane(stackIds.tabA1, 'Renamed') }]
+			base: soloPane,
+			floats: [{ ...entry, content: buildPane(stackIds.tabA1, 'Renamed') }]
 		});
 	});
 

@@ -19,7 +19,7 @@ export {
 } from './projection.ts';
 export { DEFAULT_MAX_ZOOM } from './providers/default-max-zoom.ts';
 export { registerGoogleMapsProtocol } from './providers/google-maps-protocol.ts';
-export { getGoogleMapsStyle, type GoogleMapsType } from './providers/google-maps-style.ts';
+export { buildGoogleMapsStyle, type GoogleMapsType } from './providers/google-maps-style.ts';
 export { MapProviders, type MapProvider } from './providers/map-provider.ts';
-export { getOpenStreetMapStyle } from './providers/open-street-map-style.ts';
-export { getStyleSpecification } from './providers/style-specification.ts';
+export { buildOpenStreetMapStyle } from './providers/open-street-map-style.ts';
+export { resolveStyleSpecification } from './providers/style-specification.ts';

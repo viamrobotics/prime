@@ -4,26 +4,28 @@ import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 
-import { colorOf, textColor } from '../../../../test/computed-style.ts';
+import { resolveUtilityColor, readTextColor } from '../../../../test/computed-style.ts';
+import { readIconPath, readOwner } from '../../../../test/readouts.ts';
 import Checkbox from '../Checkbox.svelte';
 import BoundCheckbox from './fixtures/BoundCheckbox.svelte';
 import ControlledCheckbox from './fixtures/ControlledCheckbox.svelte';
 import UndefinedCheckbox from './fixtures/UndefinedCheckbox.svelte';
 
-const box = (container: Element) =>
-	container.querySelector<HTMLButtonElement>('[role="checkbox"]')!;
-const iconPath = (container: Element) => container.querySelector('svg path')?.getAttribute('d');
-const owner = (container: Element) => container.querySelector('[data-testid="owner"]')?.textContent;
-const ownerIndeterminate = (container: Element) =>
-	container.querySelector('[data-testid="owner-indeterminate"]')?.textContent;
+function queryBox(container: Element) {
+	return container.querySelector<HTMLButtonElement>('[role="checkbox"]')!;
+}
+
+function readOwnerIndeterminate(container: Element) {
+	return container.querySelector('[data-testid="owner-indeterminate"]')?.textContent;
+}
 
 describe('Checkbox', () => {
 	it('renders an unchecked, valid checkbox by default', () => {
 		const { container } = render(Checkbox);
 
-		expect(box(container).getAttribute('aria-checked')).toBe('false');
-		expect(box(container).getAttribute('aria-invalid')).toBeNull();
-		expect(iconPath(container)).toBe(mdiCheckboxBlankOutline);
+		expect(queryBox(container).getAttribute('aria-checked')).toBe('false');
+		expect(queryBox(container).getAttribute('aria-invalid')).toBeNull();
+		expect(readIconPath(container)).toBe(mdiCheckboxBlankOutline);
 	});
 
 	it.each([
@@ -34,27 +36,27 @@ describe('Checkbox', () => {
 		({ props, ariaChecked, icon }) => {
 			const { container } = render(Checkbox, { props });
 
-			expect(box(container).getAttribute('aria-checked')).toBe(ariaChecked);
-			expect(iconPath(container)).toBe(icon);
+			expect(queryBox(container).getAttribute('aria-checked')).toBe(ariaChecked);
+			expect(readIconPath(container)).toBe(icon);
 		}
 	);
 
 	it('disables the button when disabled', () => {
 		const { container } = render(Checkbox, { props: { disabled: true } });
 
-		expect(box(container).disabled, 'native disabled attribute').toBe(true);
+		expect(queryBox(container).disabled, 'native disabled attribute').toBe(true);
 	});
 
 	it('wears the shared focus ring', () => {
 		const { container } = render(Checkbox);
 
-		expect(box(container).classList.contains('focus-ring'), 'focus-ring utility').toBe(true);
+		expect(queryBox(container).classList.contains('focus-ring'), 'focus-ring utility').toBe(true);
 	});
 
 	it('is invalid in the error state', () => {
 		const { container } = render(Checkbox, { props: { state: 'error' } });
 
-		expect(box(container).getAttribute('aria-invalid')).toBe('true');
+		expect(queryBox(container).getAttribute('aria-invalid')).toBe('true');
 	});
 
 	it.each([
@@ -68,7 +70,9 @@ describe('Checkbox', () => {
 	] as const)('paints the default icon $color for $props', ({ props, color }) => {
 		const { container } = render(Checkbox, { props });
 
-		expect(textColor(container.querySelector('svg')!)).toBe(colorOf(color, 'color'));
+		expect(readTextColor(container.querySelector('svg')!)).toBe(
+			resolveUtilityColor(color, 'color')
+		);
 	});
 
 	it('renders children in place of the icon, passing the checked and indeterminate state', () => {
@@ -78,8 +82,8 @@ describe('Checkbox', () => {
 
 		const { container } = render(Checkbox, { props: { checked: true, children } });
 
-		expect(box(container).querySelector('svg'), 'default icon replaced').toBeNull();
-		expect(box(container).textContent).toBe('true false');
+		expect(queryBox(container).querySelector('svg'), 'default icon replaced').toBeNull();
+		expect(queryBox(container).textContent).toBe('true false');
 	});
 
 	it('runs a consumer onclick first, and its preventDefault keeps the box unchecked', async () => {
@@ -87,9 +91,9 @@ describe('Checkbox', () => {
 			props: { onclick: (event: MouseEvent) => event.preventDefault() }
 		});
 
-		await userEvent.click(box(container));
+		await userEvent.click(queryBox(container));
 
-		expect(box(container).getAttribute('aria-checked')).toBe('false');
+		expect(queryBox(container).getAttribute('aria-checked')).toBe('false');
 	});
 
 	it('renders a hidden form input carrying name and value when given a name', () => {
@@ -105,31 +109,31 @@ describe('Checkbox', () => {
 	it('two-way: bind:checked keeps the owner in sync', async () => {
 		const { container } = render(BoundCheckbox);
 
-		await userEvent.click(box(container));
+		await userEvent.click(queryBox(container));
 
-		expect(box(container).getAttribute('aria-checked')).toBe('true');
-		expect(owner(container)).toBe('true');
+		expect(queryBox(container).getAttribute('aria-checked')).toBe('true');
+		expect(readOwner(container)).toBe('true');
 	});
 
 	it('two-way: a click on an indeterminate box clears indeterminate and checks it in the owner', async () => {
 		const { container } = render(BoundCheckbox, { props: { indeterminate: true } });
 
-		await userEvent.click(box(container));
+		await userEvent.click(queryBox(container));
 
-		expect(box(container).getAttribute('aria-checked')).toBe('true');
-		expect(owner(container)).toBe('true');
-		expect(ownerIndeterminate(container)).toBe('false');
+		expect(queryBox(container).getAttribute('aria-checked')).toBe('true');
+		expect(readOwner(container)).toBe('true');
+		expect(readOwnerIndeterminate(container)).toBe('false');
 	});
 
 	it('two-way: renders unchecked from undefined state and writes a boolean back', async () => {
 		const { container } = render(UndefinedCheckbox);
 
-		expect(box(container).getAttribute('aria-checked')).toBe('false');
-		expect(owner(container)).toBe('undefined');
+		expect(queryBox(container).getAttribute('aria-checked')).toBe('false');
+		expect(readOwner(container)).toBe('undefined');
 
-		await userEvent.click(box(container));
+		await userEvent.click(queryBox(container));
 
-		expect(owner(container)).toBe('true');
+		expect(readOwner(container)).toBe('true');
 	});
 
 	it.each([
@@ -140,10 +144,10 @@ describe('Checkbox', () => {
 		async ({ accept, result }) => {
 			const { container } = render(ControlledCheckbox, { props: { accept } });
 
-			await userEvent.click(box(container));
+			await userEvent.click(queryBox(container));
 
-			expect(box(container).getAttribute('aria-checked')).toBe(result);
-			expect(owner(container)).toBe(result);
+			expect(queryBox(container).getAttribute('aria-checked')).toBe(result);
+			expect(readOwner(container)).toBe(result);
 		}
 	);
 
@@ -151,18 +155,21 @@ describe('Checkbox', () => {
 		const { container } = render(Checkbox, {
 			props: { 'aria-label': 'Accept', 'aria-disabled': 'true' }
 		});
-		box(container).focus();
+
+		queryBox(container).focus();
 
 		await userEvent.keyboard(' ');
 
-		expect(document.activeElement, 'focus stays on the box').toBe(box(container));
-		expect(box(container).getAttribute('aria-checked'), 'after Space').toBe('false');
+		expect(document.activeElement, 'focus stays on the box').toBe(queryBox(container));
+		expect(queryBox(container).getAttribute('aria-checked'), 'after Space').toBe('false');
 
 		// Playwright refuses to click an aria-disabled element, so dispatch the click directly.
-		box(container).click();
+		queryBox(container).click();
 
-		expect(box(container).getAttribute('aria-checked'), 'after click').toBe('false');
-		expect(box(container).disabled, 'not natively disabled').toBe(false);
-		expect(textColor(container.querySelector('svg')!)).toBe(colorOf('text-disabled-dark', 'color'));
+		expect(queryBox(container).getAttribute('aria-checked'), 'after click').toBe('false');
+		expect(queryBox(container).disabled, 'not natively disabled').toBe(false);
+		expect(readTextColor(container.querySelector('svg')!)).toBe(
+			resolveUtilityColor('text-disabled-dark', 'color')
+		);
 	});
 });

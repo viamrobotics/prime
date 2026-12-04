@@ -8,9 +8,9 @@
 <Tabs value="one">
 	<Tabs.List aria-label="Details">
 		<Tabs.Trigger
-			value="one"
 			aria-label={isLabelledByOutside ? undefined : 'Custom name'}
 			aria-labelledby={isLabelledByOutside ? 'outside-name' : undefined}
+			value="one"
 		>
 			Visible
 			{#snippet actions()}

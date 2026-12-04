@@ -14,7 +14,7 @@
 	let value = $state('sm');
 </script>
 
-<RadioGroupRoot bind:value {name} {disabled} {orientation} state={fieldState} aria-label="Size">
+<RadioGroupRoot bind:value aria-label="Size" {name} {disabled} {orientation} state={fieldState}>
 	<RadioGroupItem value="sm">Small</RadioGroupItem>
 	<RadioGroupItem value="md">Medium</RadioGroupItem>
 	<RadioGroupItem value="lg">Large</RadioGroupItem>

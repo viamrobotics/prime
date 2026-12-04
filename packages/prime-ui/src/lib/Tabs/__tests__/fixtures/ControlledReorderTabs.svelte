@@ -10,14 +10,14 @@
 
 <Tabs>
 	<Tabs.List
-		aria-label="Details"
-		reorderable
 		bind:order={
 			() => order,
 			(next) => {
 				if (accept) order = next;
 			}
 		}
+		aria-label="Details"
+		reorderable
 	>
 		{#each order as id (id)}
 			<Tabs.Trigger value={id}>{labels[id]}</Tabs.Trigger>

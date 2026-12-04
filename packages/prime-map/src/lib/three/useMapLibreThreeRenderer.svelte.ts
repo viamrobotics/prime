@@ -23,11 +23,11 @@ let layerCount = 0;
  * that maplibre-gl's would fight.
  * @param render Called on each map draw with the scene and camera. Render the scene here.
  */
-export const useMapLibreThreeRenderer = (
+export function useMapLibreThreeRenderer(
 	scene: Scene,
 	camera: { current: Camera },
 	render: (scene: Scene, camera: Camera) => void
-): void => {
+): void {
 	const context = useMapLibre();
 	const cameraTransform = new Matrix4();
 	const cameraMatrix = new Matrix4();
@@ -47,10 +47,10 @@ export const useMapLibreThreeRenderer = (
 			id: layerId,
 			type: 'custom',
 			renderingMode: '3d',
-			render(_, { modelViewProjectionMatrix }) {
+			render: (_, { modelViewProjectionMatrix }) => {
 				const mercator = MercatorCoordinate.fromLngLat(map.getCenter(), 0);
 				const mercatorScale = mercator.meterInMercatorCoordinateUnits();
-				const { x: cx, y: cy } = mercatorToCartesian(mercator, mercatorScale);
+				const { x: centerX, y: centerY } = mercatorToCartesian(mercator, mercatorScale);
 
 				scale.makeScale(mercatorScale, mercatorScale, -mercatorScale);
 				cameraTransform
@@ -72,15 +72,16 @@ export const useMapLibreThreeRenderer = (
 						if (object instanceof Line) {
 							object.geometry.setFromPoints(
 								lngLat.map((value) => {
-									const { x: ox, y: oy } = lngLatToCartesian(value, mercatorScale);
-									return new Vector3(cx - ox, 0, cy - oy);
+									const { x, y } = lngLatToCartesian(value, mercatorScale);
+									return new Vector3(centerX - x, 0, centerY - y);
 								})
 							);
+
 							object.computeLineDistances();
 						}
 					} else {
-						const { x: ox, y: oy } = lngLatToCartesian(lngLat, mercatorScale);
-						object.position.set(cx - ox, 0, cy - oy);
+						const { x, y } = lngLatToCartesian(lngLat, mercatorScale);
+						object.position.set(centerX - x, 0, centerY - y);
 					}
 				});
 
@@ -90,11 +91,11 @@ export const useMapLibreThreeRenderer = (
 		};
 
 		// A new style drops every custom layer, so add this one back after each style load.
-		const addLayer = () => {
+		function addLayer() {
 			if (!map.getLayer(layerId)) {
 				map.addLayer(layer);
 			}
-		};
+		}
 
 		addLayer();
 		map.on('style.load', addLayer);
@@ -106,4 +107,4 @@ export const useMapLibreThreeRenderer = (
 			}
 		};
 	});
-};
+}

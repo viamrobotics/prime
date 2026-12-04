@@ -1,14 +1,11 @@
 import type { FloatRect } from '../layout.ts';
 
+export const DEFAULT_FLOAT_MIN_SIZE: FloatSize = { width: 160, height: 120 };
+
 export interface FloatSize {
 	width: number;
 	height: number;
 }
-
-export const DEFAULT_FLOAT_MIN_SIZE: FloatSize = { width: 160, height: 120 };
-
-// A box that has not been measured yet reports no size.
-const isMeasured = (box: FloatSize) => box.width > 0 && box.height > 0;
 
 export function fitMinimumToBox(minimum: FloatSize, box: FloatSize): FloatSize {
 	if (!isMeasured(box)) return minimum;
@@ -32,4 +29,9 @@ export function clampToBox(rect: FloatRect, box: FloatSize, minimum: FloatSize):
 		x: Math.max(0, Math.min(rect.x, box.width - fittedWidth)),
 		y: Math.max(0, Math.min(rect.y, box.height - fittedHeight))
 	};
+}
+
+// A box that has not been measured yet reports no size.
+function isMeasured(box: FloatSize): boolean {
+	return box.width > 0 && box.height > 0;
 }

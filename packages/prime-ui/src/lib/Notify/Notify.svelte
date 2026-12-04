@@ -19,7 +19,7 @@ The notification stack: a live region that shows each notification made through 
 	import * as toast from '@zag-js/toast';
 
 	import NotifyItem from './NotifyItem.svelte';
-	import { useNotifyStore } from './useNotify.svelte.ts';
+	import { useNotifyStore } from './useNotify.ts';
 
 	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'class' | 'children'> {
 		/** The region's accessible name. Its placement and the Alt+T shortcut that focuses it are read after the name. @default 'Notifications' */

@@ -21,24 +21,25 @@ which shows a value that differs across a selection.
 
 	import type { FieldState } from '@viamrobotics/prime-ui';
 
-	import { hintIdFor } from '../Hint/described-by.ts';
-	import { disabledLabelClasses } from '../Hint/disabled-label-classes.ts';
+	import { formatHintId } from '../Hint/described-by.ts';
+	import { buildDisabledLabelClasses } from '../Hint/disabled-label-classes.ts';
 	import Hint from '../Hint/Hint.svelte';
 	import NumberField from '../NumberField/NumberField.svelte';
 	import type { NumberFieldAction } from '../NumberField/number-field-action.ts';
-	import type { PointAxis, PointAxisOptions, PointValue } from './point.ts';
+	import {
+		AXES,
+		type PointAxis,
+		type PointAxisOptions,
+		type PointValue,
+		REQUIRED_AXES
+	} from './point.ts';
+
+	import { stackWhenWrapped } from './stack-when-wrapped.ts';
 
 	interface Props extends Omit<
 		HTMLAttributes<HTMLDivElement>,
 		'class' | 'children' | 'role' | 'aria-label' | 'aria-labelledby' | 'aria-describedby'
 	> {
-		/**
-		 * The vector. `x` and `y` always render, and `z` and `w` render when defined or listed in
-		 * `axes`. An `undefined` axis renders empty and stays `undefined` in every write, so a write
-		 * carries a number only for the axes that have one.
-		 */
-		value: T;
-
 		/** Visible label for the group. Without it, pass `aria-label` or `aria-labelledby`. */
 		label?: string;
 
@@ -80,6 +81,19 @@ which shows a value that differs across a selection.
 		 */
 		axes?: Partial<Record<PointAxis, PointAxisOptions>>;
 
+		/** Disable every axis. */
+		disabled?: boolean;
+
+		/** Classes for the root `role="group"` element. */
+		class?: ClassValue;
+
+		/**
+		 * The vector. `x` and `y` always render, and `z` and `w` render when defined or listed in
+		 * `axes`. An `undefined` axis renders empty and stays `undefined` in every write, so a write
+		 * carries a number only for the axes that have one.
+		 */
+		value: T;
+
 		/**
 		 * Content drawn under one axis field, at that field's width, such as a restore button or a
 		 * message about that axis. It receives the axis.
@@ -91,17 +105,10 @@ which shows a value that differs across a selection.
 		 * button. It receives the axis and returns that axis's action, or `undefined` for none. The
 		 * axes stay stacked until each has room for its button.
 		 */
-		action?: (axis: PointAxis) => NumberFieldAction | undefined;
-
-		/** Disable every axis. */
-		disabled?: boolean;
-
-		/** Classes for the root `role="group"` element. */
-		class?: ClassValue;
+		resolveAction?: (axis: PointAxis) => NumberFieldAction | undefined;
 	}
 
 	let {
-		value = $bindable(),
 		label,
 		hint,
 		'aria-label': ariaLabel,
@@ -113,15 +120,14 @@ which shows a value that differs across a selection.
 		suffix,
 		state,
 		axes,
-		details,
-		action: actionFor,
 		disabled,
 		class: extraClasses,
+		value = $bindable(),
+		details,
+		resolveAction,
 		...restProps
 	}: Props & AccessibleName = $props();
 
-	const AXES: PointAxis[] = ['x', 'y', 'z', 'w'];
-	const REQUIRED_AXES = new Set<PointAxis>(['x', 'y']);
 	const shownAxes = $derived(
 		AXES.filter(
 			(axis) => REQUIRED_AXES.has(axis) || value[axis] !== undefined || axes?.[axis] !== undefined
@@ -129,33 +135,7 @@ which shows a value that differs across a selection.
 	);
 
 	const labelId = $props.id();
-	const hintId = hintIdFor(labelId);
-
-	// The axes wrap where one no longer fits its value, suffix, and action, and any wrap stacks them
-	// all. The sentinel has no height, so stacking never resizes what the observer watches.
-	function stackWhenWrapped(sentinel: HTMLElement) {
-		const row = sentinel.nextElementSibling as HTMLElement;
-
-		function restack() {
-			row.removeAttribute('data-stacked');
-			const tops = new Set(
-				Array.from(row.children, (column) => column.getBoundingClientRect().top)
-			);
-			row.toggleAttribute('data-stacked', tops.size > 1);
-		}
-
-		const resizes = new ResizeObserver(restack);
-		resizes.observe(sentinel);
-		const contents = new MutationObserver(restack);
-		contents.observe(row, { subtree: true, childList: true, characterData: true });
-		document.fonts.addEventListener('loadingdone', restack);
-
-		return () => {
-			resizes.disconnect();
-			contents.disconnect();
-			document.fonts.removeEventListener('loadingdone', restack);
-		};
-	}
+	const hintId = formatHintId(labelId);
 
 	function writeAxis(axis: PointAxis, next: number | undefined) {
 		value = { ...value, [axis]: next };
@@ -164,30 +144,35 @@ which shows a value that differs across a selection.
 
 <div
 	{...restProps}
-	role="group"
-	aria-labelledby={label ? labelId : ariaLabelledby}
 	aria-label={label ? undefined : ariaLabel}
-	aria-describedby={label && hint ? hintId : undefined}
+	aria-labelledby={label ? labelId : ariaLabelledby}
 	class={['relative flex flex-col gap-1', extraClasses]}
+	role="group"
+	aria-describedby={label && hint ? hintId : undefined}
 >
 	{#if label}
 		{#if hint}
 			<div class="flex items-center gap-1">
-				<span id={labelId} class={['control-label', disabledLabelClasses(disabled)]}>{label}</span>
+				<span id={labelId} class={['control-label', buildDisabledLabelClasses(disabled)]}>
+					{label}
+				</span>
 				<Hint {label} {hint} descriptionId={hintId} {disabled} />
 			</div>
 		{:else}
-			<span id={labelId} class={['control-label', disabledLabelClasses(disabled)]}>{label}</span>
+			<span id={labelId} class={['control-label', buildDisabledLabelClasses(disabled)]}>
+				{label}
+			</span>
 		{/if}
 	{/if}
-	<div {@attach stackWhenWrapped} class="pointer-events-none absolute inset-x-0 top-0 h-0"></div>
-	<div data-point-axes class="flex flex-wrap gap-1 data-stacked:flex-col data-stacked:flex-nowrap">
+	<div class="pointer-events-none absolute inset-x-0 top-0 h-0" {@attach stackWhenWrapped}></div>
+	<div class="flex flex-wrap gap-1 data-stacked:flex-col data-stacked:flex-nowrap" data-point-axes>
 		{#each shownAxes as axis (axis)}
 			<div class="flex flex-1 flex-col gap-1">
 				<NumberField
+					bind:value={() => value[axis], (next) => writeAxis(axis, next)}
 					label={labels?.[axis] ?? axis.toUpperCase()}
+					class="min-w-0"
 					labelPlacement="inset"
-					aria-describedby={axes?.[axis]?.describedBy}
 					min={axes?.[axis]?.min ?? min}
 					max={axes?.[axis]?.max ?? max}
 					step={axes?.[axis]?.step ?? step}
@@ -196,9 +181,8 @@ which shows a value that differs across a selection.
 					placeholder={axes?.[axis]?.placeholder}
 					clearable={axes?.[axis]?.clearable}
 					{disabled}
-					class="min-w-0"
-					action={actionFor?.(axis)}
-					bind:value={() => value[axis], (next) => writeAxis(axis, next)}
+					action={resolveAction?.(axis)}
+					aria-describedby={axes?.[axis]?.describedBy}
 				/>
 				{#if details}
 					<!-- Inline containment keeps `details` content from widening its axis. -->

@@ -1,6 +1,6 @@
 <script lang="ts">
   import {
-    keybindingParts,
+    splitKeybinding,
     useHotkey,
     useKeybinding,
     useKeybindings,
@@ -28,7 +28,7 @@
           <li class="flex items-center justify-between gap-4 text-sm">
             <span>{binding.description}</span>
             <span class="flex gap-1">
-              {#each keybindingParts(binding) as part (part)}
+              {#each splitKeybinding(binding) as part (part)}
                 <kbd>{part}</kbd>
               {/each}
             </span>

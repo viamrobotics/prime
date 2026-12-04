@@ -6,28 +6,50 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 
 import '../../../../test/tailwind.css';
+import { LOAD_TIMEOUT } from '../../../../test/map-load.ts';
 import { blockMapNetwork } from '../../../../test/map-network.ts';
 import { useMapLibreThreeRaycast, useMapLibreThreeRenderer } from '../../three.ts';
 import MapWithThree from './fixtures/MapWithThree.svelte';
 import type { ThreeProbeState } from './fixtures/three-probe.ts';
 
-const LOAD_TIMEOUT = { timeout: 10_000 };
+function collectCustomLayers(map: Map) {
+	return map.getLayersOrder().filter((id) => map.getLayer(id)?.type === 'custom');
+}
 
-const customLayers = (map: Map) =>
-	map.getLayersOrder().filter((id) => map.getLayer(id)?.type === 'custom');
-
-const renderThree = async (probes = 1) => {
+async function renderThree(probes = 1) {
 	const onCreate = vi.fn<(map: Map) => void>();
 	const onReady = vi.fn<(state: ThreeProbeState) => void>();
 	const draw = vi.fn<(scene: Scene, camera: Camera) => void>();
 	const screen = render(MapWithThree, {
 		props: { rendering: true, probes, onCreate, onReady, render: draw }
 	});
+
 	await vi.waitFor(() => expect(onReady).toHaveBeenCalled(), LOAD_TIMEOUT);
 	const [map] = onCreate.mock.calls[0];
 	const [state] = onReady.mock.calls[0];
 	return { screen, map, state, draw };
-};
+}
+
+function moveMouse(map: Map, xFraction: number, yFraction: number) {
+	const canvas = map.getCanvas();
+	const rect = canvas.getBoundingClientRect();
+	canvas.dispatchEvent(
+		new MouseEvent('mousemove', {
+			bubbles: true,
+			clientX: rect.left + rect.width * xFraction,
+			clientY: rect.top + rect.height * yFraction
+		})
+	);
+}
+
+beforeEach(() => {
+	blockMapNetwork();
+	vi.spyOn(console, 'error').mockImplementation(() => {});
+});
+
+afterEach(() => {
+	vi.restoreAllMocks();
+});
 
 describe('the ./three entry', () => {
 	it('exports the renderer and the raycast hooks', () => {
@@ -37,38 +59,29 @@ describe('the ./three entry', () => {
 });
 
 describe('useMapLibreThreeRenderer', () => {
-	beforeEach(() => {
-		blockMapNetwork();
-		vi.spyOn(console, 'error').mockImplementation(() => {});
-	});
-
-	afterEach(() => {
-		vi.restoreAllMocks();
-	});
-
 	it('adds a custom layer and removes it when the caller unmounts', async () => {
 		const { screen, map } = await renderThree();
 
-		expect(customLayers(map)).toHaveLength(1);
+		expect(collectCustomLayers(map)).toHaveLength(1);
 
 		await screen.rerender({ rendering: false });
 
-		expect(customLayers(map)).toEqual([]);
+		expect(collectCustomLayers(map)).toEqual([]);
 	});
 
 	it('gives each caller its own layer', async () => {
 		const { map } = await renderThree(2);
 
-		await vi.waitFor(() => expect(customLayers(map)).toHaveLength(2));
+		await vi.waitFor(() => expect(collectCustomLayers(map)).toHaveLength(2));
 	});
 
 	it('adds its layer again after the map loads a new style', async () => {
 		const { map } = await renderThree();
-		const [layerId] = customLayers(map);
+		const [layerId] = collectCustomLayers(map);
 
 		map.setStyle({ version: 8, sources: {}, layers: [] }, { diff: false });
 
-		await vi.waitFor(() => expect(customLayers(map)).toEqual([layerId]), LOAD_TIMEOUT);
+		await vi.waitFor(() => expect(collectCustomLayers(map)).toEqual([layerId]), LOAD_TIMEOUT);
 	});
 
 	it('calls render with the scene and a camera holding the map projection', async () => {
@@ -112,27 +125,6 @@ describe('useMapLibreThreeRenderer', () => {
 });
 
 describe('useMapLibreThreeRaycast', () => {
-	beforeEach(() => {
-		blockMapNetwork();
-		vi.spyOn(console, 'error').mockImplementation(() => {});
-	});
-
-	afterEach(() => {
-		vi.restoreAllMocks();
-	});
-
-	const moveMouse = (map: Map, xFraction: number, yFraction: number) => {
-		const canvas = map.getCanvas();
-		const rect = canvas.getBoundingClientRect();
-		canvas.dispatchEvent(
-			new MouseEvent('mousemove', {
-				bubbles: true,
-				clientX: rect.left + rect.width * xFraction,
-				clientY: rect.top + rect.height * yFraction
-			})
-		);
-	};
-
 	it('tracks the mouse over the map in normalized device coordinates', async () => {
 		const { map, state } = await renderThree();
 

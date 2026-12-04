@@ -31,6 +31,6 @@ A trailing chevron marks it as a submenu, and a `chevron` snippet replaces it.
 	{#if chevron}
 		{@render chevron()}
 	{:else}
-		<Icon icon={mdiChevronRight} size="sm" class="ml-auto shrink-0" />
+		<Icon class="ml-auto shrink-0" icon={mdiChevronRight} size="sm" />
 	{/if}
 </DropdownMenu.SubTrigger>

@@ -12,14 +12,14 @@
 </script>
 
 <Field aria-label="Size">
-	<Select {items} bind:value>
+	<Select bind:value {items}>
 		<Select.Trigger>
 			<Select.Value placeholder="Pick a size" />
 		</Select.Trigger>
 		<Select.Content>
 			<Select.Viewport>
 				{#each items as item (item.value)}
-					<Select.Item value={item.value} label={item.label} />
+					<Select.Item label={item.label} value={item.value} />
 				{/each}
 			</Select.Viewport>
 		</Select.Content>

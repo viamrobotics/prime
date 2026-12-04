@@ -11,12 +11,12 @@
 </script>
 
 <Checkbox
-	aria-label="Accept"
 	bind:checked={
 		() => checked,
 		(v) => {
 			if (accept) checked = v;
 		}
 	}
+	aria-label="Accept"
 />
 <span data-testid="owner">{checked}</span>

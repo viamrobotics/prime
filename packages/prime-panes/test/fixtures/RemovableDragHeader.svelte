@@ -11,16 +11,16 @@
 </script>
 
 <button
-	type="button"
 	aria-label="Remove header of {label}"
 	class="absolute top-0 left-0 z-10"
+	type="button"
 	onclick={() => (hasHeader = false)}
 >
 	Remove header
 </button>
 {#if hasHeader}
 	<Panes.DragTrigger>
-		<header data-header={label} class="absolute top-8 left-0 z-10 bg-light p-1">
+		<header class="absolute top-8 left-0 z-10 bg-light p-1" data-header={label}>
 			<span>{label}</span>
 			<button type="button">Hold</button>
 		</header>

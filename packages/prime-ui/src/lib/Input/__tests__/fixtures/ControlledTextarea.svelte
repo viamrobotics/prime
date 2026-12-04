@@ -11,12 +11,12 @@
 </script>
 
 <Textarea
-	aria-label="Notes"
 	bind:value={
 		() => value,
 		(v) => {
 			if (accept) value = v as string;
 		}
 	}
+	aria-label="Notes"
 />
 <span data-testid="owner">{value}</span>

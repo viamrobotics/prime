@@ -27,11 +27,11 @@
 
 	let layout = $state<LayoutNode<PaneData> | undefined>(structuredClone(layoutRoot));
 
-	export function getLayout() {
+	const rootRatio = $derived(layout?.type === 'split' ? layout.ratio : undefined);
+
+	export function readLayout() {
 		return $state.snapshot(layout);
 	}
-
-	const rootRatio = $derived(layout?.type === 'split' ? layout.ratio : undefined);
 </script>
 
 <button type="button" onclick={() => (layout = setSplitRatio(layout, ids.rootSplit, 0.7))}>
@@ -42,9 +42,9 @@
 	<Panes
 		{...rootProps}
 		bind:layout
+		class="size-full"
 		{reorderable}
 		paneLabel={labelPanes ? (node) => node.data.label : undefined}
-		class="size-full"
 	>
 		{#snippet pane(node)}
 			{#if handles}
@@ -58,7 +58,7 @@
 					</Panes.MoveTrigger>
 				</Panes.DragTrigger>
 			{/if}
-			<section aria-label={node.data.label} data-pane-id={node.id} class="size-full">
+			<section aria-label={node.data.label} class="size-full" data-pane-id={node.id}>
 				{node.data.label}
 			</section>
 		{/snippet}

@@ -69,7 +69,7 @@ import coordinatesSource from "./Coordinates.svelte?raw";
 
 ## Usage
 
-`MapLibre` fills its parent, so give the parent a size. `bind:center` and `bind:zoom` follow the camera, `bind:satellite` follows the satellite view, and `bind:map` gives the maplibre-gl `Map`. Its children mount once the map loads its first style. A child reads the map through `useMapLibre()`, whose `map`, `center`, `zoom`, `maxZoom`, `size`, `mapProvider`, `apiKey`, and `satellite` are reactive, and listens to a map event with `useMapLibreEvent(event, listener)`. Both throw outside a `MapLibre`.
+`MapLibre` fills its parent, so give the parent a size. `bind:center` and `bind:zoom` follow the camera, `bind:satellite` follows the satellite view, and `bind:map` gives the maplibre-gl `Map`. Its children mount once the map loads its first style. A child reads the map through `useMapLibre()`, whose `map`, `center`, `zoom`, `maxZoom`, `size`, `mapProvider`, `apiKey`, and `satellite` are reactive, and listens to a map event with `useMapLibreEvent(type, listener)`. Both throw outside a `MapLibre`.
 
 ### Markers
 

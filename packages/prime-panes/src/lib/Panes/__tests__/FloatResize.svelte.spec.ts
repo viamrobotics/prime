@@ -1,54 +1,27 @@
 import { describe, expect, it, onTestFinished } from 'vitest';
-import { render } from 'vitest-browser-svelte';
 import { commands, page } from 'vitest/browser';
 
-import FloatingPanes from '../../../../test/fixtures/FloatingPanes.svelte';
-import { createFloatLayout, expectFloat, floatIds } from '../../../../test/layouts.ts';
+import { moveInBox, readStoredRect, rectToStyle, renderWindow } from '../../../../test/floats.ts';
 import type { Point } from '../../../../test/input-commands.ts';
+import { floatIds } from '../../../../test/layouts.ts';
 import type { FloatRect } from '../../layout.ts';
 
 const FRAME_VIEWPORT = { width: 1000, height: 1400 };
-
 const RECT: FloatRect = { x: 200, y: 150, width: 300, height: 200 };
+const MINIMUM = { width: 120, height: 90 };
 
-interface FloatingProps {
-	floatMinSize?: () => { width: number; height: number };
-	usesPackageMinSize?: boolean;
-	vetoesWrites?: boolean;
+function queryWindow() {
+	return page.getByFloatEntry(floatIds.entryA);
 }
 
-interface FloatingComponent {
-	getLayout: () => never;
-	getWrites: () => number;
-}
-
-function renderWindow(rect: FloatRect, props: FloatingProps = {}) {
-	const layout = expectFloat(createFloatLayout());
-	const initial = { ...layout, floats: [{ ...layout.floats[0]!, rect }] };
-	const screen = render(FloatingPanes, { props: { initial, ...props } });
-	return screen.component as unknown as FloatingComponent;
-}
-
-const storedRect = (component: FloatingComponent) =>
-	expectFloat(component.getLayout()).floats[0]!.rect;
-
-const windowElement = () => page.getByFloatEntry(floatIds.entryA);
-
-const toStyle = (rect: FloatRect) => ({
-	left: `${rect.x}px`,
-	top: `${rect.y}px`,
-	width: `${rect.width}px`,
-	height: `${rect.height}px`
-});
-
-const pressWindowAt = async (at: Point) => {
-	await commands.mouseMove(windowElement().selector, at);
+async function pressWindowAt(at: Point) {
+	await commands.mouseMove(queryWindow().selector, at);
 	await commands.mouseDown();
-};
+}
 
-const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
-
-const moveInBox = (at: Point) => commands.mouseMove(page.getByFloat(floatIds.float).selector, at);
+function waitForFrame() {
+	return new Promise((resolve) => requestAnimationFrame(resolve));
+}
 
 describe('FloatResize', () => {
 	it.each(['n', 'e', 's', 'w', 'ne', 'nw', 'se', 'sw'])(
@@ -67,15 +40,19 @@ describe('FloatResize', () => {
 		await moveInBox({ x: 600, y: 450 });
 
 		await expect
-			.element(windowElement())
-			.toHaveStyle(toStyle({ ...RECT, width: 401, height: 301 }));
-		expect(component.getWrites()).toBe(0);
-		expect(storedRect(component)).toEqual(RECT);
+			.element(queryWindow())
+			.toHaveStyle(rectToStyle({ ...RECT, width: 401, height: 301 }));
+
+		expect(component.readWrites()).toBe(0);
+		expect(readStoredRect(component)).toEqual(RECT);
 
 		await commands.mouseUp();
 
-		await expect.poll(() => storedRect(component)).toEqual({ ...RECT, width: 401, height: 301 });
-		expect(component.getWrites()).toBe(1);
+		await expect
+			.poll(() => readStoredRect(component))
+			.toEqual({ ...RECT, width: 401, height: 301 });
+
+		expect(component.readWrites()).toBe(1);
 	});
 
 	it.each([
@@ -110,8 +87,8 @@ describe('FloatResize', () => {
 		await moveInBox(release);
 		await commands.mouseUp();
 
-		await expect.poll(() => storedRect(component)).toEqual(expected);
-		expect(component.getWrites()).toBe(1);
+		await expect.poll(() => readStoredRect(component)).toEqual(expected);
+		expect(component.readWrites()).toBe(1);
 	});
 
 	it('resizes from an edge that moves the position with one write on release', async () => {
@@ -122,9 +99,10 @@ describe('FloatResize', () => {
 		await commands.mouseUp();
 
 		await expect
-			.poll(() => storedRect(component))
+			.poll(() => readStoredRect(component))
 			.toEqual({ x: 100, y: 150, width: 400, height: 200 });
-		expect(component.getWrites()).toBe(1);
+
+		expect(component.readWrites()).toBe(1);
 	});
 
 	it('writes nothing for a press on a handle that never moves', async () => {
@@ -133,8 +111,8 @@ describe('FloatResize', () => {
 		await pressWindowAt({ x: 299, y: 199 });
 		await commands.mouseUp();
 
-		expect(component.getWrites()).toBe(0);
-		await expect.element(windowElement()).toHaveStyle(toStyle(RECT));
+		expect(component.readWrites()).toBe(0);
+		await expect.element(queryWindow()).toHaveStyle(rectToStyle(RECT));
 	});
 
 	it('writes nothing when the pointer returns to where the press began', async () => {
@@ -143,13 +121,14 @@ describe('FloatResize', () => {
 		await pressWindowAt({ x: 299, y: 199 });
 		await moveInBox({ x: 600, y: 450 });
 		await expect
-			.element(windowElement())
-			.toHaveStyle(toStyle({ ...RECT, width: 401, height: 301 }));
+			.element(queryWindow())
+			.toHaveStyle(rectToStyle({ ...RECT, width: 401, height: 301 }));
+
 		await moveInBox({ x: 499, y: 349 });
 		await commands.mouseUp();
 
-		await expect.element(windowElement()).toHaveStyle(toStyle(RECT));
-		expect(component.getWrites()).toBe(0);
+		await expect.element(queryWindow()).toHaveStyle(rectToStyle(RECT));
+		expect(component.readWrites()).toBe(0);
 	});
 
 	it('stops an edge at the edge of the box', async () => {
@@ -160,13 +139,11 @@ describe('FloatResize', () => {
 		await commands.mouseUp();
 
 		await expect
-			.poll(() => storedRect(component))
+			.poll(() => readStoredRect(component))
 			.toEqual({ x: 200, y: 150, width: 600, height: 200 });
 	});
 
 	describe('minimum size', () => {
-		const MINIMUM = { width: 120, height: 90 };
-
 		it.each([
 			{
 				handle: 'se',
@@ -199,11 +176,11 @@ describe('FloatResize', () => {
 
 				await pressWindowAt(press);
 				await moveInBox(release);
-				await expect.element(windowElement()).toHaveStyle(toStyle(expected));
+				await expect.element(queryWindow()).toHaveStyle(rectToStyle(expected));
 				await commands.mouseUp();
 
-				await expect.poll(() => storedRect(component)).toEqual(expected);
-				expect(component.getWrites()).toBe(1);
+				await expect.poll(() => readStoredRect(component)).toEqual(expected);
+				expect(component.readWrites()).toBe(1);
 			}
 		);
 
@@ -212,26 +189,27 @@ describe('FloatResize', () => {
 			const component = renderWindow(small, { floatMinSize: () => ({ width: 200, height: 150 }) });
 
 			await expect
-				.element(windowElement())
-				.toHaveStyle(toStyle({ x: 100, y: 100, width: 200, height: 150 }));
-			expect(storedRect(component)).toEqual(small);
-			expect(component.getWrites()).toBe(0);
+				.element(queryWindow())
+				.toHaveStyle(rectToStyle({ x: 100, y: 100, width: 200, height: 150 }));
+
+			expect(readStoredRect(component)).toEqual(small);
+			expect(component.readWrites()).toBe(0);
 		});
 
 		it('defaults the minimum to 160 by 120', async () => {
 			renderWindow({ x: 100, y: 100, width: 100, height: 80 }, { usesPackageMinSize: true });
 
 			await expect
-				.element(windowElement())
-				.toHaveStyle(toStyle({ x: 100, y: 100, width: 160, height: 120 }));
+				.element(queryWindow())
+				.toHaveStyle(rectToStyle({ x: 100, y: 100, width: 160, height: 120 }));
 		});
 
 		it('draws no larger than the box when the minimum is larger than the box', async () => {
 			renderWindow(RECT, { floatMinSize: () => ({ width: 1000, height: 700 }) });
 
 			await expect
-				.element(windowElement())
-				.toHaveStyle(toStyle({ x: 0, y: 0, width: 800, height: 600 }));
+				.element(queryWindow())
+				.toHaveStyle(rectToStyle({ x: 0, y: 0, width: 800, height: 600 }));
 		});
 	});
 
@@ -241,13 +219,14 @@ describe('FloatResize', () => {
 		await pressWindowAt({ x: 299, y: 199 });
 		await moveInBox({ x: 600, y: 450 });
 		await expect
-			.element(windowElement())
-			.toHaveStyle(toStyle({ ...RECT, width: 401, height: 301 }));
+			.element(queryWindow())
+			.toHaveStyle(rectToStyle({ ...RECT, width: 401, height: 301 }));
+
 		await commands.mouseUp();
 
-		await expect.element(windowElement()).toHaveStyle(toStyle(RECT));
-		expect(component.getWrites()).toBe(1);
-		expect(storedRect(component)).toEqual(RECT);
+		await expect.element(queryWindow()).toHaveStyle(rectToStyle(RECT));
+		expect(component.readWrites()).toBe(1);
+		expect(readStoredRect(component)).toEqual(RECT);
 	});
 
 	describe('when the page changes size', () => {
@@ -259,10 +238,11 @@ describe('FloatResize', () => {
 			frame.style.height = '400px';
 
 			await expect
-				.element(windowElement())
-				.toHaveStyle(toStyle({ x: 200, y: 200, width: 300, height: 200 }));
-			expect(component.getWrites()).toBe(0);
-			expect(storedRect(component)).toEqual({ x: 300, y: 200, width: 300, height: 200 });
+				.element(queryWindow())
+				.toHaveStyle(rectToStyle({ x: 200, y: 200, width: 300, height: 200 }));
+
+			expect(component.readWrites()).toBe(0);
+			expect(readStoredRect(component)).toEqual({ x: 300, y: 200, width: 300, height: 200 });
 		});
 
 		it('leaves the window alone when the viewport shrinks past it and writes nothing', async () => {
@@ -272,11 +252,11 @@ describe('FloatResize', () => {
 
 			await page.viewport(600, 500);
 			await expect.poll(() => window.innerWidth).toBe(600);
-			await nextFrame();
+			await waitForFrame();
 
-			await expect.element(windowElement()).toHaveStyle(toStyle(wide));
-			expect(component.getWrites()).toBe(0);
-			expect(storedRect(component)).toEqual(wide);
+			await expect.element(queryWindow()).toHaveStyle(rectToStyle(wide));
+			expect(component.readWrites()).toBe(0);
+			expect(readStoredRect(component)).toEqual(wide);
 		});
 	});
 });

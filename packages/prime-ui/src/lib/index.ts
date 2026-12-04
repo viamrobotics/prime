@@ -7,12 +7,13 @@ export {
 	createKeybindings,
 	formatKey,
 	formatKeybinding,
-	keybindingParts,
+	splitKeybinding,
 	provideKeybindings,
 	useHotkey,
 	useKeybinding,
 	useKeybindings
 } from './keybindings/index.ts';
+
 export type {
 	HotkeyDefinition,
 	HotkeyHandler,
@@ -23,7 +24,7 @@ export type {
 } from './keybindings/index.ts';
 
 export { default as CodeSnippet } from './CodeSnippet/CodeSnippet.svelte';
-export { codeSnippetLanguages, type CodeSnippetLanguage } from './CodeSnippet/language.ts';
+export { CODE_SNIPPET_LANGUAGES, type CodeSnippetLanguage } from './CodeSnippet/language.ts';
 
 export { default as Icon } from './Icon/Icon.svelte';
 export type { IconSize, IconType } from './Icon/icon.ts';
@@ -69,7 +70,7 @@ export type { TabsVariant } from './Tabs/variant.ts';
 export { Takeover } from './Takeover/takeover.ts';
 
 export { default as Toast } from './Toast/Toast.svelte';
-export { provideToast, useToast } from './Toast/useToast.svelte.ts';
+export { provideToast, useToast } from './Toast/useToast.ts';
 export type {
 	ToastContext,
 	ToastOptions,
@@ -82,7 +83,7 @@ export { ToggleButtons } from './ToggleButtons/toggle-buttons.ts';
 export type { ToggleButtonsOption } from './ToggleButtons/option.ts';
 
 export { default as Notify } from './Notify/Notify.svelte';
-export { provideNotify, useNotify } from './Notify/useNotify.svelte.ts';
+export { provideNotify, useNotify } from './Notify/useNotify.ts';
 export type {
 	NotifyContext,
 	NotifyChanges,

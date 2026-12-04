@@ -10,7 +10,7 @@
 </script>
 
 <Field label="Start date">
-	<DatePicker {name} bind:value>
+	<DatePicker bind:value {name}>
 		<DatePicker.Field>
 			<DatePicker.Trigger />
 		</DatePicker.Field>

@@ -4,9 +4,9 @@ One series, drawn as a line clipped to the plot area. A `null` `y` breaks the li
 -->
 <script lang="ts" generics="TXValue extends ChartXValue = Date">
 	import type { ClassValue } from 'svelte/elements';
-	import { line } from 'd3-shape';
-	import { useChart, usePlot, usePlotContext } from './context.svelte.ts';
+	import { DOT_RADIUS, buildLinePath, findLoneDots, splitPlacedRuns } from './line.ts';
 	import type { ChartPoint, ChartXValue } from './point.ts';
+	import { usePlot } from './usePlot.svelte.ts';
 
 	interface Props {
 		/** Labels the series in the legend and the tooltip. */
@@ -19,10 +19,10 @@ One series, drawn as a line clipped to the plot area. A `null` `y` breaks the li
 		color?: `--${string}`;
 		/** Shows the series' loading mark in the legend. */
 		loading?: boolean;
-		/** Hides the series, which keeps its color and its position. Bindable, and the legend toggles it. Unbound, the line keeps the state itself. */
-		hidden?: boolean;
 		/** Lands on the line's path and on the dot of each lone point. */
 		class?: ClassValue;
+		/** Hides the series, which keeps its color and its position. Bindable, and the legend toggles it. Unbound, the line keeps the state itself. */
+		hidden?: boolean;
 	}
 
 	let {
@@ -31,86 +31,43 @@ One series, drawn as a line clipped to the plot area. A `null` `y` breaks the li
 		unit,
 		color,
 		loading = false,
-		hidden = $bindable(),
-		class: className
+		class: className,
+		hidden = $bindable()
 	}: Props = $props();
 
-	const plotContext = usePlotContext('Chart.Line');
-	const chart = useChart('Chart.Line');
-	const plot = usePlot();
+	const { chart, plot, layout } = usePlot('Chart.Line');
 
 	const series = chart.addSeries({
-		get name() {
-			return name;
-		},
-		get unit() {
-			return unit;
-		},
-		get color() {
-			return color;
-		},
-		get loading() {
-			return loading;
-		},
-		get hidden() {
-			return hidden ?? false;
-		},
-		set hidden(value) {
-			hidden = value;
-		},
-		get points() {
-			return points;
-		}
-	});
-
-	plotContext.addLayer({ kind: 'svg', draw, isClippedToPlot: true });
-
-	const DOT_RADIUS = 3;
-
-	interface Placed {
-		x: number;
-		y: number;
-	}
-
-	// Runs of consecutive drawable points, so a gap ends one run and starts the next.
-	const runs = $derived.by(() => {
-		const result: Placed[][] = [];
-		let current: Placed[] = [];
-		const { toNumber } = chart.xWindow;
-		for (const point of points) {
-			const x = plot.xScale(toNumber(point.x));
-			const y = point.y === null ? Number.NaN : plot.yScale(point.y);
-			if (Number.isFinite(x) && Number.isFinite(y)) {
-				current.push({ x, y });
-				continue;
+		name: () => name,
+		unit: () => unit,
+		color: () => color,
+		loading: () => loading,
+		points: () => points,
+		hidden: {
+			get: () => hidden ?? false,
+			set: (value) => {
+				hidden = value;
 			}
-			if (current.length > 0) result.push(current);
-			current = [];
 		}
-		if (current.length > 0) result.push(current);
-		return result;
 	});
 
-	const path = $derived.by(() => {
-		const draw = line<Placed>()
-			.x((point) => point.x)
-			.y((point) => point.y);
-		return runs
-			.filter((run) => run.length > 1)
-			.map((run) => draw(run))
-			.join('');
-	});
+	const runs = $derived(
+		splitPlacedRuns(points, { x: layout.xScale, y: layout.yScale }, chart.xWindow.toNumber)
+	);
 
-	const dots = $derived(runs.filter((run) => run.length === 1).map((run) => run[0]));
+	const path = $derived(buildLinePath(runs));
+	const dots = $derived(findLoneDots(runs));
+
+	plot.addLayer({ kind: 'svg', draw, isClippedToPlot: true });
 </script>
 
 {#snippet draw()}
 	{#if !hidden}
 		{#if path}
-			<path d={path} fill="none" style:stroke={series.color} class={['stroke-2', className]} />
+			<path class={['stroke-2', className]} style:stroke={series.color} d={path} fill="none" />
 		{/if}
 		{#each dots as dot, index (index)}
-			<circle cx={dot.x} cy={dot.y} r={DOT_RADIUS} style:fill={series.color} class={className} />
+			<circle class={className} style:fill={series.color} cx={dot.x} cy={dot.y} r={DOT_RADIUS} />
 		{/each}
 	{/if}
 {/snippet}

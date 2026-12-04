@@ -12,6 +12,6 @@
 </script>
 
 <div style="width: 256px">
-	<TextField label="Mode" bind:value={text} />
-	<Select {items} bind:value label="Mode" />
+	<TextField bind:value={text} label="Mode" />
+	<Select bind:value label="Mode" {items} />
 </div>

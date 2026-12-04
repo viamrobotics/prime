@@ -3,6 +3,8 @@ import type { Snippet } from 'svelte';
 import type { BannerVariant } from '../Banner/variant.ts';
 import type { ToastPlacement } from '../Toast/toast.ts';
 
+export const COUNTDOWN_STEP_MS = 100;
+
 /** The tone of a notification, which is the `Banner` variant it renders with. */
 export type NotifyVariant = BannerVariant;
 

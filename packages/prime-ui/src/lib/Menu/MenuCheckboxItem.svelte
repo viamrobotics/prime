@@ -20,11 +20,11 @@ veto or transform a change. A check icon leads the label while checked, and an `
 		/** Element id. `null` is not accepted. */
 		id?: string;
 
-		/** Checked state. Two-way bindable. @default false */
-		checked?: boolean;
-
 		/** Prevent the item from being toggled. @default false */
 		disabled?: boolean;
+
+		/** Checked state. Two-way bindable. @default false */
+		checked?: boolean;
 
 		/** Replaces the check icon. Receives `{ checked }`. */
 		indicator?: Snippet<[{ checked: boolean }]>;

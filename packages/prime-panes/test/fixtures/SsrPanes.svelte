@@ -36,7 +36,7 @@
 </script>
 
 <div style="width: 800px; height: 600px">
-	<Panes bind:layout paneLabel={(node) => node.data.label} class="size-full">
+	<Panes bind:layout class="size-full" paneLabel={(node) => node.data.label}>
 		{#snippet pane(node)}
 			{@const label = node.data.label}
 			<Panes.DragTrigger>

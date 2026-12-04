@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-	dockedMessage,
-	floatedMessage,
-	floatName,
+	formatDockedMessage,
+	formatFloatedMessage,
+	formatFloatName,
 	joinLabels,
-	MISSING_MOVE_TRIGGER_WARNING,
-	placedMessage,
-	reorderedMessage,
-	reorderName,
-	targetName
+	missingMoveTriggerWarnings,
+	formatPlacedMessage,
+	formatReorderedMessage,
+	formatReorderName,
+	formatTargetName
 } from '../move-wording.ts';
 
 import type { DropRegion } from '../../drop-region.ts';
@@ -30,7 +30,7 @@ describe('joinLabels', () => {
 	});
 });
 
-describe('targetName', () => {
+describe('formatTargetName', () => {
 	it.each<[DropRegion, string]>([
 		['left', 'Place Cam A left of Cam B'],
 		['right', 'Place Cam A right of Cam B'],
@@ -39,23 +39,23 @@ describe('targetName', () => {
 		['center', 'Swap Cam A with Cam B'],
 		['stack', 'Stack Cam A with Cam B']
 	])('names the %s region', (region, expected) => {
-		expect(targetName(region, 'Cam A', 'Cam B')).toBe(expected);
+		expect(formatTargetName(region, 'Cam A', 'Cam B')).toBe(expected);
 	});
 
 	it('adds the tab position to a stack target', () => {
-		expect(targetName('stack', 'Cam A', 'Cam B', { position: 2, total: 4 })).toBe(
+		expect(formatTargetName('stack', 'Cam A', 'Cam B', { position: 2, total: 4 })).toBe(
 			'Stack Cam A with Cam B at position 2 of 4'
 		);
 	});
 
 	it('ignores the tab position for a non-stack region', () => {
-		expect(targetName('left', 'Cam A', 'Cam B', { position: 2, total: 4 })).toBe(
+		expect(formatTargetName('left', 'Cam A', 'Cam B', { position: 2, total: 4 })).toBe(
 			'Place Cam A left of Cam B'
 		);
 	});
 });
 
-describe('placedMessage', () => {
+describe('formatPlacedMessage', () => {
 	it.each<[DropRegion, string]>([
 		['left', 'Cam A placed left of Cam B.'],
 		['right', 'Cam A placed right of Cam B.'],
@@ -64,41 +64,41 @@ describe('placedMessage', () => {
 		['center', 'Cam A swapped with Cam B.'],
 		['stack', 'Cam A stacked with Cam B.']
 	])('reports the %s region', (region, expected) => {
-		expect(placedMessage(region, 'Cam A', 'Cam B')).toBe(expected);
+		expect(formatPlacedMessage(region, 'Cam A', 'Cam B')).toBe(expected);
 	});
 });
 
-describe('reorderName', () => {
+describe('formatReorderName', () => {
 	it.each([
 		{ position: 1, expected: 'Move Cam A to position 1 of 3' },
 		{ position: 3, expected: 'Move Cam A to position 3 of 3' }
 	])('names the move to position $position', ({ position, expected }) => {
-		expect(reorderName('Cam A', { position, total: 3 })).toBe(expected);
+		expect(formatReorderName('Cam A', { position, total: 3 })).toBe(expected);
 	});
 });
 
-describe('reorderedMessage', () => {
+describe('formatReorderedMessage', () => {
 	it.each([
 		{ position: 1, expected: 'Cam A moved to position 1 of 3.' },
 		{ position: 3, expected: 'Cam A moved to position 3 of 3.' }
 	])('reports the move to position $position', ({ position, expected }) => {
-		expect(reorderedMessage('Cam A', { position, total: 3 })).toBe(expected);
+		expect(formatReorderedMessage('Cam A', { position, total: 3 })).toBe(expected);
 	});
 });
 
-describe('floatName', () => {
+describe('formatFloatName', () => {
 	it('names the choice to float the pane', () => {
-		expect(floatName('Cam A')).toBe('Float Cam A');
+		expect(formatFloatName('Cam A')).toBe('Float Cam A');
 	});
 });
 
-describe('floatedMessage', () => {
+describe('formatFloatedMessage', () => {
 	it('reports the floated pane', () => {
-		expect(floatedMessage('Cam A')).toBe('Floated Cam A.');
+		expect(formatFloatedMessage('Cam A')).toBe('Floated Cam A.');
 	});
 });
 
-describe('dockedMessage', () => {
+describe('formatDockedMessage', () => {
 	it.each<[DropRegion, string]>([
 		['left', 'Docked Cam A left of Cam B.'],
 		['right', 'Docked Cam A right of Cam B.'],
@@ -107,11 +107,11 @@ describe('dockedMessage', () => {
 		['center', 'Docked Cam A swapped with Cam B.'],
 		['stack', 'Docked Cam A stacked with Cam B.']
 	])('reports the %s region', (region, expected) => {
-		expect(dockedMessage(region, 'Cam A', 'Cam B')).toBe(expected);
+		expect(formatDockedMessage(region, 'Cam A', 'Cam B')).toBe(expected);
 	});
 });
 
-describe('MISSING_MOVE_TRIGGER_WARNING', () => {
+describe('missingMoveTriggerWarnings', () => {
 	it.each([
 		{
 			type: 'pane',
@@ -128,6 +128,6 @@ describe('MISSING_MOVE_TRIGGER_WARNING', () => {
 				'Panes: a window drag started in pane "Cam A", which has no Panes.MoveTrigger with target="float". '
 		}
 	] as const)('names the pane and the trigger it lacks for a $type drag', ({ type, expected }) => {
-		expect(MISSING_MOVE_TRIGGER_WARNING[type]('Cam A')).toContain(expected);
+		expect(missingMoveTriggerWarnings[type]('Cam A')).toContain(expected);
 	});
 });

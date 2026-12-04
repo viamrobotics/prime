@@ -7,10 +7,6 @@ import type {
 	StackNode
 } from '../src/lib/layout.ts';
 
-export interface PaneData {
-	label: string;
-}
-
 export const ids = {
 	rootSplit: 'root-split',
 	mycam: 'mycam',
@@ -44,6 +40,129 @@ export const layoutRoot: LayoutNode<PaneData> = {
 	}
 };
 
+export const stackIds = {
+	rootSplit: 'stack-root-split',
+	stackA: 'stack-a',
+	tabA1: 'tab-a1',
+	tabA2: 'tab-a2',
+	tabA3: 'tab-a3',
+	sideSplit: 'stack-side-split',
+	solo: 'solo',
+	stackB: 'stack-b',
+	tabB1: 'tab-b1',
+	tabB2: 'tab-b2'
+};
+
+export const cameraPane = buildPane(ids.mycam, 'Camera');
+export const timeSeriesPane = buildPane(ids.mytimeseries, 'Time series');
+export const sensorPane = buildPane(ids.mysensor, 'Sensor stat');
+export const camera2Pane = buildPane(ids.mycam2, 'Camera 2');
+
+export const soloPane = buildLabeledPane(stackIds.solo);
+export const tabA1 = buildLabeledPane(stackIds.tabA1);
+export const tabA2 = buildLabeledPane(stackIds.tabA2);
+export const tabA3 = buildLabeledPane(stackIds.tabA3);
+export const tabB1 = buildLabeledPane(stackIds.tabB1);
+export const tabB2 = buildLabeledPane(stackIds.tabB2);
+export const tabStackA = buildStack(stackIds.stackA, [tabA1, tabA2, tabA3], stackIds.tabA2);
+export const tabStackB = buildStack(stackIds.stackB, [tabB1, tabB2], stackIds.tabB1);
+
+export const camA = buildPane('cam-a', 'Camera A');
+export const camB = buildPane('cam-b', 'Camera B');
+export const camC = buildPane('cam-c', 'Camera C');
+export const solo = buildPane('solo', 'Solo');
+
+export const cameras: StackNode<PaneData> = {
+	type: 'stack',
+	id: 'cameras',
+	panes: [camA, camB, camC],
+	activeId: 'cam-a'
+};
+
+export const cameraRow: SplitNode<PaneData> = {
+	type: 'split',
+	id: 'row',
+	direction: 'row',
+	ratio: 0.7,
+	first: cameras,
+	second: solo
+};
+
+export const stackA: StackNode<PaneData> = {
+	type: 'stack',
+	id: 'stack-a',
+	panes: [buildPane('a1', 'A1'), buildPane('a2', 'A2')],
+	activeId: 'a1'
+};
+
+export const stackB: StackNode<PaneData> = {
+	type: 'stack',
+	id: 'stack-b',
+	panes: [buildPane('b1', 'B1'), buildPane('b2', 'B2'), buildPane('b3', 'B3')],
+	activeId: 'b2'
+};
+
+export const twoStacks: SplitNode<PaneData> = {
+	type: 'split',
+	id: 'two',
+	direction: 'row',
+	ratio: 0.5,
+	first: stackA,
+	second: stackB
+};
+
+export const floatIds = {
+	float: 'float',
+	base: 'float-base',
+	baseLeft: 'float-base-left',
+	baseRight: 'float-base-right',
+	entryA: 'entry-a',
+	entryB: 'entry-b',
+	paneA: 'float-pane-a',
+	paneB: 'float-pane-b'
+};
+
+export const nestedFloatIds = {
+	splitFirst: 'nested-first',
+	splitSecond: 'nested-second',
+	stackFirst: 'nested-stack-first',
+	stackSecond: 'nested-stack-second'
+};
+
+const stackLayoutRoot: LayoutNode<PaneData> = {
+	type: 'split',
+	id: stackIds.rootSplit,
+	direction: 'row',
+	ratio: 0.6,
+	first: {
+		type: 'stack',
+		id: stackIds.stackA,
+		panes: [
+			buildLabeledPane(stackIds.tabA1),
+			buildLabeledPane(stackIds.tabA2),
+			buildLabeledPane(stackIds.tabA3)
+		],
+		activeId: stackIds.tabA2
+	},
+	second: {
+		type: 'split',
+		id: stackIds.sideSplit,
+		direction: 'column',
+		ratio: 0.4,
+		first: buildLabeledPane(stackIds.solo),
+		second: {
+			type: 'stack',
+			id: stackIds.stackB,
+			panes: [buildLabeledPane(stackIds.tabB1), buildLabeledPane(stackIds.tabB2)],
+			activeId: stackIds.tabB1
+		}
+	}
+};
+
+export interface PaneData {
+	label: string;
+}
+
 export function createLayout(): LayoutNode<PaneData> {
 	return structuredClone(layoutRoot);
 }
@@ -63,49 +182,6 @@ export function expectSplit(node: LayoutNode<PaneData> | undefined): SplitNode<P
 	return node;
 }
 
-export const stackIds = {
-	rootSplit: 'stack-root-split',
-	stackA: 'stack-a',
-	tabA1: 'tab-a1',
-	tabA2: 'tab-a2',
-	tabA3: 'tab-a3',
-	sideSplit: 'stack-side-split',
-	solo: 'solo',
-	stackB: 'stack-b',
-	tabB1: 'tab-b1',
-	tabB2: 'tab-b2'
-};
-
-function labeledPane(id: string): PaneNode<PaneData> {
-	return pane(id, id);
-}
-
-const stackLayoutRoot: LayoutNode<PaneData> = {
-	type: 'split',
-	id: stackIds.rootSplit,
-	direction: 'row',
-	ratio: 0.6,
-	first: {
-		type: 'stack',
-		id: stackIds.stackA,
-		panes: [labeledPane(stackIds.tabA1), labeledPane(stackIds.tabA2), labeledPane(stackIds.tabA3)],
-		activeId: stackIds.tabA2
-	},
-	second: {
-		type: 'split',
-		id: stackIds.sideSplit,
-		direction: 'column',
-		ratio: 0.4,
-		first: labeledPane(stackIds.solo),
-		second: {
-			type: 'stack',
-			id: stackIds.stackB,
-			panes: [labeledPane(stackIds.tabB1), labeledPane(stackIds.tabB2)],
-			activeId: stackIds.tabB1
-		}
-	}
-};
-
 export function createStackLayout(): LayoutNode<PaneData> {
 	return structuredClone(stackLayoutRoot);
 }
@@ -117,15 +193,15 @@ export function expectStack(node: LayoutNode<PaneData> | undefined): StackNode<P
 	return node;
 }
 
-export function tabIds(stack: StackNode<PaneData>): string[] {
+export function collectTabIds(stack: StackNode<PaneData>): string[] {
 	return stack.panes.map((pane) => pane.id);
 }
 
-export function pane(id: string, label: string): PaneNode<PaneData> {
+export function buildPane(id: string, label: string): PaneNode<PaneData> {
 	return { type: 'pane', id, data: { label } };
 }
 
-export function split(
+export function buildSplit(
 	id: string,
 	direction: SplitDirection,
 	ratio: number,
@@ -135,7 +211,7 @@ export function split(
 	return { type: 'split', id, direction, ratio, first, second };
 }
 
-export function stack(
+export function buildStack(
 	id: string,
 	panes: PaneNode<PaneData>[],
 	activeId: string
@@ -143,74 +219,47 @@ export function stack(
 	return { type: 'stack', id, panes, activeId };
 }
 
-export const CAMERA = pane(ids.mycam, 'Camera');
-export const TIME_SERIES = pane(ids.mytimeseries, 'Time series');
-export const SENSOR = pane(ids.mysensor, 'Sensor stat');
-export const CAMERA_2 = pane(ids.mycam2, 'Camera 2');
+export function buildCameraLayout(
+	camera: LayoutNode<PaneData>,
+	timeSeries: LayoutNode<PaneData>,
+	sensor: LayoutNode<PaneData>,
+	camera2: LayoutNode<PaneData>
+): LayoutNode<PaneData> {
+	return buildSplit(
+		ids.rootSplit,
+		'column',
+		0.3,
+		camera,
+		buildSplit(
+			ids.innerSplit,
+			'row',
+			0.6,
+			timeSeries,
+			buildSplit(ids.lowerSplit, 'column', 0.5, sensor, camera2)
+		)
+	);
+}
 
-export const SOLO_PANE = labeledPane(stackIds.solo);
-export const TAB_A1 = labeledPane(stackIds.tabA1);
-export const TAB_A2 = labeledPane(stackIds.tabA2);
-export const TAB_A3 = labeledPane(stackIds.tabA3);
-export const TAB_B1 = labeledPane(stackIds.tabB1);
-export const TAB_B2 = labeledPane(stackIds.tabB2);
-export const TAB_STACK_A = stack(stackIds.stackA, [TAB_A1, TAB_A2, TAB_A3], stackIds.tabA2);
-export const TAB_STACK_B = stack(stackIds.stackB, [TAB_B1, TAB_B2], stackIds.tabB1);
+export function buildStackLayout(
+	stackA: LayoutNode<PaneData>,
+	solo: LayoutNode<PaneData>,
+	stackB: LayoutNode<PaneData>
+): LayoutNode<PaneData> {
+	return buildSplit(
+		stackIds.rootSplit,
+		'row',
+		0.6,
+		stackA,
+		buildSplit(stackIds.sideSplit, 'column', 0.4, solo, stackB)
+	);
+}
 
-export const CAM_A = pane('cam-a', 'Camera A');
-export const CAM_B = pane('cam-b', 'Camera B');
-export const CAM_C = pane('cam-c', 'Camera C');
-export const SOLO = pane('solo', 'Solo');
-
-export const CAMERAS: StackNode<PaneData> = {
-	type: 'stack',
-	id: 'cameras',
-	panes: [CAM_A, CAM_B, CAM_C],
-	activeId: 'cam-a'
-};
-
-export const CAMERA_ROW: SplitNode<PaneData> = {
-	type: 'split',
-	id: 'row',
-	direction: 'row',
-	ratio: 0.7,
-	first: CAMERAS,
-	second: SOLO
-};
-
-export const STACK_A: StackNode<PaneData> = {
-	type: 'stack',
-	id: 'stack-a',
-	panes: [pane('a1', 'A1'), pane('a2', 'A2')],
-	activeId: 'a1'
-};
-
-export const STACK_B: StackNode<PaneData> = {
-	type: 'stack',
-	id: 'stack-b',
-	panes: [pane('b1', 'B1'), pane('b2', 'B2'), pane('b3', 'B3')],
-	activeId: 'b2'
-};
-
-export const TWO_STACKS: SplitNode<PaneData> = {
-	type: 'split',
-	id: 'two',
-	direction: 'row',
-	ratio: 0.5,
-	first: STACK_A,
-	second: STACK_B
-};
-
-export const floatIds = {
-	float: 'float',
-	base: 'float-base',
-	baseLeft: 'float-base-left',
-	baseRight: 'float-base-right',
-	entryA: 'entry-a',
-	entryB: 'entry-b',
-	paneA: 'float-pane-a',
-	paneB: 'float-pane-b'
-};
+export function buildStackRoot(
+	first: LayoutNode<PaneData>,
+	second: LayoutNode<PaneData>
+): LayoutNode<PaneData> {
+	return buildSplit(stackIds.rootSplit, 'row', 0.6, first, second);
+}
 
 export function createFloatLayout(): LayoutNode<PaneData> {
 	return {
@@ -221,19 +270,19 @@ export function createFloatLayout(): LayoutNode<PaneData> {
 			id: floatIds.base,
 			direction: 'row',
 			ratio: 0.5,
-			first: labeledPane(floatIds.baseLeft),
-			second: labeledPane(floatIds.baseRight)
+			first: buildLabeledPane(floatIds.baseLeft),
+			second: buildLabeledPane(floatIds.baseRight)
 		},
 		floats: [
 			{
 				id: floatIds.entryA,
 				rect: { x: 0, y: 0, width: 100, height: 80 },
-				content: labeledPane(floatIds.paneA)
+				content: buildLabeledPane(floatIds.paneA)
 			},
 			{
 				id: floatIds.entryB,
 				rect: { x: 50, y: 50, width: 120, height: 90 },
-				content: labeledPane(floatIds.paneB)
+				content: buildLabeledPane(floatIds.paneB)
 			}
 		]
 	};
@@ -245,13 +294,6 @@ export function expectFloat(node: LayoutNode<PaneData> | undefined): FloatNode<P
 	}
 	return node;
 }
-
-export const nestedFloatIds = {
-	splitFirst: 'nested-first',
-	splitSecond: 'nested-second',
-	stackFirst: 'nested-stack-first',
-	stackSecond: 'nested-stack-second'
-};
 
 export function createNestedFloatLayout(): LayoutNode<PaneData> {
 	const layout = expectFloat(createFloatLayout());
@@ -265,8 +307,8 @@ export function createNestedFloatLayout(): LayoutNode<PaneData> {
 					id: 'nested-split',
 					direction: 'row',
 					ratio: 0.5,
-					first: labeledPane(nestedFloatIds.splitFirst),
-					second: labeledPane(nestedFloatIds.splitSecond)
+					first: buildLabeledPane(nestedFloatIds.splitFirst),
+					second: buildLabeledPane(nestedFloatIds.splitSecond)
 				}
 			},
 			{
@@ -274,10 +316,17 @@ export function createNestedFloatLayout(): LayoutNode<PaneData> {
 				content: {
 					type: 'stack',
 					id: 'nested-stack',
-					panes: [labeledPane(nestedFloatIds.stackFirst), labeledPane(nestedFloatIds.stackSecond)],
+					panes: [
+						buildLabeledPane(nestedFloatIds.stackFirst),
+						buildLabeledPane(nestedFloatIds.stackSecond)
+					],
 					activeId: nestedFloatIds.stackFirst
 				}
 			}
 		]
 	};
+}
+
+export function buildLabeledPane(id: string): PaneNode<PaneData> {
+	return buildPane(id, id);
 }

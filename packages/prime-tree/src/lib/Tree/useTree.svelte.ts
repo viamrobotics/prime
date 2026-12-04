@@ -9,13 +9,26 @@ import type { TreeNodeState } from './tree-node-state.ts';
 const TREE_KEY = Symbol('prime-tree');
 const NODE_KEY = Symbol('prime-tree-node');
 
-export interface TreeContext<TNode> {
+interface TreeOptions<TNode> {
+	api: () => Api<PropTypes, TNode>;
+	node: () => Snippet<[TNode, TreeNodeState]>;
+	branchClick: () => TreeBranchClick;
+}
+
+interface TreeContext<TNode> {
 	readonly api: Api<PropTypes, TNode>;
 	readonly node: Snippet<[TNode, TreeNodeState]>;
 	readonly branchClick: TreeBranchClick;
 }
 
-export interface TreeNodeContext<TNode> {
+interface TreeNodeOptions<TNode> {
+	node: () => TNode;
+	indexPath: () => number[];
+	setSize: () => number;
+	state: () => TreeNodeState;
+}
+
+interface TreeNodeContext<TNode> {
 	readonly node: TNode;
 	readonly indexPath: number[];
 	/** How many siblings the node has, itself included. The parts' `aria-setsize`. */
@@ -23,8 +36,18 @@ export interface TreeNodeContext<TNode> {
 	readonly state: TreeNodeState;
 }
 
-export function provideTree<TNode>(context: TreeContext<TNode>): TreeContext<TNode> {
-	return setContext(TREE_KEY, context);
+export function provideTree<TNode>(options: TreeOptions<TNode>): TreeContext<TNode> {
+	return setContext<TreeContext<TNode>>(TREE_KEY, {
+		get api() {
+			return options.api();
+		},
+		get node() {
+			return options.node();
+		},
+		get branchClick() {
+			return options.branchClick();
+		}
+	});
 }
 
 export function useTree(): TreeContext<unknown> {
@@ -33,8 +56,21 @@ export function useTree(): TreeContext<unknown> {
 	return context;
 }
 
-export function provideTreeNode<TNode>(context: TreeNodeContext<TNode>): TreeNodeContext<TNode> {
-	return setContext(NODE_KEY, context);
+export function provideTreeNode<TNode>(options: TreeNodeOptions<TNode>): TreeNodeContext<TNode> {
+	return setContext<TreeNodeContext<TNode>>(NODE_KEY, {
+		get node() {
+			return options.node();
+		},
+		get indexPath() {
+			return options.indexPath();
+		},
+		get setSize() {
+			return options.setSize();
+		},
+		get state() {
+			return options.state();
+		}
+	});
 }
 
 export function useTreeNode(): TreeNodeContext<unknown> {

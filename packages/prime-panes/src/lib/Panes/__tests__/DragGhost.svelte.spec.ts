@@ -27,57 +27,61 @@ const preview: DragPreview<unknown> = {
 
 const paneFormPreview: DragPreview<unknown> = { ...preview, form: 'pane' };
 
-const ghost = () => page.getByDragGhost();
+function queryGhost() {
+	return page.getByDragGhost();
+}
 
 describe('DragGhost', () => {
 	it('is open in the top layer', async () => {
 		render(DragGhost, { point: POINT, preview });
 
-		await expect.element(ghost()).toBeVisible();
-		expect(ghost().element().matches(':popover-open'), 'the ghost is in the top layer').toBe(true);
+		await expect.element(queryGhost()).toBeVisible();
+		expect(queryGhost().element().matches(':popover-open'), 'the ghost is in the top layer').toBe(
+			true
+		);
 	});
 
 	it('places its top-left corner 12px right of and below the pointer', async () => {
 		render(DragGhost, { point: POINT, preview });
 
-		await expect.element(ghost()).toBeVisible();
-		const rect = ghost().element().getBoundingClientRect();
+		await expect.element(queryGhost()).toBeVisible();
+		const rect = queryGhost().element().getBoundingClientRect();
 
 		expect([rect.left, rect.top]).toEqual([112, 92]);
 	});
 
 	it('is absent from elementsFromPoint inside it', async () => {
 		render(DragGhost, { point: POINT, preview });
-		await expect.element(ghost()).toBeVisible();
+		await expect.element(queryGhost()).toBeVisible();
 
 		const hits = document.elementsFromPoint(POINT_INSIDE_GHOST.x, POINT_INSIDE_GHOST.y);
 
-		expect(hits).not.toContain(ghost().element());
+		expect(hits).not.toContain(queryGhost().element());
 	});
 
 	it('is hidden from assistive tech', async () => {
 		render(DragGhost, { point: POINT, preview });
 
-		await expect.element(ghost()).toHaveAttribute('aria-hidden', 'true');
+		await expect.element(queryGhost()).toHaveAttribute('aria-hidden', 'true');
 	});
 
 	it('shows the label in the default chip of the tab form', async () => {
 		render(DragGhost, { point: POINT, preview });
 
-		await expect.element(ghost()).toHaveTextContent(/^\s*Alpha, Beta\s*$/);
+		await expect.element(queryGhost()).toHaveTextContent(/^\s*Alpha, Beta\s*$/);
 	});
 
 	it('shows the label in the header of the default card of the pane form', async () => {
 		render(DragGhost, { point: POINT, preview: paneFormPreview });
 
-		await expect.element(ghost()).toHaveTextContent(/^\s*Alpha, Beta\s*$/);
+		await expect.element(queryGhost()).toHaveTextContent(/^\s*Alpha, Beta\s*$/);
 	});
 
 	it('sizes the default card of the pane form to 12rem by 7rem', async () => {
 		render(DragGhost, { point: POINT, preview: paneFormPreview });
 
-		await expect.element(ghost()).toBeVisible();
-		const rect = ghost().element().getBoundingClientRect();
+		await expect.element(queryGhost()).toBeVisible();
+		const rect = queryGhost().element().getBoundingClientRect();
 
 		expect([rect.width, rect.height]).toEqual([192, 112]);
 	});
@@ -94,8 +98,8 @@ describe('DragGhost', () => {
 			}));
 			render(DragGhost, { point: POINT, preview: { ...preview, form }, dragPreview });
 
-			await expect.element(ghost()).toHaveTextContent(expected);
-			expect(ghost().element().children).toHaveLength(1);
+			await expect.element(queryGhost()).toHaveTextContent(expected);
+			expect(queryGhost().element().children).toHaveLength(1);
 		}
 	);
 
@@ -106,7 +110,7 @@ describe('DragGhost', () => {
 
 		await expect
 			.poll(() => {
-				const rect = ghost().element().getBoundingClientRect();
+				const rect = queryGhost().element().getBoundingClientRect();
 				return [rect.left, rect.top];
 			})
 			.toEqual([312, 212]);
@@ -125,7 +129,7 @@ describe('Panes dragPreview', () => {
 		await commands.mouseDown();
 		await commands.mouseMove(header.selector, HEADER_PAST_THRESHOLD);
 
-		await expect.element(ghost()).toHaveTextContent('Dragging Camera');
+		await expect.element(queryGhost()).toHaveTextContent('Dragging Camera');
 		await commands.mouseUp();
 	});
 });

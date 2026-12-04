@@ -7,9 +7,9 @@
 
 	interface Props {
 		value: string;
-		label?: string;
 		selected: boolean;
 		highlighted: boolean;
+		label?: string;
 		content?: Snippet<[{ selected: boolean; highlighted: boolean }]>;
 	}
 
@@ -21,6 +21,6 @@
 {:else}
 	<span class="truncate">{label ?? value}</span>
 	{#if selected}
-		<Icon icon={mdiCheck} size="sm" class="shrink-0 text-default" />
+		<Icon class="shrink-0 text-default" icon={mdiCheck} size="sm" />
 	{/if}
 {/if}

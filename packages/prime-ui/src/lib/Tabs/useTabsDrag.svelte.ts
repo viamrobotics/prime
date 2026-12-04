@@ -2,6 +2,8 @@ import { getContext, setContext } from 'svelte';
 
 import type { TabsReorderContext } from './useTabsReorder.svelte.ts';
 
+export const GHOST_OFFSET_PX = 12;
+
 const TABS_DRAG_KEY = Symbol('TabsDrag');
 
 export interface DragPoint {
@@ -21,7 +23,7 @@ export interface TabsDragContext {
 	cancel: () => void;
 }
 
-export const provideTabsDrag = (reorder: TabsReorderContext): TabsDragContext => {
+export function provideTabsDrag(reorder: TabsReorderContext): TabsDragContext {
 	let lifted = $state<string>();
 	let liftedLabel = $state('');
 	let ghostPoint = $state.raw<DragPoint>({ x: 0, y: 0 });
@@ -31,15 +33,15 @@ export const provideTabsDrag = (reorder: TabsReorderContext): TabsDragContext =>
 	// A tab removed mid-drag can leave the pointer's index past the end of the strip.
 	const slot = $derived(Math.min(landingIndex, otherValues.length));
 
-	const isBefore = (value: string, x: number) => {
-		const rect = reorder.elementOf(value)?.getBoundingClientRect();
+	function isBefore(value: string, x: number) {
+		const rect = reorder.findElement(value)?.getBoundingClientRect();
 		return rect !== undefined && rect.left + rect.width / 2 < x;
-	};
+	}
 
-	const clear = () => {
+	function clear() {
 		lifted = undefined;
 		liftedLabel = '';
-	};
+	}
 
 	return setContext<TabsDragContext>(TABS_DRAG_KEY, {
 		get lifted() {
@@ -76,7 +78,8 @@ export const provideTabsDrag = (reorder: TabsReorderContext): TabsDragContext =>
 		},
 		cancel: clear
 	});
-};
+}
 
-export const useTabsDrag = (): TabsDragContext | undefined =>
-	getContext<TabsDragContext | undefined>(TABS_DRAG_KEY);
+export function useTabsDrag(): TabsDragContext | undefined {
+	return getContext<TabsDragContext | undefined>(TABS_DRAG_KEY);
+}

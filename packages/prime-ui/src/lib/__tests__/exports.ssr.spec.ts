@@ -1,8 +1,8 @@
 import { mdiAlert } from '@mdi/js';
-import { createRawSnippet } from 'svelte';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 
+import { createTextSnippet } from '../../../test/snippets.ts';
 import {
 	Checkbox,
 	CodeSnippet,
@@ -40,9 +40,6 @@ import SsrToast from './fixtures/SsrToast.svelte';
 import SsrToggleButtons from './fixtures/SsrToggleButtons.svelte';
 import SsrTooltip from './fixtures/SsrTooltip.svelte';
 
-const text = (content: string) =>
-	createRawSnippet(() => ({ render: () => `<span>${content}</span>` }));
-
 const rows: { name: string; expected: string; html: () => string }[] = [
 	{
 		name: 'Checkbox',
@@ -62,7 +59,7 @@ const rows: { name: string; expected: string; html: () => string }[] = [
 	{
 		name: 'Hint',
 		expected: 'Helpful text',
-		html: () => render(Hint, { props: { children: text('Helpful text') } }).body
+		html: () => render(Hint, { props: { children: createTextSnippet('Helpful text') } }).body
 	},
 	{
 		name: 'Icon',
@@ -72,7 +69,7 @@ const rows: { name: string; expected: string; html: () => string }[] = [
 	{
 		name: 'Label',
 		expected: 'Email',
-		html: () => render(Label, { props: { children: text('Email') } }).body
+		html: () => render(Label, { props: { children: createTextSnippet('Email') } }).body
 	},
 	{
 		name: 'NumberInput',

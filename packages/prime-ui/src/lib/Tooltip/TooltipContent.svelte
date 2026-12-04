@@ -8,7 +8,7 @@ trigger, and flips to the opposite side when there is no room.
 
 	import { Tooltip } from 'bits-ui';
 
-	import { portalProps, type PortalTarget } from '../portal.ts';
+	import { buildPortalProps, type PortalTarget } from '../portal.ts';
 
 	interface Props extends HTMLAttributes<HTMLDivElement> {
 		/** Element id. `null` is not accepted. */
@@ -41,13 +41,13 @@ trigger, and flips to the opposite side when there is no room.
 	}: Props = $props();
 </script>
 
-<Tooltip.Portal {...portalProps(portal)}>
+<Tooltip.Portal {...buildPortalProps(portal)}>
 	<Tooltip.Content
 		{id}
-		role="tooltip"
+		class={['z-tooltip max-w-xs bg-gray-9 px-2 py-1 text-xs text-white', extraClasses]}
 		{side}
 		{sideOffset}
-		class={['z-tooltip max-w-xs bg-gray-9 px-2 py-1 text-xs text-white', extraClasses]}
+		role="tooltip"
 		{...restProps}
 	>
 		{@render children?.()}

@@ -40,9 +40,9 @@ to them on the next mount.
 		}
 	});
 
-	const handleInput = (center: LngLat) => {
+	function oninput(center: LngLat) {
 		context.map.jumpTo({ center });
-	};
+	}
 
 	useMapLibreEvent('move', () => {
 		if (storageKey === undefined) {
@@ -59,5 +59,5 @@ to them on the next mount.
 	lat={context.center.lat}
 	{readonly}
 	aria-describedby={describedby}
-	oninput={handleInput}
+	{oninput}
 />

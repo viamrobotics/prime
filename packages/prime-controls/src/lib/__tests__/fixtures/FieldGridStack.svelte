@@ -21,10 +21,10 @@
 </script>
 
 <div class="field-grid w-100 gap-y-2" data-testid="grid">
-	<NumberField label="RPM" bind:value={rpm} />
+	<NumberField bind:value={rpm} label="RPM" />
 	<NumberField
-		label="Offset"
 		bind:value={offset}
+		label="Offset"
 		action={{
 			icon: mdiBackupRestore,
 			label: 'Reset offset',
@@ -34,22 +34,22 @@
 		}}
 	/>
 	<Slider
+		bind:value={power}
 		label="Power"
 		hint="Fraction of full power"
 		min={0}
 		max={1}
 		step={0.01}
-		bind:value={power}
 	/>
-	<TextField label={longLabel} bind:value={note} />
+	<TextField bind:value={note} label={longLabel} />
 	<ToggleButtons
+		bind:value={mode}
 		label="Mode"
 		items={[
 			{ value: 'a', label: 'A' },
 			{ value: 'b', label: 'B' }
 		]}
-		bind:value={mode}
 	/>
-	<NumberField aria-label="Unnamed" bind:value={unnamed} />
+	<NumberField bind:value={unnamed} aria-label="Unnamed" />
 	<p>A note that spans the grid</p>
 </div>

@@ -6,17 +6,17 @@ import { useMapLibre } from './useMapLibre.svelte.ts';
  * Listens to an event on the enclosing `<MapLibre>` map until the calling component unmounts.
  * Call it during the initialization of a component rendered inside one.
  */
-export const useMapLibreEvent = <T extends keyof MapEventType>(
-	event: T,
-	listener: (ev: MapEventType[T]) => void
-): void => {
+export function useMapLibreEvent<T extends keyof MapEventType>(
+	type: T,
+	listener: (event: MapEventType[T]) => void
+): void {
 	const context = useMapLibre();
 
 	$effect(() => {
 		const map = context.map;
-		map.on(event, listener);
+		map.on(type, listener);
 		return () => {
-			map.off(event, listener);
+			map.off(type, listener);
 		};
 	});
-};
+}

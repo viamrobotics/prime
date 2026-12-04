@@ -38,9 +38,9 @@ The floating panel of a [`Menu.Sub`](./MenuSub.svelte). It opens beside its [`Me
 
 <DropdownMenu.SubContent
 	id={contentId}
+	class={['z-menu min-w-40 popover-panel p-1', extraClasses]}
 	{sideOffset}
 	{alignOffset}
-	class={['z-menu min-w-40 popover-panel p-1', extraClasses]}
 	{...restProps}
 >
 	{@render children?.()}

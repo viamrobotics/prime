@@ -11,7 +11,7 @@ Escape closes it, focus returns to the trigger, and the page behind does not scr
 
 	import { Dialog } from 'bits-ui';
 
-	import { portalProps, type PortalTarget } from '../portal.ts';
+	import { buildPortalProps, type PortalTarget } from '../portal.ts';
 
 	interface Props extends HTMLAttributes<HTMLDivElement> {
 		/** Element id. `null` is not accepted. */
@@ -24,7 +24,7 @@ Escape closes it, focus returns to the trigger, and the page behind does not scr
 	const { class: extraClasses, children, portal, ...restProps }: Props = $props();
 </script>
 
-<Dialog.Portal {...portalProps(portal)}>
+<Dialog.Portal {...buildPortalProps(portal)}>
 	<Dialog.Content
 		class={['fixed inset-0 z-dialog flex flex-col overflow-y-auto bg-white', extraClasses]}
 		{...restProps}

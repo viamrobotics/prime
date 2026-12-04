@@ -2,14 +2,17 @@ import { describe, expect, it, onTestFinished } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 
-import { backgroundColor, borderColor, colorOf } from '../../../../test/computed-style.ts';
+import {
+	readBackgroundColor,
+	readBorderColor,
+	resolveUtilityColor
+} from '../../../../test/computed-style.ts';
+import { queryInput } from '../../../../test/locators.ts';
+import { readOwner } from '../../../../test/readouts.ts';
 import Input from '../Input.svelte';
 import BoundInput from './fixtures/BoundInput.svelte';
 import ControlledInput from './fixtures/ControlledInput.svelte';
 import UndefinedInput from './fixtures/UndefinedInput.svelte';
-
-const input = (container: Element) => container.querySelector('input')!;
-const owner = (container: Element) => container.querySelector('[data-testid="owner"]')?.textContent;
 
 describe('Input', () => {
 	it('renders one bare input wearing the input class and carrying the native attributes and value', () => {
@@ -23,10 +26,10 @@ describe('Input', () => {
 		});
 
 		expect(container.children).toHaveLength(1);
-		expect(input(container).classList).toContain('input');
-		expect(input(container).type).toBe('email');
-		expect(input(container).placeholder).toBe('you@viam.com');
-		expect(input(container).value).toBe('hi@viam.com');
+		expect(queryInput(container).classList).toContain('input');
+		expect(queryInput(container).type).toBe('email');
+		expect(queryInput(container).placeholder).toBe('you@viam.com');
+		expect(queryInput(container).value).toBe('hi@viam.com');
 	});
 
 	it('draws the shared focus ring on keyboard focus', async () => {
@@ -35,12 +38,13 @@ describe('Input', () => {
 		await userEvent.click(container);
 		await userEvent.tab();
 
-		const field = input(container);
+		const field = queryInput(container);
 		expect(document.activeElement).toBe(field);
 		expect(
 			getComputedStyle(field).outlineStyle,
 			'the keyboard-focused field draws an outline'
 		).toBe('solid');
+
 		expect(getComputedStyle(field).outlineWidth).toBe('2px');
 		expect(getComputedStyle(field).outlineOffset).toBe('2px');
 	});
@@ -55,14 +59,14 @@ describe('Input', () => {
 		await userEvent.click(container);
 		await userEvent.tab();
 
-		expect(getComputedStyle(input(container)).boxShadow).toBe('none');
-		expect(getComputedStyle(input(container)).outlineStyle).toBe('solid');
+		expect(getComputedStyle(queryInput(container)).boxShadow).toBe('none');
+		expect(getComputedStyle(queryInput(container)).outlineStyle).toBe('solid');
 	});
 
 	it('takes its width from a consumer class', () => {
 		const { container } = render(Input, { props: { 'aria-label': 'Name', class: 'w-64' } });
 
-		expect(getComputedStyle(input(container)).width).toBe('256px');
+		expect(getComputedStyle(queryInput(container)).width).toBe('256px');
 	});
 
 	it.each([
@@ -76,30 +80,39 @@ describe('Input', () => {
 		({ state, dataState, invalid }) => {
 			const { container } = render(Input, { props: { 'aria-label': 'Name', state } });
 
-			expect(input(container).getAttribute('data-field-state')).toBe(dataState);
-			expect(input(container).getAttribute('aria-invalid')).toBe(invalid);
+			expect(queryInput(container).getAttribute('data-field-state')).toBe(dataState);
+			expect(queryInput(container).getAttribute('aria-invalid')).toBe(invalid);
 		}
 	);
 
 	it('takes the danger border in the error state', () => {
 		const { container } = render(Input, { props: { 'aria-label': 'Name', state: 'error' } });
 
-		expect(borderColor(input(container))).toBe(colorOf('border-danger-dark', 'borderTopColor'));
+		expect(readBorderColor(queryInput(container))).toBe(
+			resolveUtilityColor('border-danger-dark', 'borderTopColor')
+		);
 	});
 
 	it('disables the input and paints the disabled background', () => {
 		const { container } = render(Input, { props: { 'aria-label': 'Name', disabled: true } });
 
-		expect(input(container).disabled, 'native disabled attribute').toBe(true);
-		expect(backgroundColor(input(container))).toBe(colorOf('bg-disabled-light', 'backgroundColor'));
+		expect(queryInput(container).disabled, 'native disabled attribute').toBe(true);
+		expect(readBackgroundColor(queryInput(container))).toBe(
+			resolveUtilityColor('bg-disabled-light', 'backgroundColor')
+		);
 	});
 
 	it('marks the input readonly with the muted background and no visible border', () => {
 		const { container } = render(Input, { props: { 'aria-label': 'Name', readonly: true } });
 
-		expect(input(container).readOnly, 'native readonly attribute').toBe(true);
-		expect(backgroundColor(input(container))).toBe(colorOf('bg-light', 'backgroundColor'));
-		expect(borderColor(input(container))).toBe(colorOf('border-transparent', 'borderTopColor'));
+		expect(queryInput(container).readOnly, 'native readonly attribute').toBe(true);
+		expect(readBackgroundColor(queryInput(container))).toBe(
+			resolveUtilityColor('bg-light', 'backgroundColor')
+		);
+
+		expect(readBorderColor(queryInput(container))).toBe(
+			resolveUtilityColor('border-transparent', 'borderTopColor')
+		);
 	});
 
 	it('paints the disabled fill, not the readonly one, on a readonly input with aria-disabled', () => {
@@ -107,9 +120,12 @@ describe('Input', () => {
 			props: { 'aria-label': 'Name', readonly: true, 'aria-disabled': 'true' }
 		});
 
-		expect(input(container).readOnly, 'native readonly attribute').toBe(true);
-		expect(backgroundColor(input(container))).toBe(colorOf('bg-disabled-light', 'backgroundColor'));
-		expect(getComputedStyle(input(container)).cursor).toBe('not-allowed');
+		expect(queryInput(container).readOnly, 'native readonly attribute').toBe(true);
+		expect(readBackgroundColor(queryInput(container))).toBe(
+			resolveUtilityColor('bg-disabled-light', 'backgroundColor')
+		);
+
+		expect(getComputedStyle(queryInput(container)).cursor).toBe('not-allowed');
 	});
 
 	it('forwards native handlers such as oninput', async () => {
@@ -118,7 +134,7 @@ describe('Input', () => {
 			props: { 'aria-label': 'Name', oninput: (event) => (typed = event.currentTarget.value) }
 		});
 
-		await userEvent.click(input(container));
+		await userEvent.click(queryInput(container));
 		await userEvent.keyboard('hi');
 
 		expect(typed).toBe('hi');
@@ -127,21 +143,21 @@ describe('Input', () => {
 	it('two-way: bind:value keeps the owner in sync', async () => {
 		const { container } = render(BoundInput);
 
-		await userEvent.click(input(container));
+		await userEvent.click(queryInput(container));
 		await userEvent.keyboard('hi');
 
-		expect(owner(container)).toBe('hi');
+		expect(readOwner(container)).toBe('hi');
 	});
 
 	it('two-way: typing updates an owner that starts undefined, and clearing yields an empty string', async () => {
 		const { container } = render(UndefinedInput);
 
-		await userEvent.click(input(container));
+		await userEvent.click(queryInput(container));
 		await userEvent.keyboard('hi');
-		expect(owner(container), 'after typing').toBe('"hi"');
+		expect(readOwner(container), 'after typing').toBe('"hi"');
 
 		await userEvent.keyboard('{Backspace}{Backspace}');
-		expect(owner(container), 'after clearing').toBe('""');
+		expect(readOwner(container), 'after clearing').toBe('""');
 	});
 
 	it.each([
@@ -150,10 +166,10 @@ describe('Input', () => {
 	])('controlled: a function-binding setter $mode typing', async ({ accept, shown }) => {
 		const { container } = render(ControlledInput, { props: { accept } });
 
-		await userEvent.click(input(container));
+		await userEvent.click(queryInput(container));
 		await userEvent.keyboard('hi');
 
-		expect(input(container).value).toBe(shown);
-		expect(owner(container)).toBe(shown);
+		expect(queryInput(container).value).toBe(shown);
+		expect(readOwner(container)).toBe(shown);
 	});
 });

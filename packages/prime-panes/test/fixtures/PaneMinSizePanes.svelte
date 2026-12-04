@@ -17,9 +17,9 @@
 </script>
 
 <div style="width: 800px; height: 600px">
-	<Panes bind:layout {paneMinSize} paneLabel={(node) => node.data.label} class="size-full">
+	<Panes bind:layout class="size-full" {paneMinSize} paneLabel={(node) => node.data.label}>
 		{#snippet pane(node)}
-			<section aria-label={node.data.label} data-pane-id={node.id} class="size-full">
+			<section aria-label={node.data.label} class="size-full" data-pane-id={node.id}>
 				{node.data.label}
 			</section>
 		{/snippet}

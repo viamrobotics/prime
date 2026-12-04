@@ -43,12 +43,6 @@ Built on [bits-ui `Combobox`](https://bits-ui.com/docs/components/combobox).
 		 */
 		items?: SelectOption[];
 
-		/** The selected value. Two-way bindable. */
-		value?: string;
-
-		/** The text typed since the list last opened, `''` while it is closed. Two-way bindable. */
-		query?: string;
-
 		/**
 		 * Decides whether an option stays in the list for the typed text. The default keeps options
 		 * whose label contains the trimmed text, ignoring case.
@@ -67,6 +61,12 @@ Built on [bits-ui `Combobox`](https://bits-ui.com/docs/components/combobox).
 		// `allowDeselect` is bits-ui's name. No native or standard name exists to prefer.
 		/** Allow picking the selected item again to clear it. @default false */
 		allowDeselect?: boolean;
+
+		/** The selected value. Two-way bindable. */
+		value?: string;
+
+		/** The text typed since the list last opened, `''` while it is closed. Two-way bindable. */
+		query?: string;
 
 		/** The `Combobox.*` parts. */
 		children?: Snippet;
@@ -100,11 +100,14 @@ Built on [bits-ui `Combobox`](https://bits-ui.com/docs/components/combobox).
 			value ??
 			''
 	);
+
 	const text = $derived(isTyping ? (query ?? '') : label);
 
 	const combobox = provideCombobox({
 		items: () => items,
 		filter: () => filter,
+		text: () => text,
+		required: () => isRequired,
 		query: {
 			get: () => query ?? '',
 			set: (next) => {
@@ -112,39 +115,37 @@ Built on [bits-ui `Combobox`](https://bits-ui.com/docs/components/combobox).
 				isTyping = true;
 				isOpen = true;
 			}
-		},
-		text: () => text,
-		required: () => isRequired
+		}
 	});
 
-	const select = (next: string) => {
+	function select(next: string) {
 		const option = items?.find((item) => item.value === next);
 		value = next;
 		if (value === next) picked = option;
-	};
+	}
 
-	const setOpen = (next: boolean) => {
+	function setOpen(next: boolean) {
 		isOpen = next;
 		isTyping = false;
 		query = '';
-	};
+	}
 </script>
 
 <Combobox.Root
 	bind:value={() => value ?? '', select}
 	bind:open={() => isOpen, setOpen}
+	type="single"
 	inputValue={text}
 	{items}
 	{name}
 	{allowDeselect}
 	disabled={isDisabled}
 	required={isRequired}
-	type="single"
 >
 	{@render children?.()}
 </Combobox.Root>
 
-<div role="status" class="sr-only">
+<div class="sr-only" role="status">
 	{#if isOpen && combobox.matches.length === 0 && combobox.emptyMessage}
 		{@render combobox.emptyMessage()}
 	{/if}

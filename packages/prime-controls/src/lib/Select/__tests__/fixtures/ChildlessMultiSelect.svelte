@@ -16,17 +16,17 @@
 
 {#if 'label' in naming}
 	<MultiSelect
-		{items}
 		bind:value
 		label={naming.label}
+		{items}
 		hint={naming.hint}
 		placeholder="Pick modes"
 	/>
 {:else}
 	<MultiSelect
-		{items}
 		bind:value
 		aria-label={naming.ariaLabel}
+		{items}
 		hint={naming.hint}
 		placeholder="Pick modes"
 	/>

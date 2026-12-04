@@ -3,8 +3,7 @@ import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 
 import CustomRowsTree from '../../../../test/fixtures/CustomRowsTree.svelte';
-
-const itemOf = (name: string) => page.getByRole('treeitem', { name, exact: true });
+import { queryItem } from '../../../../test/locators.ts';
 
 describe('Tree custom rows', () => {
 	it('renders the root rows through the children snippet', async () => {
@@ -30,9 +29,9 @@ describe('Tree custom rows', () => {
 	it('keeps the ARIA position of a row placed by Tree.Row', async () => {
 		render(CustomRowsTree);
 
-		await expect.element(itemOf('Readme')).toHaveAttribute('aria-level', '2');
-		await expect.element(itemOf('Readme')).toHaveAttribute('aria-posinset', '1');
-		await expect.element(itemOf('Readme')).toHaveAttribute('aria-setsize', '2');
+		await expect.element(queryItem('Readme')).toHaveAttribute('aria-level', '2');
+		await expect.element(queryItem('Readme')).toHaveAttribute('aria-posinset', '1');
+		await expect.element(queryItem('Readme')).toHaveAttribute('aria-setsize', '2');
 	});
 
 	it('moves focus on ArrowDown in node order, not in the order the snippet placed the rows', async () => {
@@ -43,13 +42,13 @@ describe('Tree custom rows', () => {
 
 		await userEvent.keyboard('{ArrowDown}');
 
-		await expect.element(itemOf('Readme')).toHaveFocus();
+		await expect.element(queryItem('Readme')).toHaveFocus();
 	});
 
 	it('shows the snippet placeholder for a branch with no children', async () => {
 		render(CustomRowsTree);
 
-		await itemOf('Empty').getByText('>').first().click();
+		await queryItem('Empty').getByText('>').first().click();
 
 		await expect.element(page.getByTestId('placeholder-empty')).toHaveTextContent('Nothing here');
 	});

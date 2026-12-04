@@ -3,10 +3,18 @@ import type { LayoutNode, PaneNode, StackNode } from '../layout.ts';
 import { findNode } from '../tree.ts';
 
 import { findStack, findStackHolding, listPanes, listSlots } from './list-panes.ts';
-import { shownPaneId } from './shown-pane.ts';
-import type { DragSource, DropTarget } from './usePanes.svelte.ts';
+import { findShownPaneId } from './shown-pane.ts';
+import type { DragSource } from './drag-source.ts';
 
 const MIN_PANES_TO_MOVE = 2;
+
+export interface DropTarget {
+	// For a reorder within a stack, the moving pane itself.
+	targetId: string;
+	region: DropRegion;
+	// For `stack`, omitted means the end of the target's tab order.
+	index?: number;
+}
 
 // A pane dragged over a slot it is alone in reads as center. Over its own stack it places beside the rest of the stack, through a stack-mate.
 export function resolveDropTarget(
@@ -28,26 +36,6 @@ export function resolveDropTarget(
 	}
 }
 
-function resolvePaneDrop(
-	source: DragSource,
-	node: PaneNode<unknown>,
-	stack: StackNode<unknown> | undefined,
-	region: DropRegion,
-	index: number | undefined
-): DropTarget | undefined {
-	const isSourcePane = (pane: PaneNode<unknown>) => pane.id === source.id;
-	if (stack?.panes.some(isSourcePane)) {
-		if (region === 'center') return undefined;
-		if (region === 'stack') return { targetId: source.id, region, index };
-
-		const stackMate = stack.panes.find((pane) => !isSourcePane(pane))!;
-		return { targetId: stackMate.id, region };
-	}
-
-	if (node.id === source.id) return { targetId: node.id, region: 'center' };
-	return { targetId: node.id, region, index };
-}
-
 export function hasDestination<TData>(
 	root: LayoutNode<TData> | undefined,
 	source: DragSource
@@ -64,7 +52,7 @@ export function hasDestination<TData>(
 	}
 }
 
-export function paneIdToSkip<TData>(
+export function findSkippedPaneId<TData>(
 	root: LayoutNode<TData> | undefined,
 	source: DragSource | undefined
 ): string | undefined {
@@ -73,7 +61,7 @@ export function paneIdToSkip<TData>(
 	switch (source.type) {
 		case 'stack': {
 			const movingStack = findStack(root, source.id);
-			return movingStack && shownPaneId(movingStack);
+			return movingStack && findShownPaneId(movingStack);
 		}
 		case 'pane':
 			// The own slot of a stacked moving pane is a destination, so arrows may land on it.
@@ -103,4 +91,27 @@ export function isInWindow<TData>(root: LayoutNode<TData> | undefined, nodeId: s
 		default:
 			return root satisfies never;
 	}
+}
+
+function resolvePaneDrop(
+	source: DragSource,
+	node: PaneNode<unknown>,
+	stack: StackNode<unknown> | undefined,
+	region: DropRegion,
+	index: number | undefined
+): DropTarget | undefined {
+	function isSourcePane(pane: PaneNode<unknown>) {
+		return pane.id === source.id;
+	}
+
+	if (stack?.panes.some(isSourcePane)) {
+		if (region === 'center') return undefined;
+		if (region === 'stack') return { targetId: source.id, region, index };
+
+		const stackMate = stack.panes.find((pane) => !isSourcePane(pane))!;
+		return { targetId: stackMate.id, region };
+	}
+
+	if (node.id === source.id) return { targetId: node.id, region: 'center' };
+	return { targetId: node.id, region, index };
 }

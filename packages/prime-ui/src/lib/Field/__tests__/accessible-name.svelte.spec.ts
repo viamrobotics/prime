@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 
+import { waitForTimers } from '../../../../test/waits.ts';
 import NamedWidget from './fixtures/NamedWidget.svelte';
 
 const controls = [
@@ -28,8 +29,6 @@ const cases = controls.flatMap(({ control, labelable }) =>
 		.map(({ naming, warnings }) => ({ control, naming, warnings }))
 );
 
-const settle = () => new Promise((resolve) => setTimeout(resolve));
-
 describe('widget accessible name warning', () => {
 	afterEach(async () => {
 		vi.restoreAllMocks();
@@ -42,7 +41,7 @@ describe('widget accessible name warning', () => {
 			const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 
 			render(NamedWidget, { props: { control, naming } });
-			await settle();
+			await waitForTimers();
 
 			expect(
 				warn.mock.calls.filter(

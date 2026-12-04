@@ -16,5 +16,6 @@ import type { CodeSnippetLanguage } from './language.ts';
 import Prism from './prism.ts';
 
 /** Highlights `code` as `language` into HTML made of prism's `token` spans. */
-export const highlight = (code: string, language: CodeSnippetLanguage): string =>
-	Prism.highlight(code, Prism.languages[language], language);
+export function highlight(code: string, language: CodeSnippetLanguage): string {
+	return Prism.highlight(code, Prism.languages[language], language);
+}

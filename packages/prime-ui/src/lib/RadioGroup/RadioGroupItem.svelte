@@ -41,16 +41,17 @@ appears under it only while the item is checked. With either, `class` lands on a
 	import { RadioGroup } from 'bits-ui';
 
 	import Icon from '../Icon/Icon.svelte';
+	import { ITEM_CLASSES } from './radio-group-item.ts';
 
 	interface Props extends Omit<HTMLButtonAttributes, 'value'> {
 		/** The value this item selects when chosen. */
 		value: string;
 
-		/** Replaces the radio icon. Receives `{ checked }`. */
-		indicator?: Snippet<[{ checked: boolean }]>;
-
 		/** Text under the label, which the radio's accessible description reads. */
 		description?: string;
+
+		/** Replaces the radio icon. Receives `{ checked }`. */
+		indicator?: Snippet<[{ checked: boolean }]>;
 
 		/** Content under the label, rendered only while this item is checked. */
 		details?: Snippet;
@@ -71,11 +72,6 @@ appears under it only while the item is checked. With either, `class` lands on a
 
 	const uid = $props.id();
 	const itemId = $derived(id ?? uid);
-
-	const itemClasses = [
-		'group inline-flex items-center gap-2 text-sm focus-ring',
-		'cursor-pointer text-default data-disabled:cursor-not-allowed data-disabled:text-disabled-dark'
-	];
 </script>
 
 {#snippet content({ checked }: { checked: boolean })}
@@ -83,11 +79,11 @@ appears under it only while the item is checked. With either, `class` lands on a
 		{@render indicator({ checked })}
 	{:else}
 		<Icon
-			icon={checked ? mdiRadioboxMarked : mdiRadioboxBlank}
 			class={[
 				'group-aria-invalid:text-danger-dark group-data-disabled:text-disabled-dark',
 				{ 'text-default': checked, 'text-subtle-2': !checked }
 			]}
+			icon={checked ? mdiRadioboxMarked : mdiRadioboxBlank}
 		/>
 	{/if}
 	{@render label?.()}
@@ -96,7 +92,7 @@ appears under it only while the item is checked. With either, `class` lands on a
 {#if description || details}
 	{@const descriptionId = description ? `${itemId}-description` : undefined}
 	{@const describedByIds = [descriptionId, describedBy].filter(Boolean).join(' ') || undefined}
-	<RadioGroup.Item {value} {disabled} {...restProps} id={itemId} class={itemClasses}>
+	<RadioGroup.Item {value} {disabled} {...restProps} id={itemId} class={ITEM_CLASSES}>
 		{#snippet child({ props, checked })}
 			<div class={['flex flex-col', extraClasses]}>
 				<button {...props} aria-describedby={describedByIds}>
@@ -118,9 +114,9 @@ appears under it only while the item is checked. With either, `class` lands on a
 		{value}
 		{disabled}
 		{...restProps}
-		aria-describedby={describedBy}
 		id={itemId}
-		class={[itemClasses, extraClasses]}
+		class={[ITEM_CLASSES, extraClasses]}
+		aria-describedby={describedBy}
 	>
 		{#snippet children({ checked })}
 			{@render content({ checked })}

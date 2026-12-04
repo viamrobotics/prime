@@ -30,9 +30,9 @@ A marker drawn as an arrow that points along `rotation`, for a heading on the en
 
 <div bind:this={element} class="size-7.5">
 	<svg
+		class="size-full fill-success-dark stroke-white stroke-2"
 		viewBox="0 0 24 24"
 		aria-hidden="true"
-		class="size-full fill-success-dark stroke-white stroke-2"
 	>
 		<path d="M12,2L4.5,20.29L5.21,21L12,18L18.79,21L19.5,20.29L12,2Z" />
 	</svg>

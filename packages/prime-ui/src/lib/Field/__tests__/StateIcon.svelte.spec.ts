@@ -2,11 +2,10 @@ import { mdiAlert, mdiAlertCircle, mdiInformation } from '@mdi/js';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 
-import { colorOf, textColor } from '../../../../test/computed-style.ts';
+import { resolveUtilityColor, readTextColor } from '../../../../test/computed-style.ts';
+import { readIconPath } from '../../../../test/readouts.ts';
 import StateIcon from '../StateIcon.svelte';
 import StateIconField from './fixtures/StateIconField.svelte';
-
-const iconPath = (container: Element) => container.querySelector('svg path')?.getAttribute('d');
 
 describe('Field.StateIcon', () => {
 	it.each([
@@ -16,8 +15,10 @@ describe('Field.StateIcon', () => {
 	] as const)('shows the $state icon in $color for a $state field', ({ state, icon, color }) => {
 		const { container } = render(StateIconField, { props: { state } });
 
-		expect(iconPath(container)).toBe(icon);
-		expect(textColor(container.querySelector('svg')!)).toBe(colorOf(color, 'color'));
+		expect(readIconPath(container)).toBe(icon);
+		expect(readTextColor(container.querySelector('svg')!)).toBe(
+			resolveUtilityColor(color, 'color')
+		);
 	});
 
 	it('renders nothing for the none state', () => {
@@ -30,15 +31,16 @@ describe('Field.StateIcon', () => {
 		const { container } = render(StateIconField, {
 			props: { state: 'error', iconClass: 'size-6' }
 		});
+
 		const svg = container.querySelector('svg')!;
 
 		expect(getComputedStyle(svg).width).toBe('24px');
-		expect(textColor(svg)).toBe(colorOf('text-danger-dark', 'color'));
+		expect(readTextColor(svg)).toBe(resolveUtilityColor('text-danger-dark', 'color'));
 	});
 
 	it('uses its own state when standalone', () => {
 		const { container } = render(StateIcon, { props: { state: 'warn' } });
 
-		expect(iconPath(container)).toBe(mdiAlert);
+		expect(readIconPath(container)).toBe(mdiAlert);
 	});
 });

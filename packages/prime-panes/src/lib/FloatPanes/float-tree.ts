@@ -1,7 +1,7 @@
 import type { FloatEntry, FloatNode, FloatRect, LayoutNode } from '../layout.ts';
-import { childrenOf, isContainer, removeChild } from '../node-kind.ts';
+import { listChildren, isContainer, removeChild } from '../node-kind.ts';
 import { findNode, removeFound, replaceAtPath, type FoundNode, type PathStep } from '../tree.ts';
-import { floatChildIndex } from './float-adapter.ts';
+import { computeFloatChildIndex } from './float-adapter.ts';
 
 interface FoundEntry<TData> {
 	float: FloatNode<TData>;
@@ -10,109 +10,9 @@ interface FoundEntry<TData> {
 	entryIndex: number;
 }
 
-function findEntryInFloat<TData>(
-	node: LayoutNode<TData>,
-	entryId: string,
-	path: PathStep<TData>[]
-): FoundEntry<TData> | undefined {
-	switch (node.type) {
-		case 'float': {
-			const entryIndex = node.floats.findIndex((candidate) => candidate.id === entryId);
-			if (entryIndex === -1) return undefined;
-			return { float: node, floatPath: path, entry: node.floats[entryIndex]!, entryIndex };
-		}
-		case 'pane':
-		case 'split':
-		case 'stack':
-			return undefined;
-		default:
-			return node satisfies never;
-	}
-}
-
-// Entries are not nodes, so `findNode` never returns one.
-function findEntry<TData>(
-	node: LayoutNode<TData>,
-	entryId: string,
-	path: PathStep<TData>[] = []
-): FoundEntry<TData> | undefined {
-	const own = findEntryInFloat(node, entryId, path);
-	if (own) return own;
-
-	if (!isContainer(node)) return undefined;
-	for (const [index, child] of childrenOf(node).entries()) {
-		const found = findEntry(child, entryId, [...path, { parent: node, index }]);
-		if (found) return found;
-	}
-	return undefined;
-}
-
-function isWholeEntryContentOf<TData>(source: FoundNode<TData>, hostId: string): boolean {
-	const parentStep = source.path.at(-1);
-	return (
-		parentStep?.parent.type === 'float' &&
-		parentStep.parent.id === hostId &&
-		parentStep.index >= floatChildIndex(parentStep.parent, 0)
-	);
-}
-
 interface RemainingHost<TData> {
 	node: LayoutNode<TData> | undefined;
 	path: PathStep<TData>[];
-}
-
-// `node` is `undefined` when the source was all of the host.
-function hostWithout<TData>(
-	host: FoundNode<TData>,
-	source: FoundNode<TData>
-): RemainingHost<TData> {
-	if (findNode(host.node, source.node.id)) {
-		const pathInHost = source.path.slice(host.path.length);
-		return { node: removeFound({ node: source.node, path: pathInHost }), path: host.path };
-	}
-	return findNode(removeFound(source)!, host.node.id)!;
-}
-
-function withEntry<TData>(
-	host: LayoutNode<TData> | undefined,
-	entry: FloatEntry<TData>,
-	newFloatId: string
-): FloatNode<TData> {
-	if (!host) return { type: 'float', id: newFloatId, base: undefined, floats: [entry] };
-
-	switch (host.type) {
-		case 'float':
-			return { ...host, floats: [...host.floats, entry] };
-		case 'pane':
-		case 'split':
-		case 'stack':
-			return { type: 'float', id: newFloatId, base: host, floats: [entry] };
-		default:
-			return host satisfies never;
-	}
-}
-
-function floatSource<TData>(
-	root: LayoutNode<TData> | undefined,
-	sourceId: string,
-	sourceType: 'pane' | 'stack',
-	rect: FloatRect,
-	newEntryId: string,
-	newFloatId: string,
-	hostId: string | undefined
-): LayoutNode<TData> | undefined {
-	if (!root) return undefined;
-
-	const source = findNode(root, sourceId);
-	if (source?.node.type !== sourceType) return root;
-
-	const host = findNode(root, hostId ?? root.id);
-	if (!host || findNode(source.node, host.node.id)) return root;
-	if (isWholeEntryContentOf(source, host.node.id)) return root;
-
-	const entry: FloatEntry<TData> = { id: newEntryId, rect, content: source.node };
-	const remainingHost = hostWithout(host, source);
-	return replaceAtPath(remainingHost.path, withEntry(remainingHost.node, entry, newFloatId));
 }
 
 /**
@@ -136,7 +36,7 @@ export function floatPane<TData>(
 	newFloatId: string,
 	hostId?: string
 ): LayoutNode<TData> | undefined {
-	return floatSource(root, paneId, 'pane', rect, newEntryId, newFloatId, hostId);
+	return floatSlot(root, paneId, 'pane', rect, newEntryId, newFloatId, hostId);
 }
 
 /**
@@ -153,7 +53,7 @@ export function floatStack<TData>(
 	newFloatId: string,
 	hostId?: string
 ): LayoutNode<TData> | undefined {
-	return floatSource(root, stackId, 'stack', rect, newEntryId, newFloatId, hostId);
+	return floatSlot(root, stackId, 'stack', rect, newEntryId, newFloatId, hostId);
 }
 
 /**
@@ -222,7 +122,113 @@ export function removeFloat<TData>(
 	const found = findEntry(root, entryId);
 	if (!found) return root;
 
-	const replacement = removeChild(found.float, floatChildIndex(found.float, found.entryIndex));
+	const replacement = removeChild(
+		found.float,
+		computeFloatChildIndex(found.float, found.entryIndex)
+	);
+
 	if (replacement) return replaceAtPath(found.floatPath, replacement);
 	return removeFound({ node: found.float, path: found.floatPath });
+}
+
+function findEntryInFloat<TData>(
+	node: LayoutNode<TData>,
+	entryId: string,
+	path: PathStep<TData>[]
+): FoundEntry<TData> | undefined {
+	switch (node.type) {
+		case 'float': {
+			const entryIndex = node.floats.findIndex((candidate) => candidate.id === entryId);
+			if (entryIndex === -1) return undefined;
+			return { float: node, floatPath: path, entry: node.floats[entryIndex]!, entryIndex };
+		}
+		case 'pane':
+		case 'split':
+		case 'stack':
+			return undefined;
+		default:
+			return node satisfies never;
+	}
+}
+
+// Entries are not nodes, so `findNode` never returns one.
+function findEntry<TData>(
+	node: LayoutNode<TData>,
+	entryId: string,
+	path: PathStep<TData>[] = []
+): FoundEntry<TData> | undefined {
+	const own = findEntryInFloat(node, entryId, path);
+	if (own) return own;
+
+	if (!isContainer(node)) return undefined;
+	for (const [index, child] of listChildren(node).entries()) {
+		const found = findEntry(child, entryId, [...path, { parent: node, index }]);
+		if (found) return found;
+	}
+
+	return undefined;
+}
+
+function isWholeEntryContent<TData>(source: FoundNode<TData>, hostId: string): boolean {
+	const parentStep = source.path.at(-1);
+	return (
+		parentStep?.parent.type === 'float' &&
+		parentStep.parent.id === hostId &&
+		parentStep.index >= computeFloatChildIndex(parentStep.parent, 0)
+	);
+}
+
+// `node` is `undefined` when the source was all of the host.
+function removeFromHost<TData>(
+	host: FoundNode<TData>,
+	source: FoundNode<TData>
+): RemainingHost<TData> {
+	if (findNode(host.node, source.node.id)) {
+		const pathInHost = source.path.slice(host.path.length);
+		return { node: removeFound({ node: source.node, path: pathInHost }), path: host.path };
+	}
+
+	return findNode(removeFound(source)!, host.node.id)!;
+}
+
+function addEntry<TData>(
+	host: LayoutNode<TData> | undefined,
+	entry: FloatEntry<TData>,
+	newFloatId: string
+): FloatNode<TData> {
+	if (!host) return { type: 'float', id: newFloatId, base: undefined, floats: [entry] };
+
+	switch (host.type) {
+		case 'float':
+			return { ...host, floats: [...host.floats, entry] };
+		case 'pane':
+		case 'split':
+		case 'stack':
+			return { type: 'float', id: newFloatId, base: host, floats: [entry] };
+		default:
+			return host satisfies never;
+	}
+}
+
+function floatSlot<TData>(
+	root: LayoutNode<TData> | undefined,
+	sourceId: string,
+	sourceType: 'pane' | 'stack',
+	rect: FloatRect,
+	newEntryId: string,
+	newFloatId: string,
+	hostId: string | undefined
+): LayoutNode<TData> | undefined {
+	if (!root) return undefined;
+
+	const source = findNode(root, sourceId);
+	if (source?.node.type !== sourceType) return root;
+
+	const host = findNode(root, hostId ?? root.id);
+	if (!host || findNode(source.node, host.node.id)) return root;
+	if (isWholeEntryContent(source, host.node.id)) return root;
+
+	const entry: FloatEntry<TData> = { id: newEntryId, rect, content: source.node };
+	const remainingHost = removeFromHost(host, source);
+	return replaceAtPath(remainingHost.path, addEntry(remainingHost.node, entry, newFloatId));
 }

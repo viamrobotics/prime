@@ -9,25 +9,31 @@ import PanelStack from './fixtures/PanelStack.svelte';
 const GRID_WIDTH = 400;
 const COLUMN_GAP = 8;
 
-const leftOf = (element: Element) => element.getBoundingClientRect().left;
-const frame = (name: string) =>
-	page.getByRole('spinbutton', { name, exact: true }).element().parentElement!;
+function measureLeft(element: Element) {
+	return element.getBoundingClientRect().left;
+}
 
-const controlLefts = () => ({
-	RPM: leftOf(frame('RPM')),
-	Offset: leftOf(frame('Offset')),
-	Power: leftOf(page.getByRole('slider', { name: 'Power' }).element()),
-	Note: leftOf(page.getByRole('textbox').element()),
-	Mode: leftOf(page.getByRole('radiogroup', { name: 'Mode' }).element()),
-	Unnamed: leftOf(frame('Unnamed'))
-});
+function queryFrame(name: string) {
+	return page.getByRole('spinbutton', { name, exact: true }).element().parentElement!;
+}
+
+function measureControlLefts() {
+	return {
+		RPM: measureLeft(queryFrame('RPM')),
+		Offset: measureLeft(queryFrame('Offset')),
+		Power: measureLeft(page.getByRole('slider', { name: 'Power' }).element()),
+		Note: measureLeft(page.getByRole('textbox').element()),
+		Mode: measureLeft(page.getByRole('radiogroup', { name: 'Mode' }).element()),
+		Unnamed: measureLeft(queryFrame('Unnamed'))
+	};
+}
 
 describe('field-grid', () => {
 	it('starts every control at the right edge of the widest label', async () => {
 		render(FieldGridStack, { props: { longLabel: 'Revolutions per minute' } });
 		await document.fonts.ready;
 
-		const lefts = controlLefts();
+		const lefts = measureControlLefts();
 		const labelRight = page
 			.getByText('Revolutions per minute')
 			.element()
@@ -44,6 +50,7 @@ describe('field-grid', () => {
 		render(FieldGridStack, {
 			props: { longLabel: 'A label far too long to sit on one line beside its text field' }
 		});
+
 		await document.fonts.ready;
 
 		const grid = page.getByTestId('grid').element().getBoundingClientRect();
@@ -52,10 +59,11 @@ describe('field-grid', () => {
 			.element()
 			.getBoundingClientRect();
 
-		expect(leftOf(frame('RPM')) - grid.left, 'the 40% label column plus the 8 px gap').toBeCloseTo(
-			GRID_WIDTH * 0.4 + COLUMN_GAP,
-			0
-		);
+		expect(
+			measureLeft(queryFrame('RPM')) - grid.left,
+			'the 40% label column plus the 8 px gap'
+		).toBeCloseTo(GRID_WIDTH * 0.4 + COLUMN_GAP, 0);
+
 		expect(label.height, 'the long label wraps onto more than one 16 px line').toBeGreaterThan(16);
 	});
 
@@ -63,14 +71,14 @@ describe('field-grid', () => {
 		render(FieldGridStack, { props: { longLabel: 'Note' } });
 		await document.fonts.ready;
 
-		expect(leftOf(frame('Offset'))).toBe(leftOf(frame('RPM')));
+		expect(measureLeft(queryFrame('Offset'))).toBe(measureLeft(queryFrame('RPM')));
 	});
 
 	it("joins a field's action to its frame, on the frame's row", async () => {
 		render(FieldGridStack, { props: { longLabel: 'Note' } });
 		await document.fonts.ready;
 
-		const offset = frame('Offset').getBoundingClientRect();
+		const offset = queryFrame('Offset').getBoundingClientRect();
 		const reset = page
 			.getByRole('button', { name: 'Reset offset' })
 			.element()
@@ -85,7 +93,7 @@ describe('field-grid', () => {
 		await document.fonts.ready;
 
 		const range = page.getByRole('slider', { name: 'Power' }).element().getBoundingClientRect();
-		const readout = frame('Power').getBoundingClientRect();
+		const readout = queryFrame('Power').getBoundingClientRect();
 
 		expect(readout.left, 'the readout follows the range').toBeGreaterThan(range.right);
 		expect(readout.top, 'the readout sits on the range row').toBeLessThan(range.bottom);
@@ -106,13 +114,13 @@ describe('field-grid', () => {
 		render(PanelStack);
 		await document.fonts.ready;
 
-		expect(leftOf(frame('RPM'))).toBe(leftOf(page.getByRole('textbox').element()));
+		expect(measureLeft(queryFrame('RPM'))).toBe(measureLeft(page.getByRole('textbox').element()));
 	});
 
 	it('lines up the fields a Folder stacks', async () => {
 		render(PanelStack);
 		await document.fonts.ready;
 
-		expect(leftOf(frame('Gain'))).toBe(leftOf(frame('Zero offset')));
+		expect(measureLeft(queryFrame('Gain'))).toBe(measureLeft(queryFrame('Zero offset')));
 	});
 });

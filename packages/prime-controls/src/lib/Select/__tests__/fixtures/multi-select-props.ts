@@ -2,8 +2,6 @@ import type { ComponentProps, Snippet } from 'svelte';
 
 import type { MultiSelect } from '../../multi-select.ts';
 
-type MultiSelectProps = ComponentProps<typeof MultiSelect>;
-
 declare const parts: Snippet;
 
 export const composed: MultiSelectProps = { children: parts };
@@ -34,3 +32,5 @@ export const composedWithLabel: MultiSelectProps = { children: parts, label: 'Mo
 
 // @ts-expect-error the value is a list of strings
 export const singleValue: MultiSelectProps = { label: 'Modes', value: 'move' };
+
+type MultiSelectProps = ComponentProps<typeof MultiSelect>;

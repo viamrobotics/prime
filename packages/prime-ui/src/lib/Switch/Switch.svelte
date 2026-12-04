@@ -21,11 +21,9 @@ Built on [bits-ui `Switch`](https://bits-ui.com/docs/components/switch).
 
 	import { warnIfUnnamed } from '../accessible-name-warning.ts';
 	import { fieldState, FieldStates, type FieldState } from '../Field/state.ts';
-	import { controlName, useField } from '../Field/useField.svelte.ts';
+	import { resolveControlName, useField } from '../Field/useField.svelte.ts';
 
 	interface Props extends Omit<HTMLButtonAttributes, 'children' | 'value'> {
-		/** Checked (on) state. Two-way bindable. @default false */
-		checked?: boolean;
 		/** Value submitted when on and a `name` is given. */
 		value?: string;
 		/** Name for form submission. bits-ui accepts a string only, so `null` is dropped. */
@@ -34,6 +32,8 @@ Built on [bits-ui `Switch`](https://bits-ui.com/docs/components/switch).
 		required?: boolean;
 		/** Contextual state. Defaults to the enclosing field's `state`. */
 		state?: FieldState;
+		/** Checked (on) state. Two-way bindable. @default false */
+		checked?: boolean;
 	}
 
 	let {
@@ -53,7 +53,7 @@ Built on [bits-ui `Switch`](https://bits-ui.com/docs/components/switch).
 	const uid = $props.id();
 	let element = $state<HTMLButtonElement | null>(null);
 
-	const name = $derived(controlName(field, { ariaLabel, ariaLabelledBy }));
+	const name = $derived(resolveControlName(field, { ariaLabel, ariaLabelledBy }));
 
 	$effect(() => {
 		if (element) warnIfUnnamed(element, 'Switch');
@@ -69,6 +69,8 @@ Built on [bits-ui `Switch`](https://bits-ui.com/docs/components/switch).
 	bind:ref={element}
 	bind:checked={() => checked ?? false, (next) => (checked = next)}
 	id={id ?? field?.controlId ?? uid}
+	aria-label={name['aria-label']}
+	aria-labelledby={name['aria-labelledby']}
 	class={[
 		'inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 focus-ring',
 		isDisabled
@@ -80,8 +82,6 @@ Built on [bits-ui `Switch`](https://bits-ui.com/docs/components/switch).
 	required={isRequired}
 	aria-invalid={isError || undefined}
 	aria-describedby={describedBy ?? field?.describedBy}
-	aria-label={name['aria-label']}
-	aria-labelledby={name['aria-labelledby']}
 	{...restProps}
 >
 	<Switch.Thumb

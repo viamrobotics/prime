@@ -19,8 +19,6 @@
 <span data-testid="attempts">{attempts}</span>
 
 <Tree
-	aria-label="Sample"
-	nodes={sampleNodes}
 	bind:expanded={
 		() => expanded,
 		(next) => {
@@ -35,6 +33,8 @@
 			if (allowSelect) selected = next;
 		}
 	}
+	aria-label="Sample"
+	nodes={sampleNodes}
 	{...sampleAccessors}
 >
 	{#snippet node(item, state)}

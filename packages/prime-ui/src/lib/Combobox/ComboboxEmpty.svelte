@@ -28,10 +28,7 @@ message to text with no ids or controls.
 
 	const { class: extraClasses, children, ...restProps }: Props = $props();
 
-	const combobox = useCombobox();
-	if (!combobox) {
-		throw new Error('Combobox.Empty must be rendered inside a Combobox.');
-	}
+	const combobox = useCombobox('Combobox.Empty');
 
 	const isEmpty = $derived(combobox.matches.length === 0);
 
@@ -45,8 +42,8 @@ message to text with no ids or controls.
 
 <div
 	{...restProps}
-	aria-hidden="true"
 	class={[isEmpty && 'px-2 py-1.5', 'text-sm text-subtle-2', extraClasses]}
+	aria-hidden="true"
 >
 	{#if isEmpty}
 		{@render children?.()}
