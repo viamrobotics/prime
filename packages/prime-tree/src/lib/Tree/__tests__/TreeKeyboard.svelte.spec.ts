@@ -5,26 +5,25 @@ import { page, userEvent } from 'vitest/browser';
 import BasicTree from '../../../../test/fixtures/BasicTree.svelte';
 import KeyboardTree from '../../../../test/fixtures/KeyboardTree.svelte';
 import SelectionTree from '../../../../test/fixtures/SelectionTree.svelte';
+import { queryControl, queryItem } from '../../../../test/locators.ts';
 
-const itemOf = (name: string) => page.getByRole('treeitem', { name, exact: true });
-const controlOf = (name: string) => itemOf(name).getByRole('button').first();
-
-const tabStopsInTree = () =>
-	[...document.querySelectorAll<HTMLElement>('[role="tree"] [tabindex="0"]')].map(
+function readTabStops(): (string | undefined)[] {
+	return [...document.querySelectorAll<HTMLElement>('[role="tree"] [tabindex="0"]')].map(
 		(row) => row.dataset.value
 	);
+}
 
-const renderFocusedOnDocs = async (selectionMode?: 'single' | 'multiple') => {
+async function renderFocusedOnDocs(selectionMode?: 'single' | 'multiple') {
 	const screen = render(KeyboardTree, { selectionMode });
-	(controlOf('Docs').element() as HTMLElement).focus();
-	await expect.element(controlOf('Docs')).toHaveFocus();
+	(queryControl('Docs').element() as HTMLElement).focus();
+	await expect.element(queryControl('Docs')).toHaveFocus();
 	return screen;
-};
+}
 
-const expandDocs = async () => {
+async function expandDocs(): Promise<void> {
 	await userEvent.keyboard('{ArrowRight}');
-	await expect.element(itemOf('Docs')).toHaveAttribute('aria-expanded', 'true');
-};
+	await expect.element(queryItem('Docs')).toHaveAttribute('aria-expanded', 'true');
+}
 
 describe('Tree keyboard', () => {
 	it('moves focus to the next visible row on ArrowDown, skipping collapsed children', async () => {
@@ -32,7 +31,7 @@ describe('Tree keyboard', () => {
 
 		await userEvent.keyboard('{ArrowDown}');
 
-		await expect.element(controlOf('Apps')).toHaveFocus();
+		await expect.element(queryControl('Apps')).toHaveFocus();
 	});
 
 	it('moves focus to the previous visible row on ArrowUp', async () => {
@@ -41,7 +40,7 @@ describe('Tree keyboard', () => {
 
 		await userEvent.keyboard('{ArrowUp}');
 
-		await expect.element(controlOf('Docs')).toHaveFocus();
+		await expect.element(queryControl('Docs')).toHaveFocus();
 	});
 
 	it('enters an expanded branch on ArrowDown', async () => {
@@ -50,7 +49,7 @@ describe('Tree keyboard', () => {
 
 		await userEvent.keyboard('{ArrowDown}');
 
-		await expect.element(itemOf('Readme')).toHaveFocus();
+		await expect.element(queryItem('Readme')).toHaveFocus();
 	});
 
 	it('expands a collapsed branch on ArrowRight', async () => {
@@ -58,7 +57,7 @@ describe('Tree keyboard', () => {
 
 		await userEvent.keyboard('{ArrowRight}');
 
-		await expect.element(itemOf('Readme')).toBeVisible();
+		await expect.element(queryItem('Readme')).toBeVisible();
 	});
 
 	it('keeps focus on a collapsed branch that ArrowRight expands', async () => {
@@ -66,8 +65,8 @@ describe('Tree keyboard', () => {
 
 		await userEvent.keyboard('{ArrowRight}');
 
-		await expect.element(itemOf('Readme')).toBeVisible();
-		await expect.element(controlOf('Docs')).toHaveFocus();
+		await expect.element(queryItem('Readme')).toBeVisible();
+		await expect.element(queryControl('Docs')).toHaveFocus();
 	});
 
 	it('moves focus to the first child on ArrowRight over an expanded branch', async () => {
@@ -76,7 +75,7 @@ describe('Tree keyboard', () => {
 
 		await userEvent.keyboard('{ArrowRight}');
 
-		await expect.element(itemOf('Readme')).toHaveFocus();
+		await expect.element(queryItem('Readme')).toHaveFocus();
 	});
 
 	it('collapses an expanded branch on ArrowLeft', async () => {
@@ -85,30 +84,30 @@ describe('Tree keyboard', () => {
 
 		await userEvent.keyboard('{ArrowLeft}');
 
-		await expect.element(itemOf('Docs')).toHaveAttribute('aria-expanded', 'false');
-		await expect.element(itemOf('Readme')).not.toBeInTheDocument();
+		await expect.element(queryItem('Docs')).toHaveAttribute('aria-expanded', 'false');
+		await expect.element(queryItem('Readme')).not.toBeInTheDocument();
 	});
 
 	it('moves focus to the parent on ArrowLeft over a leaf', async () => {
 		await renderFocusedOnDocs();
 		await expandDocs();
 		await userEvent.keyboard('{ArrowDown}');
-		await expect.element(itemOf('Readme')).toHaveFocus();
+		await expect.element(queryItem('Readme')).toHaveFocus();
 
 		await userEvent.keyboard('{ArrowLeft}');
 
-		await expect.element(controlOf('Docs')).toHaveFocus();
+		await expect.element(queryControl('Docs')).toHaveFocus();
 	});
 
 	it('moves focus to the parent on ArrowLeft over a collapsed branch', async () => {
 		await renderFocusedOnDocs();
 		await expandDocs();
 		await userEvent.keyboard('{ArrowDown}{ArrowDown}');
-		await expect.element(controlOf('Guides')).toHaveFocus();
+		await expect.element(queryControl('Guides')).toHaveFocus();
 
 		await userEvent.keyboard('{ArrowLeft}');
 
-		await expect.element(controlOf('Docs')).toHaveFocus();
+		await expect.element(queryControl('Docs')).toHaveFocus();
 	});
 
 	it('moves focus to the last visible row on End', async () => {
@@ -116,17 +115,17 @@ describe('Tree keyboard', () => {
 
 		await userEvent.keyboard('{End}');
 
-		await expect.element(itemOf('Notes')).toHaveFocus();
+		await expect.element(queryItem('Notes')).toHaveFocus();
 	});
 
 	it('moves focus to the first visible row on Home', async () => {
 		await renderFocusedOnDocs();
 		await userEvent.keyboard('{End}');
-		await expect.element(itemOf('Notes')).toHaveFocus();
+		await expect.element(queryItem('Notes')).toHaveFocus();
 
 		await userEvent.keyboard('{Home}');
 
-		await expect.element(controlOf('Docs')).toHaveFocus();
+		await expect.element(queryControl('Docs')).toHaveFocus();
 	});
 
 	it.each([
@@ -138,49 +137,49 @@ describe('Tree keyboard', () => {
 
 		await userEvent.keyboard(keys);
 
-		await expect.poll(() => screen.component.getSelected()).toEqual(['notes']);
+		await expect.poll(() => screen.component.readSelected()).toEqual(['notes']);
 	});
 
 	it('extends the selection to the next row on Shift+ArrowDown in multiple mode', async () => {
 		const screen = await renderFocusedOnDocs('multiple');
 		await expandDocs();
 		await userEvent.keyboard('{ArrowDown}{Enter}');
-		await expect.poll(() => screen.component.getSelected()).toEqual(['readme']);
+		await expect.poll(() => screen.component.readSelected()).toEqual(['readme']);
 
 		await userEvent.keyboard('{Shift>}{ArrowDown}{/Shift}');
 
-		await expect.poll(() => screen.component.getSelected()).toEqual(['readme', 'guides']);
+		await expect.poll(() => screen.component.readSelected()).toEqual(['readme', 'guides']);
 	});
 
 	it('extends the selection to the previous row on Shift+ArrowUp in multiple mode', async () => {
 		const screen = await renderFocusedOnDocs('multiple');
 		await userEvent.keyboard('{End}{Enter}');
-		await expect.poll(() => screen.component.getSelected()).toEqual(['notes']);
+		await expect.poll(() => screen.component.readSelected()).toEqual(['notes']);
 
 		await userEvent.keyboard('{Shift>}{ArrowUp}{/Shift}');
 
-		await expect.poll(() => screen.component.getSelected()).toEqual(['notes', 'zoo']);
+		await expect.poll(() => screen.component.readSelected()).toEqual(['notes', 'zoo']);
 	});
 
 	it('skips a disabled row when Shift+ArrowUp extends the selection in multiple mode', async () => {
 		const screen = render(SelectionTree, { selectionMode: 'multiple' });
-		await itemOf('Notes').click();
-		await expect.element(itemOf('Notes')).toHaveFocus();
+		await queryItem('Notes').click();
+		await expect.element(queryItem('Notes')).toHaveFocus();
 
 		await userEvent.keyboard('{Shift>}{ArrowUp}{/Shift}');
 
-		await expect.poll(() => screen.component.getSelected()).toEqual(['notes', 'empty']);
+		await expect.poll(() => screen.component.readSelected()).toEqual(['notes', 'empty']);
 	});
 
 	it('leaves a disabled row out of the range Shift+End selects in multiple mode', async () => {
 		const screen = render(SelectionTree, { selectionMode: 'multiple', branchClick: 'select' });
-		await itemOf('Docs').getByText('Docs').click();
-		await expect.poll(() => screen.component.getSelected()).toEqual(['docs']);
+		await queryItem('Docs').getByText('Docs').click();
+		await expect.poll(() => screen.component.readSelected()).toEqual(['docs']);
 
 		await userEvent.keyboard('{Shift>}{End}{/Shift}');
 
 		await expect
-			.poll(() => screen.component.getSelected().toSorted())
+			.poll(() => screen.component.readSelected().toSorted())
 			.toEqual(['docs', 'empty', 'notes']);
 	});
 
@@ -188,25 +187,25 @@ describe('Tree keyboard', () => {
 		'selects every enabled node, collapsed ones included, on %s+A in multiple mode',
 		async (modifier) => {
 			const screen = render(SelectionTree, { selectionMode: 'multiple' });
-			await itemOf('Notes').click();
+			await queryItem('Notes').click();
 
 			await userEvent.keyboard(`{${modifier}>}a{/${modifier}}`);
 
 			await expect
-				.poll(() => screen.component.getSelected().toSorted())
+				.poll(() => screen.component.readSelected().toSorted())
 				.toEqual(['advanced', 'docs', 'empty', 'guides', 'intro', 'notes', 'readme']);
 		}
 	);
 
 	it.each(['Control', 'Meta'])('selects nothing new on %s+A in single mode', async (modifier) => {
 		const screen = render(SelectionTree, { selectionMode: 'single' });
-		await itemOf('Notes').click();
-		await expect.poll(() => screen.component.getSelected()).toEqual(['notes']);
+		await queryItem('Notes').click();
+		await expect.poll(() => screen.component.readSelected()).toEqual(['notes']);
 
 		await userEvent.keyboard(`{${modifier}>}a{/${modifier}}`);
 
-		await expect.element(itemOf('Notes')).toHaveFocus();
-		expect(screen.component.getSelected()).toEqual(['notes']);
+		await expect.element(queryItem('Notes')).toHaveFocus();
+		expect(screen.component.readSelected()).toEqual(['notes']);
 	});
 
 	it('expands every sibling branch on *', async () => {
@@ -215,9 +214,10 @@ describe('Tree keyboard', () => {
 		await userEvent.keyboard('*');
 
 		await expect
-			.poll(() => [...screen.component.getExpanded()].sort())
+			.poll(() => [...screen.component.readExpanded()].sort())
 			.toEqual(['apps', 'docs', 'zoo']);
-		await expect.element(itemOf('Zebra')).toBeVisible();
+
+		await expect.element(queryItem('Zebra')).toBeVisible();
 	});
 
 	it('moves focus to the next row whose text starts with the typed character', async () => {
@@ -225,13 +225,13 @@ describe('Tree keyboard', () => {
 
 		await userEvent.keyboard('n');
 
-		await expect.element(itemOf('Notes')).toHaveFocus();
+		await expect.element(queryItem('Notes')).toHaveFocus();
 	});
 
 	it('gives exactly one row of the tree tabindex 0', async () => {
 		render(KeyboardTree);
 
-		await expect.poll(() => tabStopsInTree()).toEqual(['docs']);
+		await expect.poll(() => readTabStops()).toEqual(['docs']);
 	});
 
 	it('moves tabindex 0 to the row ArrowDown focuses', async () => {
@@ -239,7 +239,7 @@ describe('Tree keyboard', () => {
 
 		await userEvent.keyboard('{ArrowDown}');
 
-		await expect.poll(() => tabStopsInTree()).toEqual(['apps']);
+		await expect.poll(() => readTabStops()).toEqual(['apps']);
 	});
 
 	it('puts the tab stop on the first row before the tree takes focus', async () => {
@@ -248,6 +248,6 @@ describe('Tree keyboard', () => {
 
 		await userEvent.tab();
 
-		await expect.element(itemOf('Docs').getByRole('button').first()).toHaveFocus();
+		await expect.element(queryItem('Docs').getByRole('button').first()).toHaveFocus();
 	});
 });

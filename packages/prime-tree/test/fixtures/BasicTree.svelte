@@ -17,9 +17,9 @@
 	let expanded = $state<string[]>(untrack(() => [...initialExpanded]));
 	let selected = $state<string[]>([]);
 
-	const appendToDocs = () => {
+	function appendToDocs() {
 		nodes[0]?.children?.push({ id: 'added', label: 'Added' });
-	};
+	}
 </script>
 
 <button type="button" onclick={appendToDocs}>Append to Docs</button>

@@ -17,20 +17,6 @@ The row a user focuses and activates on a branch. It holds the roving `tabindex`
 	const tree = useTree();
 	const current = useTreeNode();
 
-	const toggle = () => {
-		const { value, expanded, disabled } = current.state;
-		if (disabled) return;
-		if (expanded) tree.api.collapse([value]);
-		else tree.api.expand([value]);
-	};
-
-	const toggleOnActivation = (event: KeyboardEvent) => {
-		if (event.key !== 'Enter' && event.key !== ' ') return;
-		event.preventDefault();
-		event.stopPropagation();
-		toggle();
-	};
-
 	const attrs = $derived.by(() => {
 		const zagProps = {
 			...disableActivation(
@@ -46,12 +32,22 @@ The row a user focuses and activates on a branch. It holds the roving `tabindex`
 		if (tree.branchClick !== 'toggle') return mergeProps(zagProps, rest);
 
 		// zag's click selects the branch, so in toggle mode the row takes its own click and keys.
-		return mergeProps(
-			{ ...zagProps, onclick: undefined },
-			{ onclick: toggle, onkeydown: toggleOnActivation },
-			rest
-		);
+		return mergeProps({ ...zagProps, onclick: undefined }, { onclick: toggle, onkeydown }, rest);
 	});
+
+	function toggle() {
+		const { value, expanded, disabled } = current.state;
+		if (disabled) return;
+		if (expanded) tree.api.collapse([value]);
+		else tree.api.expand([value]);
+	}
+
+	function onkeydown(event: KeyboardEvent) {
+		if (event.key !== 'Enter' && event.key !== ' ') return;
+		event.preventDefault();
+		event.stopPropagation();
+		toggle();
+	}
 </script>
 
 <div {...attrs}>
