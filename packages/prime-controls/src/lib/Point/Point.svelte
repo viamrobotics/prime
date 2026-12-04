@@ -153,15 +153,15 @@ which shows a value that differs across a selection.
 	{#if label}
 		{#if hint}
 			<div class="flex items-center gap-1">
-				<span id={labelId} class={['control-label', buildDisabledLabelClasses(disabled)]}
-					>{label}</span
-				>
+				<span id={labelId} class={['control-label', buildDisabledLabelClasses(disabled)]}>
+					{label}
+				</span>
 				<Hint {label} {hint} descriptionId={hintId} {disabled} />
 			</div>
 		{:else}
-			<span id={labelId} class={['control-label', buildDisabledLabelClasses(disabled)]}
-				>{label}</span
-			>
+			<span id={labelId} class={['control-label', buildDisabledLabelClasses(disabled)]}>
+				{label}
+			</span>
 		{/if}
 	{/if}
 	<div {@attach stackWhenWrapped} class="pointer-events-none absolute inset-x-0 top-0 h-0"></div>

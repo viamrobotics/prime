@@ -82,9 +82,9 @@ A row of mutually exclusive buttons at a tool panel's scale, one of which is sel
 <div {...restProps} class={['field-row', extraClasses]}>
 	{#if label}
 		<span class="flex min-w-0 shrink-0 items-center gap-2">
-			<span id={labelId} class={['control-label', buildDisabledLabelClasses(disabled)]}
-				>{label}</span
-			>
+			<span id={labelId} class={['control-label', buildDisabledLabelClasses(disabled)]}>
+				{label}
+			</span>
 			{#if hint}
 				<Hint {label} {hint} descriptionId={hintId} {disabled} />
 			{/if}

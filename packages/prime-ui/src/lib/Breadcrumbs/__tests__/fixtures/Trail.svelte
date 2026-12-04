@@ -29,9 +29,9 @@
 	{/if}
 	<Breadcrumbs.Item>
 		{#if hasEllipsisChildren}
-			<Breadcrumbs.Ellipsis aria-label={ellipsisLabel}
-				><b data-custom>hidden</b></Breadcrumbs.Ellipsis
-			>
+			<Breadcrumbs.Ellipsis aria-label={ellipsisLabel}>
+				<b data-custom>hidden</b>
+			</Breadcrumbs.Ellipsis>
 		{:else}
 			<Breadcrumbs.Ellipsis aria-label={ellipsisLabel} />
 		{/if}

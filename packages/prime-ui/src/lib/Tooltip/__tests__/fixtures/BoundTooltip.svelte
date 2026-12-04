@@ -17,9 +17,9 @@
 <div style="padding: 120px 160px">
 	<Tooltip bind:open {disabled} {interactive} {openDelay}>
 		<Tooltip.Trigger>
-			<button type="button" class="icon-button" aria-label="Copy"
-				><Icon icon={mdiContentCopy} /></button
-			>
+			<button type="button" class="icon-button" aria-label="Copy">
+				<Icon icon={mdiContentCopy} />
+			</button>
 		</Tooltip.Trigger>
 		<Tooltip.Content {side}>Copy to clipboard</Tooltip.Content>
 	</Tooltip>

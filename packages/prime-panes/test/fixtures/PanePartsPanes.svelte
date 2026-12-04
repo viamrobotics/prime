@@ -64,7 +64,7 @@
 						class="absolute top-0 left-0 z-10 flex flex-wrap items-center gap-1 bg-light p-1"
 					>
 						<span>{label}</span>
-						<button type="button" {@attach reportClicks('button')}> Remove </button>
+						<button type="button" {@attach reportClicks('button')}>Remove</button>
 						<a href="#unused" {@attach reportClicks('a')}>Docs</a>
 						<select aria-label="Size for {label}" {@attach reportClicks('select')}>
 							<option>Small</option>
@@ -72,7 +72,9 @@
 						</select>
 						<div role="button" tabindex="0" {@attach reportClicks('role-button')}>Pin</div>
 						<input aria-label="Note for {label}" {@attach reportClicks('input')} />
-						<textarea aria-label="Description of {label}" {@attach reportClicks('textarea')}
+						<textarea
+							aria-label="Description of {label}"
+							{@attach reportClicks('textarea')}
 						></textarea>
 						<div
 							role="textbox"
@@ -83,7 +85,11 @@
 						>
 							Caption
 						</div>
-						<canvas aria-label="Plot of {label}" width="40" height="16" {@attach ignoreDrag}
+						<canvas
+							aria-label="Plot of {label}"
+							width="40"
+							height="16"
+							{@attach ignoreDrag}
 						></canvas>
 						<Panes.MoveTrigger aria-label="Move {label}">Move</Panes.MoveTrigger>
 					</header>

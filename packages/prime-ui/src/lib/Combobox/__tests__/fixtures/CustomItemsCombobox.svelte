@@ -15,11 +15,9 @@
 			<Combobox.Viewport>
 				<Combobox.Items>
 					{#snippet children({ item, selected })}
-						<span
-							>{selected
-								? `${item.label.toUpperCase()} (selected)`
-								: item.label.toUpperCase()}</span
-						>
+						<span>
+							{selected ? `${item.label.toUpperCase()} (selected)` : item.label.toUpperCase()}
+						</span>
 					{/snippet}
 				</Combobox.Items>
 			</Combobox.Viewport>

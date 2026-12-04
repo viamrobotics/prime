@@ -1028,6 +1028,23 @@ The parts of a month grid. `calendar-nav` is a previous or next month button, `c
 </div>`}
 />
 
+## range
+
+`range` styles a native `<input type="range">` in WebKit and Firefox: a 4px rounded `gray-3` track and a 12px round `gray-7` thumb, with the focus ring. `aria-invalid="true"` turns the track `danger-dark`. `:disabled` and `aria-disabled="true"` paint a `disabled-light` track and a `disabled-dark` thumb, and an invalid track stays `danger-dark` when disabled. It carries no width or height, so size the input with your own classes.
+
+<div class="not-content flex flex-wrap items-center gap-3 rounded-sm border border-light p-4">
+  <input type="range" aria-label="Gain" class="range min-h-6 w-48" />
+  <input type="range" aria-label="Invalid gain" aria-invalid="true" class="range min-h-6 w-48" />
+  <input type="range" aria-label="Disabled gain" disabled class="range min-h-6 w-48" />
+</div>
+
+<Code
+  lang="html"
+  code={`<input type="range" aria-label="Gain" class="range min-h-6 w-48" />
+<input type="range" aria-label="Invalid gain" aria-invalid="true" class="range min-h-6 w-48" />
+<input type="range" aria-label="Disabled gain" disabled class="range min-h-6 w-48" />`}
+/>
+
 ## slider
 
 The `slider-*` classes style the track and thumb of a native `<input type="range">` in both WebKit and Firefox. `slider-track-*` and `slider-thumb-*` take a color token. The `-w-*` and `-h-*` forms size each part from the spacing scale, `slider-thumb-border-*` sets the thumb's border, bare `slider-thumb-border` makes it a round gray-bordered thumb, and the `-cursor-*` forms set the cursor over each part. The input still needs `appearance-none`, and so does its WebKit thumb.

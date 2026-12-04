@@ -57,9 +57,8 @@ function resolvePseudoBackground(element: Element, pseudo: string) {
 				continue;
 			}
 
-			if (element.matches(selector.slice(0, -pseudo.length)) && rule.style.background) {
-				background = rule.style.background;
-			}
+			const value = rule.style.backgroundColor || rule.style.background;
+			if (element.matches(selector.slice(0, -pseudo.length)) && value) background = value;
 		}
 	}
 

@@ -137,9 +137,9 @@ The visible `label` names both the range and the readout. Without it, pass `aria
 <div {...restProps} class={['field-row', extraClasses]}>
 	{#if label}
 		<span class="flex min-w-0 shrink-0 items-center gap-2">
-			<label for={id} class={['control-label', buildDisabledLabelClasses(disabled || isHeldBack)]}
-				>{label}</label
-			>
+			<label for={id} class={['control-label', buildDisabledLabelClasses(disabled || isHeldBack)]}>
+				{label}
+			</label>
 			{#if hint}
 				<Hint {label} {hint} descriptionId={hintId} {disabled} />
 			{/if}
@@ -162,16 +162,7 @@ The visible `label` names both the range and the readout. Without it, pass `aria
 			{value}
 			{oninput}
 			{onkeydown}
-			class={[
-				'min-h-6 min-w-0 flex-1 cursor-pointer appearance-none bg-transparent',
-				'slider-thumb-gray-7 slider-track-gray-3 aria-invalid:slider-track-danger-dark',
-				'[&::-moz-range-track]:h-1 [&::-moz-range-track]:rounded-full [&::-webkit-slider-runnable-track]:h-1 [&::-webkit-slider-runnable-track]:rounded-full',
-				'slider-thumb-h-3 slider-thumb-w-3 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-webkit-slider-thumb]:-mt-1 [&::-webkit-slider-thumb]:rounded-full',
-				'[&::-webkit-slider-thumb]:appearance-none',
-				'focus-ring',
-				'disabled:cursor-not-allowed disabled:slider-thumb-disabled-dark disabled:slider-track-disabled-light',
-				'aria-disabled:cursor-not-allowed aria-disabled:slider-thumb-disabled-dark aria-disabled:slider-track-disabled-light'
-			]}
+			class="range min-h-6 min-w-0 flex-1"
 		/>
 		<NumberField
 			{...readoutName}

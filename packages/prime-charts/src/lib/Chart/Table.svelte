@@ -45,13 +45,13 @@ The visible series as a `<table>`, with a Time column and one column per series,
 		<tbody>
 			{#each rows as row (row.time)}
 				<tr class="border-t border-light">
-					<th scope="row" class="px-2 py-1 text-left text-xs font-normal text-subtle-2"
-						>{formatTime(new Date(row.time))}</th
-					>
+					<th scope="row" class="px-2 py-1 text-left text-xs font-normal text-subtle-2">
+						{formatTime(new Date(row.time))}
+					</th>
 					{#each row.values as value, index (index)}
-						<td class="px-2 py-1 text-xs text-default"
-							>{value === undefined ? '' : formatValue(value)}</td
-						>
+						<td class="px-2 py-1 text-xs text-default">
+							{value === undefined ? '' : formatValue(value)}
+						</td>
 					{/each}
 				</tr>
 			{/each}
