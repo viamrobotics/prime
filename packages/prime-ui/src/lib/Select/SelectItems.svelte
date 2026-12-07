@@ -13,7 +13,7 @@ Renders the `items` of the enclosing [`Select`](./Select.svelte) as
 	import { useSelect } from './useSelect.ts';
 
 	interface Props {
-		/** Replaces each item's label and check. Receives `{ item, selected, highlighted }`. */
+		/** Replaces each item's label and check. */
 		children?: Snippet<[{ item: SelectOption; selected: boolean; highlighted: boolean }]>;
 	}
 

@@ -10,26 +10,31 @@ import { X_SCALES, type XWindow } from './x-scales.ts';
 // A Symbol key rather than `createContext`, so a missing chart can be detected and named.
 const CHART_KEY = Symbol('Chart');
 
-// A registered series. Every field reads the line's live props, and `hidden` writes through to
-// the line's bindable prop.
+/**
+ * A registered series. Every field reads the line's live props, and `hidden` writes through to
+ * the line's bindable prop.
+ */
 export interface ChartSeries {
 	readonly name: string;
 	readonly unit: string | undefined;
-	// The resolved paint, `var(--...)`, from `resolveSeriesColor`.
+	/** The resolved paint, `var(--...)`, from `resolveSeriesColor`. */
 	readonly color: string;
 	readonly loading: boolean;
 	readonly points: readonly ChartPoint<ChartXValue>[];
 	hidden: boolean;
 }
 
-// Each `add*` and `set*` below registers during component initialization and drops the entry
-// when the calling component unmounts.
+/**
+ * Each `add*` and `set*` registers during component initialization and drops the entry when the
+ * calling component unmounts.
+ */
 export interface ChartContext {
 	readonly settings: ChartSettings;
 	readonly series: readonly ChartSeries[];
 	readonly visibleSeries: readonly ChartSeries[];
+	/** The `format` each axis part gives, the last registered when there are several. */
 	readonly axisFormatters: Readonly<AxisFormatters>;
-	// The drawn x window, from the bounds and the series the domain reads.
+	/** The drawn x window, from the bounds and the series the domain reads. */
 	readonly xWindow: XWindow;
 	addSeries: (options: SeriesOptions) => ChartSeries;
 	setAxisFormatter: <TDimension extends keyof AxisFormatters>(
@@ -75,6 +80,7 @@ type ChartOptions = {
 	readonly [TKey in keyof ChartSettings]: () => ChartSettings[TKey];
 };
 
+/** Sets the chart context. Call during component initialization. */
 export function provideChart(options: ChartOptions): ChartContext {
 	const settings = createSettings(options);
 	const series = createRegistry<ChartSeries>();
@@ -111,8 +117,12 @@ export function provideChart(options: ChartOptions): ChartContext {
 	});
 }
 
-// For the parts placed inside `Chart` and outside `Chart.Plot`. A part inside the plot reaches
-// the chart through `usePlot`.
+/**
+ * For the parts placed inside `Chart` and outside `Chart.Plot`. A part inside the plot reaches
+ * the chart through `usePlot`.
+ *
+ * @throws When the part is placed outside `Chart` or inside `Chart.Plot`. The error names `part`.
+ */
 export function useChart(part: string): ChartContext {
 	const context = getContext<ChartContext | undefined>(CHART_KEY);
 	if (!context) throw new Error(`${part} must be placed inside Chart.`);

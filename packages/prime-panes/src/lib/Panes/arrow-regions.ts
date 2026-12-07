@@ -1,6 +1,6 @@
 import type { DropRegion, EdgeRegion } from '../drop-region.ts';
 
-// The default selection is taken from the first offered placement.
+/** In offer order, since a destination selects its first offered region by default. */
 export const ALL_REGIONS: readonly DropRegion[] = [
 	'center',
 	'stack',
@@ -12,7 +12,10 @@ export const ALL_REGIONS: readonly DropRegion[] = [
 
 export const EDGE_REGIONS: readonly DropRegion[] = ['left', 'right', 'top', 'bottom'];
 
-// The edges stay first so a pointer entering the pane does not lift the moving pane's tab out of the strip.
+/**
+ * The regions of a stacked moving pane's own slot. The edges stay first so a pointer entering the
+ * pane does not lift the moving pane's tab out of the strip.
+ */
 export const OWN_SLOT_REGIONS: readonly DropRegion[] = [...EDGE_REGIONS, 'stack'];
 
 export const OPPOSITE_EDGE = {
@@ -73,7 +76,12 @@ export function findArrowEdge(
 	return EDGE_BY_ARROW.get(event.key);
 }
 
-// Regions that `offeredRegions` leaves out are stepped over. The stack region lies past the edge on `stackSide`.
+/**
+ * Steps from `region` toward `direction`. Regions that `offeredRegions` leaves out are stepped
+ * over. The stack region lies past the edge on `stackSide`.
+ *
+ * @returns `undefined` when no offered region lies that way.
+ */
 export function stepRegion(
 	region: DropRegion,
 	direction: EdgeRegion,

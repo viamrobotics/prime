@@ -21,9 +21,9 @@ The root of a tree view. It renders the `role="tree"` element, draws each node t
 	interface Props extends TreeAccessors<TNode>, Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
 		/** The root nodes, the single source of truth for what the tree renders. */
 		nodes: readonly TNode[];
-		/** Whether one node or several can be selected at a time. */
+		/** Whether one node or several can be selected at a time. Defaults to `'single'`. */
 		selectionMode?: 'single' | 'multiple';
-		/** What a click, Enter, or Space on a branch row does. The trigger always toggles. */
+		/** What a click, Enter, or Space on a branch row does. The trigger always toggles. Defaults to `'toggle-and-select'`. */
 		branchClick?: TreeBranchClick;
 		/** The values of the expanded branches. Bind it, or pass a function binding to veto a change. */
 		expanded?: string[];

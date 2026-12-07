@@ -83,8 +83,6 @@ in place of the browser's spin buttons.
 	const removeNumberInput = group?.addNumberInput();
 
 	$effect(() => removeNumberInput);
-
-	// The browser's spin buttons give way to the stepper the group renders.
 </script>
 
 {#snippet field()}

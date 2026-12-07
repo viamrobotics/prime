@@ -7,7 +7,6 @@ Renders one node through the `node` snippet, and no element of its own. Use it i
 	import { useParentTreeNode, useTree } from './useTree.svelte.ts';
 
 	interface Props {
-		/** The node to render. */
 		node: TNode;
 		/** The node's position among its siblings, from zero. */
 		index: number;

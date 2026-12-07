@@ -39,9 +39,9 @@ export interface PanesRegistry {
 	findDropTarget: (point: DragPoint) => { paneId: string; target: DropTarget } | undefined;
 	collectShownPanes: (slots: readonly Slot<unknown>[]) => PaneRegistration[];
 	measureDrawnRect: (entryId: string) => FloatRect | undefined;
-	// The pane's rendered rect in its root's box.
+	/** The pane's rendered rect in its root's box. */
 	measurePaneBox: (paneId: string | undefined) => FloatRect | undefined;
-	// A `float` source resolves to what its window holds.
+	/** A `float` source resolves to what its window holds. */
 	resolveDockSource: (
 		source: DragSource,
 		triggerPaneId: string | undefined
@@ -49,14 +49,17 @@ export interface PanesRegistry {
 }
 
 interface RegisteredPane {
-	// The innermost float entry holding the pane, or `undefined` in the base.
+	/** The innermost float entry holding the pane, or `undefined` in the base. */
 	layer: string | undefined;
 	focus: () => void;
 	focusWrapper: () => void;
 	bounds: () => PaneBounds | undefined;
 	rootBounds: () => PaneBounds | undefined;
 	element: () => HTMLElement | undefined;
-	// The region a move-mode visit to the pane selects first, or `undefined` when it is no destination.
+	/**
+	 * The region a move-mode visit to the pane selects first, or `undefined` when it is no
+	 * destination.
+	 */
 	firstMoveRegion: () => DropRegion | undefined;
 }
 

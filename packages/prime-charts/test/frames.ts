@@ -9,6 +9,10 @@ export async function settleFrames(count: number): Promise<void> {
 	for (let frame = 0; frame < count; frame++) await waitForFrame();
 }
 
+/**
+ * Resolves once `read` returns the same value for `SETTLE_FRAMES` frames in a row, or after 120
+ * frames.
+ */
 export async function waitUntilStable(read: () => string): Promise<void> {
 	let quiet = 0;
 	let previous = read();

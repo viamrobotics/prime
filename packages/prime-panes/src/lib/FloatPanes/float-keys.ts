@@ -3,7 +3,9 @@ import { clampToBox } from './float-geometry.ts';
 import type { FloatSize } from './float-geometry.ts';
 import { resizeFloatRect } from './float-resize.ts';
 
+/** Pixels an arrow key moves a window, or resizes it with Alt held. */
 export const FLOAT_KEY_STEP = 10;
+/** Pixels an arrow key moves or resizes a window with Shift held. */
 export const FLOAT_KEY_LARGE_STEP = 100;
 
 const ARROW_DIRECTIONS = {
@@ -19,6 +21,7 @@ export function isArrowKey(key: string): key is ArrowKey {
 	return Object.hasOwn(ARROW_DIRECTIONS, key);
 }
 
+/** Moves the window `distance` pixels toward the arrow, kept inside `box`. */
 export function moveFloatRectByKey(
 	rect: FloatRect,
 	key: ArrowKey,
@@ -35,7 +38,10 @@ export function moveFloatRectByKey(
 	);
 }
 
-// ArrowLeft and ArrowRight move the east edge and ArrowUp and ArrowDown the south edge, so a positive direction grows the window. The other edges stay put.
+/**
+ * ArrowLeft and ArrowRight move the east edge and ArrowUp and ArrowDown the south edge, so a
+ * positive direction grows the window. The other edges stay put.
+ */
 export function resizeFloatRectByKey(
 	rect: FloatRect,
 	key: ArrowKey,

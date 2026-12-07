@@ -12,12 +12,16 @@ interface DomainSeries {
 
 type MinMax = [min: number, max: number];
 
-// Hidden series keep the axes put, so with none visible the domain reads every series.
+/**
+ * The points the domain reads: those of the visible series, or of every series when all are
+ * hidden, so hiding the last series keeps the axes put.
+ */
 export function collectDomainPoints(series: readonly DomainSeries[]): ChartPoint<ChartXValue>[] {
 	const visible = series.filter((entry) => !entry.hidden);
 	return (visible.length > 0 ? visible : series).flatMap((entry) => entry.points);
 }
 
+/** Whether any series, hidden or not, has a placed point. */
 export function hasData(series: readonly DomainSeries[], toNumber: XToNumber): boolean {
 	for (const entry of series) {
 		for (const point of entry.points) {
@@ -28,6 +32,10 @@ export function hasData(series: readonly DomainSeries[], toNumber: XToNumber): b
 	return false;
 }
 
+/**
+ * A given `min` or `max` is used exactly, and an end left out comes from the points' x values.
+ * A collapsed data range widens by 1 on each side from the data, and no placeable x gives `[0, 1]`.
+ */
 export function computeXDomain(
 	points: readonly ChartPoint<ChartXValue>[],
 	toNumber: XToNumber,
@@ -40,7 +48,11 @@ export function computeXDomain(
 	return widen([lower, upper], min !== undefined, max !== undefined);
 }
 
-// `tickCount` is the y axis's tick count, so a niced end lands on a drawn tick.
+/**
+ * A given `min` or `max` is used exactly, and an end from the data is niced.
+ *
+ * @param tickCount The y axis's tick count, so a niced end lands on a drawn tick.
+ */
 export function computeYDomain(
 	points: readonly ChartPoint<ChartXValue>[],
 	toNumber: XToNumber,

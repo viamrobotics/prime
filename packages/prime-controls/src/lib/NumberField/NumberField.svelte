@@ -86,8 +86,7 @@ shows `value` again.
 
 		/**
 		 * Contextual state. `warn` draws the `warning-dark` border. `error` draws the `danger-dark`
-		 * border and sets `aria-invalid`. `info` changes no border. The input sits in a prime-ui
-		 * `Input.Group`, which wears the border.
+		 * border and sets `aria-invalid`. `info` changes no border.
 		 */
 		state?: FieldState;
 

@@ -1,3 +1,4 @@
+/** The set ids joined with spaces, or `undefined` when none is set. */
 export function joinDescribedBy(
 	ids: readonly (string | false | null | undefined)[]
 ): string | undefined {

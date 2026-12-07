@@ -19,7 +19,6 @@ A read-only block of highlighted code with a copy button.
 	interface Props extends HTMLAttributes<HTMLElement> {
 		/** The code to render, verbatim. */
 		code: string;
-		/** The grammar `code` is highlighted with. */
 		language: CodeSnippetLanguage;
 		/**
 		 * Wraps long lines instead of scrolling them horizontally.

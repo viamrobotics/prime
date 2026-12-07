@@ -10,7 +10,7 @@ export const provideDateRangePicker = dateRangePicker.provide;
 
 export const useDateRangePicker = dateRangePicker.use;
 
-// The attributes bits-ui computes for the range field's root element, which `DateRangePicker.Field` renders.
+/** Shares the attributes bits-ui computes for the range field's root element, which `DateRangePicker.Field` renders. */
 export function provideDateRangePickerFrame(props: () => Record<string, unknown>): void {
 	setContext(DATE_RANGE_PICKER_FRAME_KEY, props);
 }

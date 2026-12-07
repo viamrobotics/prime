@@ -10,7 +10,10 @@ interface TableSeries {
 	readonly points: readonly ChartPoint<ChartXValue>[];
 }
 
-// Rows are the distinct placed x values inside the window, ascending. A series' first point at an x wins.
+/**
+ * Rows are the distinct placed x values inside the window, ascending, with one value per series
+ * in `series` order. A series' first point at an x wins, and a series with none leaves `undefined`.
+ */
 export function mergeSeriesRows(series: readonly TableSeries[], xWindow: XWindow): TableRow[] {
 	const { toNumber } = xWindow;
 	const byTime = new Map<number, (number | undefined)[]>();

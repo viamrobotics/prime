@@ -19,6 +19,10 @@ export function isLocked(input: HTMLInputElement) {
 	return input.matches(':disabled') || input.readOnly;
 }
 
+/**
+ * Steps the input once, as a native spin button does, and fires `input` and `change` only when
+ * the value moved. Does nothing on a disabled or readonly input.
+ */
 export function spin(input: HTMLInputElement, direction: Direction) {
 	if (isLocked(input)) return;
 	const before = input.value;

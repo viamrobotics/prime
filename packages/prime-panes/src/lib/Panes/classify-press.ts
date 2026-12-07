@@ -11,7 +11,10 @@ const TABS = '[data-tab-pane-id]';
 const claimingElements = new WeakSet<Element>();
 const gripElements = new WeakSet<Element>();
 
-// `grip` drags like `immediate` and, like `held`, swallows the click after a press lasting `HOLD_TO_DRAG_MS`.
+/**
+ * How a press may start a drag. `grip` drags like `immediate` and, like `held`, swallows the click
+ * after a press lasting `HOLD_TO_DRAG_MS`.
+ */
 export type PressKind = 'ignored' | 'held' | 'immediate' | 'grip';
 
 export const claimPresses: Attachment<Element> = (element) => {
@@ -24,6 +27,11 @@ export function markAsGrip(element: Element): () => void {
 	return () => gripElements.delete(element);
 }
 
+/**
+ * Classifies a press by the elements between its target and `boundary`. A press inside `ignoreDrag`,
+ * a claimed element, or a text field is `ignored`, a grip is `grip`, a tab or a plain area is
+ * `immediate`, and any other control is `held`.
+ */
 export function classifyPress(event: Event, boundary: Element): PressKind {
 	if (isDragIgnored(event)) return 'ignored';
 

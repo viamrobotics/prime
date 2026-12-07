@@ -5,8 +5,10 @@ export interface Registry<TEntry> {
 	register: (entry: TEntry) => void;
 }
 
-// `register` adds the entry during component initialization and drops it when the calling
-// component unmounts.
+/**
+ * `register` adds the entry during component initialization and drops it when the calling
+ * component unmounts.
+ */
 export function createRegistry<TEntry>(): Registry<TEntry> {
 	let entries = $state.raw<readonly TEntry[]>([]);
 	return {

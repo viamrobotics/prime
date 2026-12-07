@@ -24,7 +24,7 @@ or any Svelte icon component rendered directly. Decorative by default. Pass `ari
 		/** An SVG path string or a Svelte component. */
 		icon: IconType;
 
-		/** Size token. @default 'base' */
+		/** @default 'base' */
 		size?: IconSize;
 	}
 

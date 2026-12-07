@@ -1,5 +1,8 @@
-// The axes wrap where one no longer fits its value, suffix, and action, and any wrap stacks them
-// all. The sentinel has no height, so stacking never resizes what the observer watches.
+/**
+ * Sets `data-stacked` on the element after `sentinel` while that row's children wrap onto more
+ * than one line, so any wrap stacks them all. The sentinel must have no height, so stacking never
+ * resizes what the observer watches. Returns the cleanup.
+ */
 export function stackWhenWrapped(sentinel: HTMLElement) {
 	const row = sentinel.nextElementSibling as HTMLElement;
 

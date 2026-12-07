@@ -40,6 +40,10 @@ export function containsPoint(rect: DropRect, clientX: number, clientY: number):
 	);
 }
 
+/**
+ * A point nearer the center than 20% of the rect's width across and 20% of its height down reads
+ * as `center`. Elsewhere the axis with the larger relative offset picks the edge.
+ */
 export function computeDropRegion(
 	clientX: number,
 	clientY: number,
@@ -53,7 +57,10 @@ export function computeDropRegion(
 	return computeDominantEdge(offsetX, offsetY);
 }
 
-// A point outside `bodyRect` reads as the nearest point on its border.
+/**
+ * `stack` inside `stackRect`, otherwise an edge or the center of `bodyRect`. A point outside
+ * `bodyRect` reads as the nearest point on its border.
+ */
 export function computePaneDropRegion(
 	clientX: number,
 	clientY: number,
@@ -65,6 +72,10 @@ export function computePaneDropRegion(
 	return computeDropRegion(...clampInto(bodyRect, clientX, clientY), bodyRect);
 }
 
+/**
+ * `stack` over the drop region, or over the tab list when `isOwnStack`. Elsewhere an edge or the
+ * center of `bodyRect`.
+ */
 export function computeDragRegion(
 	clientX: number,
 	clientY: number,
@@ -86,12 +97,16 @@ export function computeNearestEdge(
 	return computeDominantEdge(offsetX, offsetY);
 }
 
+/** The side of `bodyRect` that `stackRect`'s center lies toward, `top` when it lies in the center. */
 export function computeStackSide(stackRect: DropRect, bodyRect: DropRect): EdgeRegion {
 	const region = computeDropRegion(...clampInto(bodyRect, ...computeCenter(stackRect)), bodyRect);
 	return region === 'center' ? 'top' : region;
 }
 
-// Pass the tabs' layout rects, without the transforms of a running animation.
+/**
+ * The number of tabs whose center lies left of `clientX`. Pass the tabs' layout rects, without the
+ * transforms of a running animation.
+ */
 export function computeInsertionIndex(clientX: number, tabRects: readonly DropRect[]): number {
 	return tabRects.filter((rect) => computeCenter(rect)[0] < clientX).length;
 }

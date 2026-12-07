@@ -20,11 +20,16 @@ const NEW_SPLIT_RATIO = 0.5;
 
 export interface PathStep<TData> {
 	parent: ContainerNode<TData>;
+	/**
+	 * The child's position in `parent`: 0 for `first` and 1 for `second` in a split, tab order in a
+	 * stack, and in a float node the base first, when there is one, then each entry's content.
+	 */
 	index: number;
 }
 
 export interface FoundNode<TData> {
 	node: LayoutNode<TData>;
+	/** Each parent from the root down, empty when the node is the root. */
 	path: PathStep<TData>[];
 }
 
@@ -33,6 +38,10 @@ interface Stacking<TData> {
 	activeId: string;
 }
 
+/**
+ * Finds the node with `id` at any depth, including inside stacks and float entries, with the path
+ * of parents that leads to it.
+ */
 export function findNode<TData>(root: LayoutNode<TData>, id: string): FoundNode<TData> | undefined {
 	if (root.id === id) return { node: root, path: [] };
 	if (!isContainer(root)) return undefined;
@@ -45,6 +54,11 @@ export function findNode<TData>(root: LayoutNode<TData>, id: string): FoundNode<
 	return undefined;
 }
 
+/**
+ * Puts `replacement` at the end of `path` and rebuilds each parent above it. Never mutates.
+ *
+ * @returns The new root, which is `replacement` itself when `path` is empty.
+ */
 export function replaceAtPath<TData>(
 	path: PathStep<TData>[],
 	replacement: LayoutNode<TData>
@@ -55,7 +69,11 @@ export function replaceAtPath<TData>(
 	);
 }
 
-// `undefined` when the removed node was the root.
+/**
+ * Removes the found node, collapsing each parent it empties.
+ *
+ * @returns The new root. `undefined` when nothing remains.
+ */
 export function removeFound<TData>(found: FoundNode<TData>): LayoutNode<TData> | undefined {
 	const step = found.path.at(-1);
 	if (!step) return undefined;

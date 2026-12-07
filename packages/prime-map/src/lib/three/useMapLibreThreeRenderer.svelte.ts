@@ -18,7 +18,6 @@ let layerCount = 0;
  *
  * Call it during the initialization of a component rendered inside a `<MapLibre>`.
  *
- * @param scene The scene to render.
  * @param camera A plain `THREE.Camera`. A perspective or orthographic camera sets a projection
  * that maplibre-gl's would fight.
  * @param render Called on each map draw with the scene and camera. Render the scene here.

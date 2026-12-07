@@ -21,6 +21,7 @@ export function findNextTabbable(anchor: Element, skipped: Element): Focusable |
 	);
 }
 
+/** The element whose `aria-controls` names `panel`'s id, or `null` when the document has none. */
 export function queryTrigger(panel: HTMLElement) {
 	return panel.ownerDocument.querySelector<HTMLElement>(
 		`[aria-controls="${CSS.escape(panel.id)}"]`

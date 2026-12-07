@@ -14,14 +14,17 @@ export type ContainerNode<TData> = Exclude<LayoutNode<TData>, PaneNode<TData>>;
 export type Slot<TData> = PaneNode<TData> | StackNode<TData>;
 
 export interface ContainerAdapter<TKind extends ContainerKind> {
-	// In a fixed order that `index` arguments refer to.
+	/** In a fixed order that `index` arguments refer to. */
 	listChildren: <TData>(node: ContainerOfKind<TData, TKind>) => readonly LayoutNode<TData>[];
-	// Returns `node` itself when every child is the same reference.
+	/** Returns `node` itself when every child is the same reference. */
 	replaceChildren: <TData>(
 		node: ContainerOfKind<TData, TKind>,
 		children: readonly LayoutNode<TData>[]
 	) => ContainerNode<TData>;
-	// A split collapses to its other child, a stack left with one pane to that pane, a float node left with no entries to its base. `undefined` when the node leaves too.
+	/**
+	 * A split collapses to its other child, a stack left with one pane to that pane, and a float node
+	 * left with no entries to its base. `undefined` when the node leaves too.
+	 */
 	removeChild: <TData>(
 		node: ContainerOfKind<TData, TKind>,
 		index: number
@@ -47,7 +50,7 @@ export function listChildren<TData>(node: LayoutNode<TData>): readonly LayoutNod
 	return isContainer(node) ? lookUpAdapter(node).listChildren(node) : [];
 }
 
-// Returns `node` itself when `child` is already at `index`.
+/** Returns `node` itself when `child` is already at `index`. */
 export function replaceChild<TData>(
 	node: ContainerNode<TData>,
 	index: number,

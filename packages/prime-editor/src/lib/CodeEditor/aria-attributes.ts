@@ -21,6 +21,10 @@ export function buildOtherAriaContentAttributes(attributes: Attributes): Extensi
 	return buildAriaContentAttributes(attributes, (name) => !isNameAttribute(name));
 }
 
+/**
+ * Names the original side of a split diff. `aria-labelledby` gains `labelId`, otherwise
+ * `aria-label` gains the `, original` suffix.
+ */
 export function buildOriginalNameContentAttributes(
 	attributes: Attributes,
 	labelId: string

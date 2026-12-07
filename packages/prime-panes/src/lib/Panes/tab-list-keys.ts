@@ -4,6 +4,10 @@ const REORDER_STEP_BY_ARROW = new Map([
 	['ArrowRight', 1]
 ]);
 
+/**
+ * The tab index a key selects among `count` tabs. The arrows wrap around. `undefined` for other
+ * keys.
+ */
 export function findTargetIndex(key: string, index: number, count: number) {
 	switch (key) {
 		case 'ArrowRight':
@@ -19,6 +23,7 @@ export function findTargetIndex(key: string, index: number, count: number) {
 	}
 }
 
+/** -1 or 1 for Alt+Shift with ArrowLeft or ArrowRight and no Ctrl or Meta, `undefined` otherwise. */
 export function findReorderStep(
 	event: Pick<KeyboardEvent, 'key' | 'altKey' | 'shiftKey' | 'ctrlKey' | 'metaKey'>
 ) {

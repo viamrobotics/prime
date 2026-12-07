@@ -6,7 +6,7 @@ type ShapeProperty = 'borderTopLeftRadius' | 'boxShadow';
 
 /**
  * Resolves what a Tailwind utility paints, so a spec can compare an element's computed style
- * against the token instead of against a class name. Needs the test stylesheet, imported above.
+ * against the token instead of against a class name.
  */
 export function resolveUtilityColor(utility: string, property: ColorProperty): string {
 	return readUtilityStyle(`border ${utility}`, property);

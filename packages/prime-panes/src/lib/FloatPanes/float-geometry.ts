@@ -7,6 +7,7 @@ export interface FloatSize {
 	height: number;
 }
 
+/** Shrinks `minimum` to fit `box`. A box not measured yet, with no size, leaves it unchanged. */
 export function fitMinimumToBox(minimum: FloatSize, box: FloatSize): FloatSize {
 	if (!isMeasured(box)) return minimum;
 	return {
@@ -15,7 +16,10 @@ export function fitMinimumToBox(minimum: FloatSize, box: FloatSize): FloatSize {
 	};
 }
 
-// The minimum applies first, so a box smaller than the minimum still wins.
+/**
+ * Grows `rect` to `minimum`, then fits it inside `box`, so a box smaller than the minimum still
+ * wins. A box not measured yet, with no size, applies only the minimum.
+ */
 export function clampToBox(rect: FloatRect, box: FloatSize, minimum: FloatSize): FloatRect {
 	const width = Math.max(rect.width, minimum.width);
 	const height = Math.max(rect.height, minimum.height);

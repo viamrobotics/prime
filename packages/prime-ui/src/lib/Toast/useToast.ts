@@ -28,6 +28,7 @@ interface InternalToastContext extends ToastContext {
 	store: toast.Store;
 }
 
+/** The variant a zag toast type renders as. A type with no variant, such as `loading`, reads as `info`. */
 export function typeToToastVariant(type: toast.Type): ToastVariant {
 	return TOAST_VARIANTS.find((variant) => TOAST_TYPE_BY_VARIANT[variant] === type) ?? 'info';
 }
@@ -73,6 +74,7 @@ export function useToast(): ToastContext {
 	return useToastStore();
 }
 
+/** `useToast` plus the zag store the `Toast` region reads. Throws outside a `provideToast`. */
 export function useToastStore(): InternalToastContext {
 	const context = getContext<InternalToastContext | undefined>(TOAST_KEY);
 	if (!context) throw new Error('useToast() needs a provideToast() above it');

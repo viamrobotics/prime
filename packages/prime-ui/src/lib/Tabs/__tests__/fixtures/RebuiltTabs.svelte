@@ -11,7 +11,7 @@
 	interface Props {
 		tabs: Tab[];
 		initial?: string;
-		// Keys each tab by its object, so fresh objects remount every trigger and panel.
+		/** Keys each tab by its object, so fresh objects remount every trigger and panel. */
 		remount?: boolean;
 	}
 

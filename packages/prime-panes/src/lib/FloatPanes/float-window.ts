@@ -17,7 +17,10 @@ export interface ResizeStart {
 	rect: FloatRect;
 }
 
-// In the browser, zag's normalizer applies `style` through a symbol-keyed attachment, which a `style` key cannot blank.
+/**
+ * Copies only the string-keyed props. In the browser, zag's normalizer applies `style` through a
+ * symbol-keyed attachment, which a `style` key cannot blank.
+ */
 export function omitAttachments<TProps extends object>(props: TProps): TProps {
 	return Object.fromEntries(Object.entries(props)) as TProps;
 }

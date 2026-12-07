@@ -11,6 +11,7 @@ The `role="group"` element that holds a branch's children. By default it renders
 	import { useTree, useTreeNode } from './useTree.svelte.ts';
 
 	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
+		/** Renders the child rows in place of the default, one `Tree.Row` per child. Receives the child nodes. */
 		children?: Snippet<[readonly unknown[]]>;
 	}
 

@@ -12,13 +12,20 @@ export const PLACEMENT_CLASSES = {
 	}
 } as const;
 
+/** The value room, in characters, of a field that lacks `min` or `max`. */
 export const DEFAULT_VALUE_CHARACTERS = 6;
-// Room past a value's characters for the caret, and for digits that render wider than `1ch`, which
-// whole-pixel glyph advances on Linux make them.
+/**
+ * Room past a value's characters for the caret, and for digits that render wider than `1ch`, which
+ * whole-pixel glyph advances on Linux make them.
+ */
 export const CARET_ROOM_PX = 2;
 export const SCRUB_THRESHOLD_PX = 4;
 export const STEP_KEYS: Record<string, number> = { ArrowUp: 1, ArrowDown: -1 };
 
+/**
+ * Cancels the next click on `label`, such as the one that follows the release ending a scrub. A
+ * click that has not arrived when a zero-delay timeout fires is left alone.
+ */
 export function swallowNextClick(label: HTMLLabelElement) {
 	const controller = new AbortController();
 	label.addEventListener(

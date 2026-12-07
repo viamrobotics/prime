@@ -26,10 +26,9 @@ veto or transform a change. A check icon leads the label while checked, and an `
 		/** Checked state. Two-way bindable. @default false */
 		checked?: boolean;
 
-		/** Replaces the check icon. Receives `{ checked }`. */
+		/** Replaces the check icon. */
 		indicator?: Snippet<[{ checked: boolean }]>;
 
-		/** The item's content. Receives `{ checked }`. */
 		children?: Snippet<[{ checked: boolean }]>;
 	}
 

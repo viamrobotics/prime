@@ -11,7 +11,7 @@
 
 	interface Props {
 		item: toast.Props<string | Snippet>;
-		// Sets how far down the stack the item sits.
+		/** The item's position in the stack, which sets how far down it sits. */
 		index: number;
 		parent: toast.GroupService;
 	}

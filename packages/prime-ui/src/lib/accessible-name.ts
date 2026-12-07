@@ -9,6 +9,10 @@ export type AccessibleName =
 	| { label?: undefined; 'aria-label': string; 'aria-labelledby'?: undefined }
 	| { label?: undefined; 'aria-label'?: undefined; 'aria-labelledby': string };
 
+/**
+ * The name a close button takes: exactly one `AccessibleName` form when it has no children, or
+ * any of `label`, `aria-label`, and `aria-labelledby`, all optional, when children are given.
+ */
 export type CloseName =
 	| ({ children?: undefined } & AccessibleName)
 	| {

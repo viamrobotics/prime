@@ -50,6 +50,7 @@ export function provideTree<TNode>(options: TreeOptions<TNode>): TreeContext<TNo
 	});
 }
 
+/** Throws when called outside a `Tree`. */
 export function useTree(): TreeContext<unknown> {
 	const context = getContext<TreeContext<unknown> | undefined>(TREE_KEY);
 	if (!context) throw new Error('Tree parts must be rendered inside a Tree.');
@@ -73,12 +74,14 @@ export function provideTreeNode<TNode>(options: TreeNodeOptions<TNode>): TreeNod
 	});
 }
 
+/** Throws when called outside the `node` snippet. */
 export function useTreeNode(): TreeNodeContext<unknown> {
 	const context = useParentTreeNode();
 	if (!context) throw new Error('Tree parts must be rendered inside the node snippet.');
 	return context;
 }
 
+/** The enclosing node's context, or `undefined` for a root row. */
 export function useParentTreeNode(): TreeNodeContext<unknown> | undefined {
 	return getContext<TreeNodeContext<unknown> | undefined>(NODE_KEY);
 }

@@ -20,6 +20,7 @@ export function provideSelect(options: SelectOptions): SelectContext {
 	});
 }
 
+/** Reads the enclosing `Select` or `MultiSelect`. @throws When rendered outside one. `part` names the caller in the message. */
 export function useSelect(part: string): SelectContext {
 	const context = getContext<SelectContext | undefined>(SELECT_KEY);
 	if (!context) throw new Error(`${part} must be rendered inside a Select.`);

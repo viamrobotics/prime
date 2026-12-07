@@ -26,10 +26,9 @@ A choice in a [`Menu.RadioGroup`](./MenuRadioGroup.svelte). Selecting it sets th
 		/** Prevent the item from being selected. @default false */
 		disabled?: boolean;
 
-		/** Replaces the check icon. Receives `{ checked }`. */
+		/** Replaces the check icon. */
 		indicator?: Snippet<[{ checked: boolean }]>;
 
-		/** The item's content. Receives `{ checked }`. */
 		children?: Snippet<[{ checked: boolean }]>;
 	}
 

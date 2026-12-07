@@ -14,7 +14,7 @@ as [`Combobox.Item`](./ComboboxItem.svelte)s. Pair it with a
 	import { useCombobox } from './useCombobox.svelte.ts';
 
 	interface Props {
-		/** Replaces each item's label and check. Receives `{ item, selected, highlighted }`. */
+		/** Replaces each item's label and check. */
 		children?: Snippet<[{ item: SelectOption; selected: boolean; highlighted: boolean }]>;
 	}
 

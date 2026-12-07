@@ -19,7 +19,6 @@ interface RemainingHost<TData> {
  * Moves a pane out of its slot into a new entry of a float node. Never mutates `root`. A stacked
  * pane leaves its stack as `removePane` does. The rect is stored as given, never clamped.
  *
- * @param newEntryId The new entry's id.
  * @param newFloatId The id of the float node that wraps the host, when the host is not one already.
  * @param hostId The node whose box the entry floats over. Defaults to the root. When it is an
  * ancestor of the pane, the pane leaves it with the usual collapse rules and what remains is the

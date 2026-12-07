@@ -80,7 +80,6 @@ The visible `label` names both the range and the readout. Without it, pass `aria
 		/** Classes for the root element, which holds the label, the range, and the readout. */
 		class?: ClassValue;
 
-		/** Current value. */
 		value: number;
 	}
 

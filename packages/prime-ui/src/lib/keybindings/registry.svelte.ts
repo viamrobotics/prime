@@ -122,11 +122,7 @@ export function useHotkey({ when, run, ...binding }: HotkeyDefinition): Keybindi
 	return binding;
 }
 
-/**
- * Lists a shortcut without a handler, for a key something else acts on.
- *
- * @returns The shortcut.
- */
+/** Lists a shortcut without a handler, for a key something else acts on, for as long as the calling component is mounted. */
 export function useKeybinding(binding: Keybinding): Keybinding {
 	const keybindings = useKeybindings();
 

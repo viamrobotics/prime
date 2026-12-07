@@ -1,9 +1,8 @@
 /**
  * A keyboard shortcut: the press that fires it and how a listing shows it.
  *
- * `key` is `KeyboardEvent.key`, lowercased. `shift` and `mod` are part of the press when set,
- * so `h` and `Shift+H` stay separate shortcuts. Option is never part of a shortcut, because
- * macOS rewrites the character it reports.
+ * `shift` and `mod` are part of the press when set, so `h` and `Shift+H` stay separate
+ * shortcuts. Option is never part of a shortcut, because macOS rewrites the character it reports.
  */
 export interface Keybinding {
 	/** Unique among the shortcuts present at once. */

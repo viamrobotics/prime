@@ -5,7 +5,7 @@ const CENTER: Point = { x: '50%', y: '50%' };
 
 const sessions = new WeakMap<Page, Promise<CDPSession>>();
 
-// Pixels from the box's left or top edge, or a `'<n>%'` fraction of its width or height.
+/** Pixels from the box's left or top edge, or a `'<n>%'` fraction of its width or height. */
 export type Offset = number | `${number}%`;
 
 export interface Point {

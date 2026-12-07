@@ -1,5 +1,6 @@
 export const CLOSE_KEYSHORTCUT = 'Delete';
 
+/** Whether the key is Delete with no modifier held. */
 export function isCloseKey(
 	event: Pick<KeyboardEvent, 'key' | 'altKey' | 'shiftKey' | 'ctrlKey' | 'metaKey'>
 ): boolean {

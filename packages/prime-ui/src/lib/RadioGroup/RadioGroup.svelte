@@ -36,7 +36,6 @@ item.
 		/** Direction the items are laid out. @default 'vertical' */
 		orientation?: 'vertical' | 'horizontal';
 
-		/** Name for form submission. */
 		name?: string;
 
 		/** Disable all options. Defaults to the enclosing field's `disabled`. */

@@ -83,15 +83,14 @@ expands the folded run of unchanged lines next to the cursor.
 		 * editing surface is marked `aria-disabled`. It wins over `readonly`.
 		 */
 		disabled?: boolean;
-		/** Text shown while the document is empty. */
 		placeholder?: string;
-		/** Shows the gutter, which holds the line numbers and the fold markers. */
+		/** Shows the gutter, which holds the line numbers and the fold markers. Defaults to `true`. */
 		lineNumbers?: boolean;
 		/** Wraps long lines instead of scrolling them horizontally. */
 		wrapLines?: boolean;
 		/** The text `value` is compared against. Setting it opens the diff view. */
 		original?: string;
-		/** The diff view's layout while `original` is set. */
+		/** The diff view's layout while `original` is set. Defaults to `'unified'`. */
 		diff?: CodeEditorDiff;
 		// `@codemirror/merge`'s option name, kept because no native or standard name exists.
 		/**

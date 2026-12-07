@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 const LIB = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SPECIFIER = /(?:from|import)\s+'([^']+)'/g;
 
-/** Every bare package an entry reaches through its relative imports. */
+// Every bare package an entry reaches through its relative imports.
 function collectReachedPackages(entry: string): Set<string> {
 	const packages = new Set<string>();
 	const visited = new Set<string>();

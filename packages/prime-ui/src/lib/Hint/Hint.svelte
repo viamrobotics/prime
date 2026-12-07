@@ -33,7 +33,6 @@ On its own, associate it with `aria-describedby`:
 		/** Color the text for a contextual state: `error`, `warn`, or `info`. Defaults to the enclosing field's `state`. */
 		state?: FieldState;
 
-		/** The hint text. */
 		children: Snippet;
 	}
 

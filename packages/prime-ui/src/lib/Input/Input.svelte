@@ -34,10 +34,9 @@ To add an icon or a suffix, put the input in an [`Input.Group`](./InputGroup.sve
 
 	interface Props extends Omit<HTMLInputAttributes, 'value' | 'children' | 'type'> {
 		/**
-		 * A native type whose value is a string. Listed out, because Svelte's
-		 * `HTMLInputTypeAttribute` admits any string. `number` and `range` bind a number, so they
-		 * belong to [`NumberInput`](./NumberInput.svelte). `checkbox`, `radio`, and `file` bind
-		 * something other than `value`. @default 'text'
+		 * A native type whose value is a string. `number` and `range` bind a number, so they belong
+		 * to [`NumberInput`](./NumberInput.svelte). `checkbox`, `radio`, and `file` bind something
+		 * other than `value`. @default 'text'
 		 */
 		type?:
 			| 'text'

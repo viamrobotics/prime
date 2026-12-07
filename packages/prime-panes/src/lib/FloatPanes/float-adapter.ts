@@ -21,8 +21,10 @@ export const floatAdapter: ContainerAdapter<'float'> = {
 
 		return { ...float, base, floats };
 	},
-	// A leaving base leaves the windows over an empty box. An emptied entry is dropped, and a float
-	// node with no entries left collapses to its base.
+	/**
+	 * A leaving base leaves the windows over an empty box. An emptied entry is dropped, and a float
+	 * node with no entries left collapses to its base.
+	 */
 	removeChild: (float, index) => {
 		if (float.base && index === 0) {
 			if (float.floats.length === 0) return undefined;
@@ -36,7 +38,10 @@ export const floatAdapter: ContainerAdapter<'float'> = {
 	}
 };
 
-// A float node's children list its base first, when it has one, and then its entries' contents.
+/**
+ * The index of entry `entryIndex`'s content among the float node's children, which list its base
+ * first, when it has one, and then its entries' contents.
+ */
 export function computeFloatChildIndex<TData>(float: FloatNode<TData>, entryIndex: number): number {
 	return (float.base ? 1 : 0) + entryIndex;
 }

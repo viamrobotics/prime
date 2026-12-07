@@ -5,7 +5,7 @@ import {
 	mdiInformationOutline
 } from '@mdi/js';
 
-// `pending` has no glyph: its chip holds the spinner.
+/** `pending` has no glyph: its chip holds the spinner. */
 export const GLYPHS: Record<Exclude<BannerVariant, 'pending'>, string> = {
 	info: mdiInformationOutline,
 	success: mdiCheckCircleOutline,

@@ -9,6 +9,7 @@ const PLOT_KEY = Symbol('Chart.Plot');
 
 const chartsWithPlot = new WeakSet<ChartContext>();
 
+/** Room on each side of the plot area, in pixels. */
 export interface ChartPadding {
 	top: number;
 	right: number;
@@ -17,17 +18,19 @@ export interface ChartPadding {
 }
 
 export interface ChartLayer {
-	// `svg` paints inside the plot's svg in registration order, and `html` over the plot.
+	/** `svg` paints inside the plot's svg in registration order, and `html` over the plot. */
 	readonly kind: 'svg' | 'html';
 	readonly draw: Snippet;
-	// Clips an `svg` layer to the plot area, for marks that a bound can cut.
+	/** Clips an `svg` layer to the plot area, for marks that a bound can cut. */
 	readonly isClippedToPlot?: boolean;
-	// Room reserved around the plot area. The plot calls it on every layout, so a measuring part
-	// reads its live sizes inside it.
+	/**
+	 * Room reserved around the plot area. The plot calls it on every layout, so a measuring part
+	 * reads its live sizes inside it.
+	 */
 	readonly padding?: () => Partial<ChartPadding>;
 }
 
-// Places a point's x, already converted to a number, and its y in the plot's pixels.
+/** Places a point's x, already converted to a number, and its y in the plot's pixels. */
 export interface PlotPosition {
 	x: (value: number) => number;
 	y: (value: number) => number;
@@ -73,6 +76,11 @@ interface PlotPart {
 
 type PlotAttributes = () => HTMLAttributes<HTMLDivElement>;
 
+/**
+ * Sets the plot context. Call during component initialization.
+ *
+ * @throws From an effect, when `chart` already has a mounted plot.
+ */
 export function providePlot(chart: ChartContext): PlotContext {
 	// Checked in an effect, after a `{#key}` or `{#if}` swap has torn the outgoing plot down.
 	$effect(() => {
@@ -99,7 +107,13 @@ export function providePlot(chart: ChartContext): PlotContext {
 	});
 }
 
-// For the parts placed inside `Chart.Plot`.
+/**
+ * The chart, plot and layout for a part placed inside `Chart.Plot`. Call during component
+ * initialization.
+ *
+ * @param part The part's name, such as `'Chart.Line'`, for the error message.
+ * @throws When the part is not inside a `Chart.Plot`.
+ */
 export function usePlot(part: string): PlotPart {
 	const plot = getContext<PlotContext | undefined>(PLOT_KEY);
 	if (!plot) throw new Error(`${part} must be placed inside Chart.Plot.`);

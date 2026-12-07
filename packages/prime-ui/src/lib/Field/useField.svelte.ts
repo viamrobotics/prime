@@ -65,7 +65,11 @@ export function useField(): FieldContext | undefined {
 	return getContext<FieldContext | undefined>(FIELD_KEY);
 }
 
-// The control's own name wins whole, because a field `aria-labelledby` would outrank its `aria-label`.
+/**
+ * The accessible name a control renders. Its own `aria-label` or `aria-labelledby` wins whole,
+ * because a field `aria-labelledby` would outrank its `aria-label`. Otherwise it takes the
+ * field's registered labels, then its `aria-labelledby`, then its `label` or `aria-label`.
+ */
 export function resolveControlName(
 	field: FieldContext | undefined,
 	own: { ariaLabel: Maybe<string>; ariaLabelledBy: Maybe<string> }

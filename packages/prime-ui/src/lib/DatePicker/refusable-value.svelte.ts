@@ -11,7 +11,11 @@ interface RefusableValue<TOwned, THanded> {
 	write: (next: TOwned) => void;
 }
 
-// bits-ui keeps edited dates in its own state and re-reads the bound value only when its identity changes, so a refused write hands it a fresh copy.
+/**
+ * The value to hand bits-ui so a write the owner refuses still shows. bits-ui keeps edited
+ * dates in its own state and re-reads the bound value only when its identity changes, so a
+ * refused write hands it a fresh copy.
+ */
 export function createRefusableValue<TOwned, THanded>({
 	copy,
 	holds,

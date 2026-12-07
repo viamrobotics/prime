@@ -1,4 +1,4 @@
-// Unchanged lines kept visible around each change, and the shortest run worth folding.
+/** `margin` is the unchanged lines kept visible around each change. `minSize` is the shortest unchanged run that folds. */
 export const COLLAPSED_CONTEXT = { margin: 3, minSize: 4 };
 
 /** A grammar `CodeEditor` highlights and indents the document with. */

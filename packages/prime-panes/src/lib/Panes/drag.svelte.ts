@@ -24,27 +24,42 @@ export interface DragPoint {
 }
 
 export interface PanesDrag<TData> {
-	// What the drag acts on now. Docking and floating act on a pane or a stack, even when the press named a window.
+	/**
+	 * What the drag acts on now. Docking and floating act on a pane or a stack, even when the press
+	 * named a window.
+	 */
 	readonly source: DragSource | undefined;
-	// Repositioning a window and floating at the pointer drop onto no pane, so neither counts.
+	/**
+	 * Whether a running drag docks onto a drop target. Repositioning a window and floating at the
+	 * pointer drop onto no pane, so neither counts.
+	 */
 	readonly isDock: boolean;
 	readonly press: DragPress | undefined;
 	readonly point: DragPoint | undefined;
 	readonly over: DragOver | undefined;
 	readonly preview: DragPreview<TData> | undefined;
-	// The window of `entryId` is drawn at `rect`, before clamping, while a float drag runs.
+	/** While a window is repositioned, it is drawn at `rect`, before clamping. */
 	readonly floatPreview: FloatDragPreview | undefined;
 	hold: (paneId: string, source: DragSource) => void;
 	arm: (paneId: string, source: DragSource) => void;
 	disarm: () => void;
-	// `origin` is where the press began.
+	/**
+	 * Starts a drag from the armed press. `origin` is where the press began. Returns whether it
+	 * started.
+	 */
 	start: (point: DragPoint, origin: DragPoint) => boolean;
 	move: (point: DragPoint) => void;
-	// A dock drag cancels when the pointer is over no drop target. A reposition writes the window's rect, and a float drag adds a window.
+	/**
+	 * Ends the drag and applies it. A dock drag cancels when the pointer is over no drop target. A
+	 * reposition writes the window's rect, and a float drag adds a window.
+	 */
 	finish: () => void;
-	// Leaves `layout` untouched.
+	/** Ends the drag and leaves `layout` untouched. */
 	cancel: () => void;
-	// Shift inverts a drag between moving a window and docking, and between docking and floating. It takes effect live.
+	/**
+	 * Shift inverts a drag between moving a window and docking, and between docking and floating. It
+	 * takes effect live.
+	 */
 	setShift: (isHeld: boolean) => void;
 	findTarget: (
 		node: PaneNode<unknown>,

@@ -20,7 +20,6 @@ and a control inside a disabled `fieldset` both dim the label.
 		/** The id of the control the label names. */
 		for: string;
 
-		/** The visible label text. */
 		label?: string;
 
 		/** Help text for the `Hint` beside the label. Needs a `label`. */

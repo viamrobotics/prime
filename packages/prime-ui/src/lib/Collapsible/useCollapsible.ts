@@ -18,7 +18,7 @@ export function provideCollapsible(options: CollapsibleOptions): CollapsibleCont
 	});
 }
 
-// Undefined when a part is rendered outside a Collapsible.
+/** The enclosing `Collapsible`, or `undefined` when a part is rendered outside one. */
 export function useCollapsible(): CollapsibleContext | undefined {
 	return getContext<CollapsibleContext | undefined>(COLLAPSIBLE_KEY);
 }

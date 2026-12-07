@@ -1,6 +1,7 @@
 import type { FieldState } from '@viamrobotics/prime-ui';
 
 export const AXES: PointAxis[] = ['x', 'y', 'z', 'w'];
+/** The axes `Point` renders even while their value is `undefined`. */
 export const REQUIRED_AXES = new Set<PointAxis>(['x', 'y']);
 
 /** One axis of a {@link PointValue}. */

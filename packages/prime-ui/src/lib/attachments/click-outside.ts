@@ -2,7 +2,6 @@ import type { Attachment } from 'svelte/attachments';
 
 import { trackInteractOutside } from '@zag-js/interact-outside';
 
-/** What `clickOutside` takes beside the handler. */
 export interface ClickOutsideOptions {
 	/**
 	 * Targets a press may land on without counting as outside, beyond the element's own

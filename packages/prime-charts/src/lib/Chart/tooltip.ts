@@ -17,7 +17,10 @@ interface Placement {
 	readonly top: number;
 }
 
-// Right of and above the point, flipped to the other side where it would leave the plot.
+/**
+ * Right of and above the point, flipped to the other side where it would leave the plot, then
+ * clamped inside it. Returns the readout's top left corner in the plot's pixels.
+ */
 export function placeReadout(point: Position, readout: Size, plot: Size): Placement {
 	const right = point.x + POINT_GAP;
 	const left = right + readout.width > plot.width ? point.x - POINT_GAP - readout.width : right;

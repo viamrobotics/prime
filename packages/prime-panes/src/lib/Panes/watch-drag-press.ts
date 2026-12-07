@@ -11,6 +11,10 @@ const DRAG_START_THRESHOLD_PX = 4;
 // `canceled` is an Escape that ended the drag while the pointer is still down.
 type Stage = 'held' | 'armed' | 'dragging' | 'canceled';
 
+/**
+ * Starts drags from pointer presses on `trigger`. Returns a function that stops watching and cancels
+ * a press in progress.
+ */
 export function watchDragPress(
 	trigger: HTMLElement,
 	pane: PaneContext,

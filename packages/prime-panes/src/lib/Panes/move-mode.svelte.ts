@@ -37,26 +37,40 @@ export interface PanesMoveMode<TData> {
 	readonly id: string | undefined;
 	readonly source: DockSource | undefined;
 	readonly label: string | undefined;
-	// A stacked moving pane stands for its whole stack.
+	/** A stacked moving pane stands for its whole stack. */
 	readonly slotLabel: string | undefined;
 	readonly panes: readonly PaneNode<TData>[];
-	// Whether the moving pane or stack can float, which it cannot once it is in a window.
+	/** Whether the moving pane or stack can float, which it cannot once it is in a window. */
 	readonly isFloatOffered: boolean;
 	readonly announcement: string;
-	// A `float` source moves the window's content, or the pane holding the trigger when the window holds a split.
+	/**
+	 * Starts a move from the trigger in `paneId`. A `float` source moves the window's content, or the
+	 * pane holding the trigger when the window holds a split. Does nothing without a destination.
+	 */
 	start: (paneId: string, source: DragSource) => void;
-	// `triggerPaneId` is the pane holding the trigger, which stands for a `float` source's window.
+	/**
+	 * Whether `source` is moving. `triggerPaneId` is the pane holding the trigger, which stands for a
+	 * `float` source's window.
+	 */
 	isMoving: (source: DragSource, triggerPaneId?: string) => boolean;
-	// Floats the moving pane or stack where it is drawn, offset by one step.
+	/**
+	 * Floats the moving pane or stack where it is drawn, offset 10 pixels right and down, and ends the
+	 * move.
+	 */
 	float: () => void;
+	/** Ends a move with the canceled message, returning focus as a placement does. */
 	cancel: () => void;
+	/** Ends a move with the canceled message, leaving focus where it is. */
 	abandon: () => void;
 	findDestination: (
 		node: PaneNode<unknown>,
 		stack: StackNode<unknown> | undefined,
 		zones: DestinationZones
 	) => MoveDestination | undefined;
-	// Omitted `index` means the end.
+	/**
+	 * An omitted `index` takes `insertion.defaultIndex`: the end of the stack, or the moving pane's
+	 * own position on a reorder.
+	 */
 	place: (
 		destination: Pick<MoveDestination, 'targetId' | 'label' | 'insertion'>,
 		region: DropRegion,
@@ -66,13 +80,18 @@ export interface PanesMoveMode<TData> {
 	selectRegion: (paneId: string, region: DropRegion) => void;
 	findSelectedIndex: (paneId: string) => number | undefined;
 	selectIndex: (paneId: string, index: number) => void;
-	// Speaks only during a move.
+	/** Speaks `message` in the status region, only during a move. */
 	announce: (message: string) => void;
-	// Speaks whether or not a move is in progress.
+	/** Speaks `message` in the status region, whether or not a move is in progress. */
 	notify: (message: string) => void;
 	focusPane: () => Promise<void>;
 	crossToNeighbor: (paneId: string, direction: EdgeRegion) => boolean;
-	// Moves to the first destination of the next layer, the base and then each window in DOM order, wrapping. `step` -1 goes back.
+	/**
+	 * Moves to the first destination of the next layer, the base and then each window in DOM order,
+	 * wrapping. `step` -1 goes back.
+	 *
+	 * @returns Whether a destination was selected.
+	 */
 	crossToLayer: (paneId: string, step: LayerStep) => boolean;
 }
 

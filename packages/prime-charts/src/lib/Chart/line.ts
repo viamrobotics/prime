@@ -3,6 +3,7 @@ import type { ChartPoint, ChartXValue } from './point.ts';
 import type { PlotPosition } from './usePlot.svelte.ts';
 import type { XToNumber } from './x-scales.ts';
 
+/** A lone point's dot radius, in pixels. */
 export const DOT_RADIUS = 3;
 
 interface PlacedPoint {
@@ -10,7 +11,7 @@ interface PlacedPoint {
 	y: number;
 }
 
-// Runs of consecutive drawable points, so a gap ends one run and starts the next.
+/** Runs of consecutive drawable points, so a gap ends one run and starts the next. */
 export function splitPlacedRuns(
 	points: readonly ChartPoint<ChartXValue>[],
 	position: PlotPosition,
@@ -35,7 +36,7 @@ export function splitPlacedRuns(
 	return runs;
 }
 
-// One path through every run of two or more points. A lone point draws as a dot instead.
+/** One path through every run of two or more points. A lone point draws as a dot instead. */
 export function buildLinePath(runs: readonly PlacedPoint[][]): string {
 	const draw = line<PlacedPoint>()
 		.x((point) => point.x)
@@ -47,7 +48,7 @@ export function buildLinePath(runs: readonly PlacedPoint[][]): string {
 		.join('');
 }
 
-// The point of every run of one, which no line reaches, so it draws as a dot.
+/** The point of every run of one, which no line reaches, so it draws as a dot. */
 export function findLoneDots(runs: readonly PlacedPoint[][]): PlacedPoint[] {
 	return runs.filter((run) => run.length === 1).map((run) => run[0]);
 }

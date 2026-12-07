@@ -35,9 +35,9 @@ interface PaneActions {
 	toggleMove: (source: DragSource) => void;
 	registerMoveTrigger: (trigger: HTMLElement, target: DragSource['type']) => () => void;
 	registerTabList: (tabList: HTMLElement) => () => void;
-	// Its rect is where a drop stacks onto this pane.
+	/** Its rect is where a drop stacks onto this pane. */
 	registerDropRegion: (region: HTMLElement) => () => void;
-	// Its rect sets this pane's edge and center regions.
+	/** Its rect sets this pane's edge and center regions. */
 	registerBody: (body: HTMLElement) => () => void;
 	registerPanel: () => () => void;
 	formatTabId: (paneId: string) => string;

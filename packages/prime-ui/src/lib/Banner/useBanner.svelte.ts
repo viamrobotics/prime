@@ -2,7 +2,6 @@ import { getContext, setContext } from 'svelte';
 
 const BANNER_KEY = Symbol('Banner');
 
-/** What a `Banner` shares with the parts inside it. */
 interface BannerContext {
 	/** Whether a `Banner.Icon` has taken over the chip, so the root leaves its default glyph out. */
 	readonly hasIcon: boolean;

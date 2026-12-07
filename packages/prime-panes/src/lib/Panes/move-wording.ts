@@ -32,6 +32,7 @@ interface TabPosition {
 	total: number;
 }
 
+/** Joins labels as an English list, such as `A, B, and C`. */
 export function joinLabels(labels: readonly string[]): string {
 	return labelListFormat.format(labels);
 }

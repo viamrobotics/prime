@@ -5,15 +5,17 @@ import { ALL_REGIONS, EDGE_REGIONS, OWN_SLOT_REGIONS } from './arrow-regions.ts'
 import { joinLabels } from './move-wording.ts';
 
 export interface MoveDestination {
-	// On the moving pane's own slot it is a stack-mate.
+	/** The pane the move targets. On the moving pane's own slot it is a stack-mate. */
 	targetId: string;
 	label: string;
 	regions: readonly DropRegion[];
 	insertion?: MoveInsertion;
 }
 
-// A pane stacks only over its `TabListDropRegion`, so `stack` is offered only with `hasStackRegion`.
-// The own slot of a moving pane in a stack offers a reorder when `hasTabList`.
+/**
+ * A pane stacks only over its `TabListDropRegion`, so `stack` is offered only with
+ * `hasStackRegion`. The own slot of a moving pane in a stack offers a reorder when `hasTabList`.
+ */
 export interface DestinationZones {
 	hasStackRegion: boolean;
 	hasTabList: boolean;

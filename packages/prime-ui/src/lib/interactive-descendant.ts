@@ -20,7 +20,6 @@ export const INTERACTIVE_DESCENDANT_SELECTOR = [
  * The interactive element an event started on, when it sits strictly inside `container`. Returns
  * `null` when the event started on `container` itself or on content that is not interactive.
  *
- * @param target The event's `target`.
  * @param container The element whose own handling the interactive descendant opts out of.
  */
 export function findInteractiveDescendant(

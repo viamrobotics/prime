@@ -24,9 +24,9 @@ runs from -90 to 90, and the keys and the scrub clamp to it. Longitude has no bo
 		readonly?: boolean;
 		/** The id of the element that describes both fields. */
 		'aria-describedby'?: string;
-		/** The longitude value. */
+		/** The longitude in degrees. */
 		lng?: number;
-		/** The latitude value. */
+		/** The latitude in degrees. */
 		lat?: number;
 		/** Content after the two fields, such as a button. */
 		children?: Snippet;

@@ -23,7 +23,10 @@ interface MovedEdges {
 	vertical?: Edge;
 }
 
-// The opposite edges stay where they were, including once `size` reaches `minimum`. The size is rounded to whole pixels.
+/**
+ * The opposite edges stay where they were, including once `size` reaches `minimum`. The size is a
+ * whole number of pixels.
+ */
 export function resizeFloatRect(
 	start: FloatRect,
 	axis: ResizeAxis,

@@ -34,9 +34,8 @@ Built on [bits-ui `Checkbox`](https://bits-ui.com/docs/components/checkbox).
 		required?: boolean;
 		/** Contextual state. Defaults to the enclosing field's `state`. */
 		state?: FieldState;
-		/** Id of the form to submit with. bits-ui accepts a string only, so `null` is dropped. */
 		form?: string;
-		/** Checked state. @default false */
+		/** @default false */
 		checked?: boolean;
 		/** Indeterminate ("mixed") state. Wins over `checked` visually. @default false */
 		indeterminate?: boolean;

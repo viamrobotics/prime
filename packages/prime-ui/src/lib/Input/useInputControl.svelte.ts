@@ -13,8 +13,10 @@ interface InputControlOptions {
 	ariaLabelledBy: () => Maybe<string>;
 }
 
-// The Field wiring every native input shares, one bag spread after the rest props. The `input`
-// class styles from these attributes, so each one must land on the element.
+/**
+ * The Field wiring every native input shares, one bag to spread after the rest props. The
+ * `input` class styles from these attributes, so each one must land on the element.
+ */
 export function useInputControl(options: InputControlOptions) {
 	const field = useField();
 

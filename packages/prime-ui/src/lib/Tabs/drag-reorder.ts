@@ -16,6 +16,13 @@ const EDGE_SCROLL_STEP_PX = 6;
 // `canceled` is an Escape that ended the press while the pointer is still down.
 type Stage = 'held' | 'armed' | 'dragging' | 'canceled';
 
+/**
+ * Lets the pointer drag `trigger` to a new place in its strip. A drag starts once the pointer
+ * moves 4px, and a touch must first hold for 250ms. Escape cancels, and a press on a control
+ * inside the tab is ignored.
+ *
+ * @returns A cleanup that removes the listeners and abandons a press in progress.
+ */
 export function watchTabDrag(
 	trigger: HTMLElement,
 	value: string,

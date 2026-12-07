@@ -21,6 +21,11 @@ interface SummaryInput {
 	readonly formatValue: (value: number) => string;
 }
 
+/**
+ * The screen-reader summary of the visible series: their labels, time range and value range.
+ * Returns `'No data.'` when no series has a placed point, and `'Every series is hidden.'` when
+ * none shows.
+ */
 export function summarizeFigure(input: SummaryInput): string {
 	const { series, xWindow, formatTime, formatValue } = input;
 	const { toNumber } = xWindow;

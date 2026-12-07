@@ -4,7 +4,10 @@ import { findPane, findStack, findStackHolding } from './list-panes.ts';
 import { joinLabels } from './move-wording.ts';
 import { findShownPaneId } from './shown-pane.ts';
 
-// A `float` source names a float entry, and the others name a pane or a stack.
+/**
+ * What a drag or move acts on. A `float` source names a float entry, and the others name a pane or
+ * a stack.
+ */
 export type DragSource =
 	| { type: 'pane'; id: string }
 	| { type: 'stack'; id: string }
@@ -16,7 +19,10 @@ export type DockSource = Exclude<DragSource, FloatSource>;
 
 type PaneLabel<TData> = (pane: PaneNode<TData>) => string;
 
-// A window of a split or a float has no single pane to dock, so the pane holding the trigger stands for it.
+/**
+ * What a window's `content` docks as. A window of a split or a float has no single pane to dock, so
+ * the pane holding the trigger stands for it, and without one there is no source.
+ */
 export function resolveDockSource(
 	content: LayoutNode<unknown>,
 	triggerPaneId: string | undefined
@@ -47,7 +53,7 @@ export function isSourcePresent<TData>(
 	}
 }
 
-// The pane shown in the source's slot, which is the source itself outside a stack.
+/** The pane shown in the source's slot, which is the source itself outside a stack. */
 export function findSourceShownPaneId<TData>(
 	root: LayoutNode<TData> | undefined,
 	source: DockSource
@@ -75,6 +81,7 @@ export function collectSourcePanes<TData>(
 	}
 }
 
+/** Falls back to `paneId` when it names no pane. */
 export function resolvePaneLabel<TData>(
 	root: LayoutNode<TData> | undefined,
 	paneId: string,
@@ -84,6 +91,7 @@ export function resolvePaneLabel<TData>(
 	return pane ? paneLabel(pane) : paneId;
 }
 
+/** Joins a stack's labels into one. A `float` source, or one that names nothing, reads as its id. */
 export function formatSourceLabel<TData>(
 	root: LayoutNode<TData> | undefined,
 	source: DragSource,
@@ -104,7 +112,7 @@ export function formatSourceLabel<TData>(
 	}
 }
 
-// A stacked pane stands for its whole stack.
+/** Labels the slot the source fills. A stacked pane stands for its whole stack. */
 export function formatSlotLabel<TData>(
 	root: LayoutNode<TData> | undefined,
 	source: DragSource,

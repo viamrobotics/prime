@@ -9,14 +9,20 @@ import type { DragSource } from './drag-source.ts';
 const MIN_PANES_TO_MOVE = 2;
 
 export interface DropTarget {
-	// For a reorder within a stack, the moving pane itself.
+	/** The pane the drop lands on. For a reorder within a stack, the moving pane itself. */
 	targetId: string;
 	region: DropRegion;
-	// For `stack`, omitted means the end of the target's tab order.
+	/** For `stack`, the position in the target's tab order. Omitted means the end. */
 	index?: number;
 }
 
-// A pane dragged over a slot it is alone in reads as center. Over its own stack it places beside the rest of the stack, through a stack-mate.
+/**
+ * A pane dragged over a slot it is alone in reads as center. Over its own stack it places beside
+ * the rest of the stack, through a stack-mate.
+ *
+ * @returns `undefined` for a stack over itself, a pane over its own stack's center, and a `float`
+ * source.
+ */
 export function resolveDropTarget(
 	source: DragSource,
 	node: PaneNode<unknown>,
@@ -36,6 +42,10 @@ export function resolveDropTarget(
 	}
 }
 
+/**
+ * A pane needs another pane in the layout, a stack another slot, and a `float` source never has
+ * one.
+ */
 export function hasDestination<TData>(
 	root: LayoutNode<TData> | undefined,
 	source: DragSource
@@ -52,6 +62,10 @@ export function hasDestination<TData>(
 	}
 }
 
+/**
+ * The pane move mode skips as a destination: a moving stack's shown pane, or a moving pane alone in
+ * its slot.
+ */
 export function findSkippedPaneId<TData>(
 	root: LayoutNode<TData> | undefined,
 	source: DragSource | undefined
@@ -73,7 +87,7 @@ export function findSkippedPaneId<TData>(
 	}
 }
 
-// Whether the pane or stack `nodeId` sits inside a float entry, at any depth.
+/** Whether the pane or stack `nodeId` sits inside a float entry, at any depth. */
 export function isInWindow<TData>(root: LayoutNode<TData> | undefined, nodeId: string): boolean {
 	if (!root) return false;
 

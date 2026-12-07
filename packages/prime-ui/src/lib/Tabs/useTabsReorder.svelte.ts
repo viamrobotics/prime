@@ -9,15 +9,22 @@ const TABS_REORDER_KEY = Symbol('TabsReorder');
 export interface TabsReorderContext {
 	readonly reorderable: boolean;
 	readonly closable: boolean;
-	// The bound `order`, or the triggers' registration order while it is unset.
+	/** The bound `order`, or the triggers' registration order while it is unset. */
 	readonly order: readonly string[];
 	readonly announcement: string;
-	// A move focuses and names a tab through its tracked element.
+	/** Registers the tab's element, which a move focuses and reads the tab's name from. Returns the cleanup. */
 	track: (value: string, element: HTMLElement) => () => void;
 	findElement: (value: string) => HTMLElement | undefined;
-	// Reads `order` back after the write, so a function binding that refuses leaves focus and the announcement alone.
+	/**
+	 * Moves the tab to `index` (0-based) in `order`, then announces it and, when `focus` is set,
+	 * focuses it. `order` is read back after the write, so a function binding that refuses leaves
+	 * focus and the announcement alone.
+	 */
 	move: (value: string, index: number, options: { focus: boolean }) => void;
-	// Writes `order` without the tab, read back the same way as a move.
+	/**
+	 * Writes `order` without the tab, then announces the close and, if the tab held focus, focuses
+	 * the selected tab. A refused write is read back the same way as a move.
+	 */
 	close: (value: string) => void;
 }
 
@@ -29,7 +36,7 @@ interface TabsReorderOptions {
 	order: { get: () => string[] | undefined; set: (next: string[]) => void };
 }
 
-// A tab's accessible name: its `aria-labelledby` text, else its `aria-label`, else its own text.
+/** A tab's accessible name: its `aria-labelledby` text, else its `aria-label`, else its own text. `''` without an element. */
 export function readLabel(element: HTMLElement | undefined) {
 	if (!element) return '';
 	const labelledBy = element.getAttribute('aria-labelledby');

@@ -35,7 +35,7 @@ Pass a children snippet to render custom content:
 		/** Prevent the item from being selected. @default false */
 		disabled?: boolean;
 
-		/** Replaces the label and check. Receives `{ selected, highlighted }`. */
+		/** Replaces the label and check. */
 		children?: Snippet<[{ selected: boolean; highlighted: boolean }]>;
 	}
 

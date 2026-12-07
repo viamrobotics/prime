@@ -3,6 +3,7 @@ const DECIMAL_TOLERANCE = 1e-9;
 const SHIFT_MULTIPLIER = 10;
 const ALT_MULTIPLIER = 0.1;
 
+/** Inclusive limits. An `undefined` side is unbounded. */
 export interface Bounds {
 	min: number | undefined;
 	max: number | undefined;
@@ -10,13 +11,14 @@ export interface Bounds {
 
 export type Modifiers = Pick<KeyboardEvent, 'shiftKey' | 'altKey'>;
 
+/** 10 with Shift, 0.1 with Alt, otherwise 1. Shift wins when both are held. */
 export function resolveStepMultiplier({ shiftKey, altKey }: Modifiers) {
 	if (shiftKey) return SHIFT_MULTIPLIER;
 	if (altKey) return ALT_MULTIPLIER;
 	return 1;
 }
 
-// The character count of the longest value a range shows: `min` or `max` at the step's decimal places.
+/** The character count of the longest value a range shows: `min` or `max` at the step's decimal places. */
 export function countLongestValueCharacters(min: number, max: number, step: number) {
 	const decimals = countDecimals(step);
 	return Math.max(min.toFixed(decimals).length, max.toFixed(decimals).length);
@@ -26,16 +28,22 @@ export function clamp(amount: number, { min, max }: Bounds) {
 	return Math.min(max ?? Infinity, Math.max(min ?? -Infinity, amount));
 }
 
-// A Shift step on a fractional step keeps the base step's places, so 0.3 plus 1 stays 1.3.
+/**
+ * Rounds `amount` to the step's decimal places, or the multiplied step's when it has more, then
+ * clamps it to `bounds`. A Shift step on a fractional step keeps the base step's places, so 0.3
+ * plus 1 stays 1.3.
+ */
 export function settle(amount: number, step: number, multiplier: number, bounds: Bounds) {
 	const decimals = Math.max(countDecimals(step), countDecimals(step * multiplier));
 	const factor = 10 ** decimals;
 	return clamp(Math.round(amount * factor) / factor, bounds);
 }
 
-// Where a key press from `from` lands before `settle` rounds it. It matches the stepper buttons, so
-// 7.5 at step 1 goes to 8 or 7. A Shift press adds the rest of its larger reach after the snap, and
-// an Alt press snaps to the finer grid it moves on.
+/**
+ * Where a key press from `from` lands before `settle` rounds it. The grid starts at `min`, or 0
+ * without one. It matches the stepper buttons, so 7.5 at step 1 goes to 8 or 7. A Shift press adds
+ * the rest of its larger reach after the snap, and an Alt press snaps to the finer grid it moves on.
+ */
 export function computeStepTarget(
 	from: number,
 	direction: number,
@@ -48,6 +56,7 @@ export function computeStepTarget(
 	return stepOnGrid(from, direction, unit, min ?? 0) + direction * (reach - unit);
 }
 
+/** The value a step or scrub starts from: `value`, or, when it is `undefined`, `min` or 0 clamped to `bounds`. */
 export function resolveStartingValue(value: number | undefined, bounds: Bounds) {
 	return value ?? clamp(bounds.min ?? 0, bounds);
 }

@@ -1,9 +1,9 @@
+/** The tick mark length, in pixels. */
 export const TICK_SIZE = 6;
 
 const Y_TICK_LABEL_SPACE = 4;
 
-// From the y axis line to its labels: the tick marks, then a space. Below the private space it
-// reads, since a value cannot read one declared after it.
+/** Pixels from the y axis line to its labels: the tick marks, then a space. */
 export const Y_LABEL_GAP = TICK_SIZE + Y_TICK_LABEL_SPACE;
 
 const X_TICK_SPACING = 80;
@@ -38,16 +38,22 @@ interface Overhang {
 
 type OtherPadding = Pick<EdgeOverhangInput, 'containerWidth' | 'left' | 'right'>;
 
+/** One tick per 80 pixels of `width`, at least 2. */
 export function countXTicks(width: number): number {
 	return Math.max(MIN_TICK_COUNT, Math.floor(width / X_TICK_SPACING));
 }
 
+/** One tick per 40 pixels of `height`, at least 2. */
 export function countYTicks(height: number): number {
 	return Math.max(MIN_TICK_COUNT, Math.floor(height / Y_TICK_SPACING));
 }
 
-// The least padding that keeps the first label's left edge and the last label's right edge in the
-// box, where the plot reserves the larger of this and the other parts' padding on each side.
+/**
+ * The least padding that keeps the first label's left edge and the last label's right edge in the
+ * box, where the plot reserves the larger of this and the other parts' padding on each side. The
+ * part past the other parts' padding takes at most half the room they leave, and a side that
+ * needs no more than they reserve gets 0.
+ */
 export function computeEdgeOverhang({
 	containerWidth,
 	left: otherLeft,

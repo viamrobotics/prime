@@ -23,6 +23,7 @@ export interface MapLibreContext {
 	/** The canvas size in CSS pixels, updated on each resize. */
 	readonly size: MapSize;
 	readonly mapProvider: MapProvider;
+	/** The `<MapLibre>`'s `mapProviderKey`. */
 	readonly apiKey: string | undefined;
 	/** Whether satellite view shows. Writing it switches the map and writes through `bind:satellite`. */
 	satellite: boolean;
@@ -42,12 +43,16 @@ interface MapLibreOptions {
 	satellite: Binding<boolean>;
 }
 
-/** The context plus the writes only `<MapLibre>` makes. */
+// The context plus the writes only `<MapLibre>` makes.
 interface MapLibreProvider extends MapLibreContext {
 	attach: (map: Map) => void;
 	setSize: (size: MapSize) => void;
 }
 
+/**
+ * Sets the context `useMapLibre` reads in the calling component's children. Call it during
+ * component initialization.
+ */
 export function provideMapLibre(options: MapLibreOptions): MapLibreProvider {
 	let map = $state.raw<Map>();
 	let size = $state.raw<MapSize>({ width: 0, height: 0 });

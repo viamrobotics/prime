@@ -15,7 +15,11 @@ export type FocusHandlers = Partial<
 	Record<'onfocus' | 'onblur' | 'onfocusin' | 'onfocusout', (event: FocusEvent) => void>
 >;
 
-// aria-describedby on the span would name nothing: the span is not what a screen reader focuses.
+/**
+ * Appends `describedBy` to the `aria-describedby` of the first interactive element inside the
+ * span, and removes it on cleanup. On the span it would describe nothing, since the span is not
+ * what a screen reader focuses.
+ */
 export function describeFocusable(describedBy: unknown): Attachment<HTMLSpanElement> {
 	return (span) => {
 		const contentId = typeof describedBy === 'string' ? describedBy : undefined;

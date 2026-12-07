@@ -1,4 +1,4 @@
-// A native file input takes a `FileList`, which has no constructor, so a `DataTransfer` builds one.
+/** Builds the `FileList` a native file input takes. `FileList` has no constructor, so a `DataTransfer` builds it. */
 export function toFileList(files: File[]): FileList {
 	const transfer = new DataTransfer();
 	for (const file of files) {

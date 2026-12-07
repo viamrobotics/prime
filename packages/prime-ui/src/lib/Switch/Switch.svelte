@@ -26,7 +26,6 @@ Built on [bits-ui `Switch`](https://bits-ui.com/docs/components/switch).
 	interface Props extends Omit<HTMLButtonAttributes, 'children' | 'value'> {
 		/** Value submitted when on and a `name` is given. */
 		value?: string;
-		/** Name for form submission. bits-ui accepts a string only, so `null` is dropped. */
 		name?: string;
 		/** Mark the switch required. With a `name`, the form does not submit until it is on. Defaults to the enclosing field's `required`. */
 		required?: boolean;

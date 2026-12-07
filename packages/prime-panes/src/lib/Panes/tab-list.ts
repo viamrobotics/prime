@@ -12,7 +12,7 @@ export const PREVIEW_ATTRIBUTES: HTMLAttributes<HTMLElement> = {
 export interface TabInsertion {
 	index: number;
 	panes: readonly PaneNode<unknown>[];
-	// The pane whose own tab leaves the strip while its preview shows.
+	/** The pane whose own tab leaves the strip while its preview shows. */
 	liftedId?: string;
 }
 

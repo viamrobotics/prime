@@ -1,5 +1,6 @@
 import { LngLat, MercatorCoordinate, type LngLatLike } from 'maplibre-gl';
 
+/** A point on the Mercator plane in meters, from the plane's northwest corner. `y` grows south. */
 export interface CartesianPoint {
 	x: number;
 	y: number;

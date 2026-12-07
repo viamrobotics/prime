@@ -25,7 +25,7 @@ const TYPE_BY_VARIANT: Record<NotifyVariant, toast.Type> = {
 
 const NOTIFY_VARIANTS = Object.keys(TYPE_BY_VARIANT) as NotifyVariant[];
 
-// The fields prime keeps on a toast beyond what the machine models.
+/** The fields prime keeps on a toast beyond what the machine models. */
 export interface NotifyMeta {
 	actions?: Snippet;
 	progress?: number;
@@ -81,6 +81,7 @@ export function useNotify(): NotifyContext {
 	return useNotifyStore();
 }
 
+/** `useNotify` plus the zag store the `Notify` region reads. Throws outside a `provideNotify`. */
 export function useNotifyStore(): InternalNotifyContext {
 	const context = getContext<InternalNotifyContext | undefined>(NOTIFY_KEY);
 	if (!context) throw new Error('useNotify() needs a provideNotify() above it');

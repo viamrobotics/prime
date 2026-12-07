@@ -6,6 +6,7 @@ export const GHOST_OFFSET_PX = 12;
 
 const TABS_DRAG_KEY = Symbol('TabsDrag');
 
+/** A pointer position in viewport pixels, as `clientX` and `clientY` give it. */
 export interface DragPoint {
 	x: number;
 	y: number;
@@ -17,8 +18,10 @@ export interface TabsDragContext {
 	readonly point: DragPoint;
 	readonly isChipAtEnd: boolean;
 	isChipBefore: (value: string) => boolean;
+	/** Lifts the tab at `point`. False when a tab is already lifted or `value` is not in the strip's order. */
 	lift: (value: string, label: string, point: DragPoint) => boolean;
 	follow: (point: DragPoint) => void;
+	/** Moves the lifted tab to the slot under the pointer without focusing it. */
 	drop: () => void;
 	cancel: () => void;
 }

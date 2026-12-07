@@ -5,6 +5,7 @@ import type { ComboboxFilter } from './filter.ts';
 
 const COMBOBOX_KEY = Symbol('Combobox');
 
+/** The default `Combobox` filter: keeps options whose label contains the trimmed query, ignoring case. */
 export const matchesLabel: ComboboxFilter = (option, query) =>
 	option.label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase());
 
@@ -70,6 +71,7 @@ export function provideCombobox(options: ComboboxOptions): ComboboxContext {
 	});
 }
 
+/** @throws When rendered outside a `Combobox`. `part` names the caller in the message. */
 export function useCombobox(part: string): ComboboxContext {
 	const context = getContext<ComboboxContext | undefined>(COMBOBOX_KEY);
 	if (!context) throw new Error(`${part} must be rendered inside a Combobox.`);

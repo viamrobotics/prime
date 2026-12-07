@@ -1,6 +1,6 @@
 import type { ChartLayer, ChartPadding } from './usePlot.svelte.ts';
 
-// Half the line stroke, so a line along a plot edge keeps its full width.
+/** Half the line stroke, in pixels, so a line along a plot edge keeps its full width. */
 export const CLIP_OVERHANG = 1;
 
 export function filterLayersByKind(
@@ -10,7 +10,7 @@ export function filterLayersByKind(
 	return layers.filter((layer) => layer.kind === kind);
 }
 
-// Each side takes the most any layer reserves on it, never the sum.
+/** Each side takes the most any layer reserves on it, never the sum. */
 export function computePlotPadding(layers: readonly ChartLayer[]): ChartPadding {
 	return {
 		top: computeMaxPadding(layers, 'top'),
