@@ -85,7 +85,7 @@ describe('provideKeybindings', () => {
 		const screen = render(KeybindingsHost, {
 			run: vi.fn(),
 			showChild: false,
-			onProvide: (keybindings) =>
+			onprovide: (keybindings) =>
 				keybindings.register({ id: 'j', description: 'J', group: 'View', key: 'j' }, { run })
 		});
 

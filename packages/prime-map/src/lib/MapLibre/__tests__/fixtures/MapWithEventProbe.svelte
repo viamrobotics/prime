@@ -6,15 +6,15 @@
 
 	interface Props {
 		listening: boolean;
-		onMove: () => void;
-		onCreate: (map: Map) => void;
+		onmove: () => void;
+		oncreate: (map: Map) => void;
 	}
 
-	const { listening, onMove, onCreate }: Props = $props();
+	const { listening, onmove, oncreate }: Props = $props();
 </script>
 
-<MapFrame {onCreate}>
+<MapFrame {oncreate}>
 	{#if listening}
-		<EventProbe {onMove} />
+		<EventProbe {onmove} />
 	{/if}
 </MapFrame>

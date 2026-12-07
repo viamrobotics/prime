@@ -9,8 +9,8 @@ function queryByTestId(testId: string) {
 	return document.querySelector<HTMLElement>(`[data-testid="${testId}"]`);
 }
 
-function readPressedTestIds(onOutside: Mock<(event: PointerEvent) => void>) {
-	return onOutside.mock.calls.map(([event]) => (event.target as HTMLElement).dataset.testid);
+function readPressedTestIds(onoutside: Mock<(event: PointerEvent) => void>) {
+	return onoutside.mock.calls.map(([event]) => (event.target as HTMLElement).dataset.testid);
 }
 
 function isExcluded(target: HTMLElement) {
@@ -19,44 +19,44 @@ function isExcluded(target: HTMLElement) {
 
 describe('clickOutside', () => {
 	it('runs the handler with the pointerdown of a press outside the element', async () => {
-		const onOutside = vi.fn<(event: PointerEvent) => void>();
-		render(ClickOutsideHost, { onOutside });
+		const onoutside = vi.fn<(event: PointerEvent) => void>();
+		render(ClickOutsideHost, { onoutside });
 
 		await userEvent.click(queryByTestId('outside')!);
 
-		await vi.waitFor(() => expect(readPressedTestIds(onOutside)).toEqual(['outside']));
-		expect(onOutside.mock.calls[0]![0].type).toBe('pointerdown');
+		await vi.waitFor(() => expect(readPressedTestIds(onoutside)).toEqual(['outside']));
+		expect(onoutside.mock.calls[0]![0].type).toBe('pointerdown');
 	});
 
 	it('ignores a press inside the element', async () => {
-		const onOutside = vi.fn<(event: PointerEvent) => void>();
-		render(ClickOutsideHost, { onOutside });
+		const onoutside = vi.fn<(event: PointerEvent) => void>();
+		render(ClickOutsideHost, { onoutside });
 
 		await userEvent.click(queryByTestId('inner')!);
 		await userEvent.click(queryByTestId('outside')!);
 
-		await vi.waitFor(() => expect(readPressedTestIds(onOutside)).toEqual(['outside']));
+		await vi.waitFor(() => expect(readPressedTestIds(onoutside)).toEqual(['outside']));
 	});
 
 	it('ignores a press inside a portal the element opens', async () => {
-		const onOutside = vi.fn<(event: PointerEvent) => void>();
-		render(ClickOutsideHost, { onOutside });
+		const onoutside = vi.fn<(event: PointerEvent) => void>();
+		render(ClickOutsideHost, { onoutside });
 		await userEvent.click(queryByTestId('trigger')!);
 		await vi.waitFor(() => expect(queryByTestId('portaled')).not.toBeNull());
 
 		await userEvent.click(queryByTestId('portaled')!);
 		await userEvent.click(queryByTestId('outside')!);
 
-		await vi.waitFor(() => expect(readPressedTestIds(onOutside)).toEqual(['outside']));
+		await vi.waitFor(() => expect(readPressedTestIds(onoutside)).toEqual(['outside']));
 	});
 
 	it('ignores a press on a target exclude accepts', async () => {
-		const onOutside = vi.fn<(event: PointerEvent) => void>();
-		render(ClickOutsideHost, { onOutside, exclude: isExcluded });
+		const onoutside = vi.fn<(event: PointerEvent) => void>();
+		render(ClickOutsideHost, { onoutside, exclude: isExcluded });
 
 		await userEvent.click(queryByTestId('excluded')!);
 		await userEvent.click(queryByTestId('outside')!);
 
-		await vi.waitFor(() => expect(readPressedTestIds(onOutside)).toEqual(['outside']));
+		await vi.waitFor(() => expect(readPressedTestIds(onoutside)).toEqual(['outside']));
 	});
 });

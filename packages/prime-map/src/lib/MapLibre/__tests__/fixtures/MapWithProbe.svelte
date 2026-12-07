@@ -9,12 +9,12 @@
 		zoom?: number;
 		center?: LngLat;
 		satellite?: boolean;
-		onContext?: (context: MapLibreContext) => void;
+		oncontext?: (context: MapLibreContext) => void;
 	}
 
-	const { zoom, center, satellite, onContext }: Props = $props();
+	const { zoom, center, satellite, oncontext }: Props = $props();
 </script>
 
 <MapFrame {zoom} {center} {satellite}>
-	<ContextProbe {onContext} />
+	<ContextProbe {oncontext} />
 </MapFrame>

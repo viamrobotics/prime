@@ -146,16 +146,16 @@ describe('Notify', () => {
 		expect(item.querySelector('[role="progressbar"]')).toBeNull();
 	});
 
-	it('removes the item through Banner.Close and calls onDismiss once', async () => {
-		const onDismiss = vi.fn();
-		const { container } = render(NotifyHost, { props: { onDismiss } });
+	it('removes the item through Banner.Close and calls ondismiss once', async () => {
+		const ondismiss = vi.fn();
+		const { container } = render(NotifyHost, { props: { ondismiss } });
 		await create(container, 'dismissable');
 		const item = await waitForFirstItem();
 
 		await userEvent.click(item.querySelector<HTMLElement>('button[aria-label="Dismiss"]')!);
 
 		await vi.waitFor(() => expect(queryItems()).toHaveLength(0));
-		await vi.waitFor(() => expect(onDismiss).toHaveBeenCalledOnce());
+		await vi.waitFor(() => expect(ondismiss).toHaveBeenCalledOnce());
 	});
 
 	it('dismisses on Escape with focus inside', async () => {

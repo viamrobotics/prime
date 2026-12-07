@@ -13,7 +13,7 @@
     onclick={() =>
       notify.warning("Machine offline", "It stays until you dismiss it.", {
         persist: true,
-        onDismiss: () => dismissed++,
+        ondismiss: () => dismissed++,
       })}
   >
     Go offline

@@ -22,7 +22,7 @@
 		readonly?: boolean;
 		'aria-describedby'?: string;
 		following?: boolean;
-		onCreate: (map: Map) => void;
+		oncreate: (map: Map) => void;
 	}
 
 	let {
@@ -34,11 +34,11 @@
 		readonly,
 		'aria-describedby': describedby,
 		following = $bindable(),
-		onCreate
+		oncreate
 	}: Props = $props();
 </script>
 
-<MapFrame center={new LngLat(0, 0)} zoom={4} {onCreate}>
+<MapFrame center={new LngLat(0, 0)} zoom={4} {oncreate}>
 	{#if parts.includes('center')}
 		<CenterControls {storageKey} {readonly} aria-describedby={describedby} />
 	{/if}

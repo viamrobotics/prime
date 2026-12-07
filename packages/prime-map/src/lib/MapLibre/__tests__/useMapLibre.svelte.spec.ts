@@ -15,16 +15,16 @@ import OrphanProbe from './fixtures/OrphanProbe.svelte';
 import { LOAD_TIMEOUT, waitForMap } from '../../../../test/map-load.ts';
 import { blockMapNetwork } from '../../../../test/map-network.ts';
 
-async function waitForContext(onContext: Mock<(context: MapLibreContext) => void>) {
-	await vi.waitFor(() => expect(onContext).toHaveBeenCalled(), LOAD_TIMEOUT);
-	const [context] = onContext.mock.calls[0];
+async function waitForContext(oncontext: Mock<(context: MapLibreContext) => void>) {
+	await vi.waitFor(() => expect(oncontext).toHaveBeenCalled(), LOAD_TIMEOUT);
+	const [context] = oncontext.mock.calls[0];
 	return context;
 }
 
 async function renderBound() {
-	const onCreate = vi.fn<(map: Map) => void>();
-	const screen = render(BoundMap, { props: { onCreate } });
-	const map = await waitForMap(onCreate);
+	const oncreate = vi.fn<(map: Map) => void>();
+	const screen = render(BoundMap, { props: { oncreate } });
+	const map = await waitForMap(oncreate);
 	return { screen, map };
 }
 
@@ -45,12 +45,12 @@ describe('useMapLibre', () => {
 	});
 
 	it('gives children the map and the props once the map loads', async () => {
-		const onContext = vi.fn<(context: MapLibreContext) => void>();
+		const oncontext = vi.fn<(context: MapLibreContext) => void>();
 		render(MapWithProbe, {
-			props: { zoom: 4, center: new LngLat(10, 20), satellite: true, onContext }
+			props: { zoom: 4, center: new LngLat(10, 20), satellite: true, oncontext }
 		});
 
-		const context = await waitForContext(onContext);
+		const context = await waitForContext(oncontext);
 
 		expect(context.map.getZoom()).toBe(4);
 		expect(context.zoom).toBe(4);
@@ -62,9 +62,9 @@ describe('useMapLibre', () => {
 	});
 
 	it('follows the camera when the map moves', async () => {
-		const onContext = vi.fn<(context: MapLibreContext) => void>();
-		render(MapWithProbe, { props: { zoom: 4, onContext } });
-		const context = await waitForContext(onContext);
+		const oncontext = vi.fn<(context: MapLibreContext) => void>();
+		render(MapWithProbe, { props: { zoom: 4, oncontext } });
+		const context = await waitForContext(oncontext);
 
 		context.map.jumpTo({ center: [30, 10], zoom: 6 });
 
@@ -73,9 +73,9 @@ describe('useMapLibre', () => {
 	});
 
 	it('follows a changed zoom prop', async () => {
-		const onContext = vi.fn<(context: MapLibreContext) => void>();
-		const screen = render(MapWithProbe, { props: { zoom: 4, onContext } });
-		const context = await waitForContext(onContext);
+		const oncontext = vi.fn<(context: MapLibreContext) => void>();
+		const screen = render(MapWithProbe, { props: { zoom: 4, oncontext } });
+		const context = await waitForContext(oncontext);
 
 		await screen.rerender({ zoom: 7 });
 
@@ -84,26 +84,26 @@ describe('useMapLibre', () => {
 	});
 
 	it('reports the canvas size after a resize', async () => {
-		const onContext = vi.fn<(context: MapLibreContext) => void>();
-		render(MapWithProbe, { props: { onContext } });
+		const oncontext = vi.fn<(context: MapLibreContext) => void>();
+		render(MapWithProbe, { props: { oncontext } });
 
-		await waitForContext(onContext);
+		await waitForContext(oncontext);
 
 		await expect.element(page.getByTestId('width')).toHaveTextContent('400');
 	});
 
 	it('shows the OpenStreetMap satellite layer for a satellite prop', async () => {
-		const onContext = vi.fn<(context: MapLibreContext) => void>();
-		render(MapWithProbe, { props: { satellite: true, onContext } });
-		const context = await waitForContext(onContext);
+		const oncontext = vi.fn<(context: MapLibreContext) => void>();
+		render(MapWithProbe, { props: { satellite: true, oncontext } });
+		const context = await waitForContext(oncontext);
 
 		expect(context.map.getLayoutProperty('satellite', 'visibility')).toBe('visible');
 	});
 
 	it('lets a child write satellite', async () => {
-		const onContext = vi.fn<(context: MapLibreContext) => void>();
-		render(MapWithProbe, { props: { onContext } });
-		const context = await waitForContext(onContext);
+		const oncontext = vi.fn<(context: MapLibreContext) => void>();
+		render(MapWithProbe, { props: { oncontext } });
+		const context = await waitForContext(oncontext);
 
 		context.satellite = true;
 
@@ -161,24 +161,24 @@ describe('MapLibre bindings', () => {
 
 describe('useMapLibreEvent', () => {
 	it('throws outside a <MapLibre>', () => {
-		expect(() => render(EventProbe, { props: { onMove: vi.fn() } })).toThrow(
+		expect(() => render(EventProbe, { props: { onmove: vi.fn() } })).toThrow(
 			/inside a <MapLibre> component/
 		);
 	});
 
 	it('calls the listener on the event and stops once the caller unmounts', async () => {
-		const onMove = vi.fn();
-		const onCreate = vi.fn<(map: Map) => void>();
-		const screen = render(MapWithEventProbe, { props: { listening: true, onMove, onCreate } });
-		const map = await waitForMap(onCreate);
+		const onmove = vi.fn();
+		const oncreate = vi.fn<(map: Map) => void>();
+		const screen = render(MapWithEventProbe, { props: { listening: true, onmove, oncreate } });
+		const map = await waitForMap(oncreate);
 
 		map.jumpTo({ center: [5, 5] });
-		expect(onMove).toHaveBeenCalled();
+		expect(onmove).toHaveBeenCalled();
 
 		await screen.rerender({ listening: false });
-		onMove.mockClear();
+		onmove.mockClear();
 		map.jumpTo({ center: [6, 6] });
 
-		expect(onMove).not.toHaveBeenCalled();
+		expect(onmove).not.toHaveBeenCalled();
 	});
 });

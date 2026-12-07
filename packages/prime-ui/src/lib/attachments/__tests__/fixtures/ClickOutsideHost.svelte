@@ -3,16 +3,16 @@
 	import { clickOutside, type ClickOutsideOptions } from '../../click-outside.ts';
 
 	interface Props extends ClickOutsideOptions {
-		onOutside: (event: PointerEvent) => void;
+		onoutside: (event: PointerEvent) => void;
 	}
 
-	const { onOutside, exclude }: Props = $props();
+	const { onoutside, exclude }: Props = $props();
 </script>
 
 <button type="button" data-testid="outside">Outside</button>
 <button type="button" data-testid="excluded">Excluded</button>
 
-<div data-testid="inside" {@attach clickOutside(onOutside, { exclude })}>
+<div data-testid="inside" {@attach clickOutside(onoutside, { exclude })}>
 	<button type="button" data-testid="inner">Inner</button>
 	<Popover>
 		<Popover.Trigger data-testid="trigger">Open</Popover.Trigger>

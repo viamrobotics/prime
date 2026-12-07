@@ -11,18 +11,18 @@
 	interface Props {
 		rendering: boolean;
 		probes?: number;
-		onCreate: (map: Map) => void;
-		onReady: (state: ThreeProbeState) => void;
+		oncreate: (map: Map) => void;
+		onready: (state: ThreeProbeState) => void;
 		render: (scene: Scene, camera: Camera) => void;
 	}
 
-	const { rendering, probes = 1, onCreate, onReady, render }: Props = $props();
+	const { rendering, probes = 1, oncreate, onready, render }: Props = $props();
 </script>
 
-<MapFrame center={new LngLat(0, 0)} zoom={15} {onCreate}>
+<MapFrame center={new LngLat(0, 0)} zoom={15} {oncreate}>
 	{#if rendering}
 		{#each { length: probes }, index (index)}
-			<ThreeProbe {render} {onReady} />
+			<ThreeProbe {render} {onready} />
 		{/each}
 	{/if}
 </MapFrame>

@@ -6,14 +6,14 @@
 	import { useMapLibre } from '../../src/lib/MapLibre/useMapLibre.svelte.ts';
 
 	interface Props {
-		onCreate: (map: Map) => void;
+		oncreate: (map: Map) => void;
 	}
 
-	const { onCreate }: Props = $props();
+	const { oncreate }: Props = $props();
 
 	const context = useMapLibre();
 
 	onMount(() => {
-		onCreate(context.map);
+		oncreate(context.map);
 	});
 </script>

@@ -103,7 +103,7 @@ function toZagToast(
 		duration: persists ? Number.POSITIVE_INFINITY : (options.duration ?? duration),
 		meta,
 		onStatusChange: (details) => {
-			if (details.status === 'unmounted') options.onDismiss?.();
+			if (details.status === 'unmounted') options.ondismiss?.();
 		}
 	};
 }
