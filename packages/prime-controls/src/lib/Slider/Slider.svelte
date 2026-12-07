@@ -19,8 +19,9 @@ The visible `label` names both the range and the readout. Without it, pass `aria
 	import { buildDisabledLabelClasses } from '../Hint/disabled-label-classes.ts';
 	import Hint from '../Hint/Hint.svelte';
 	import NumberField from '../NumberField/NumberField.svelte';
+	import { CARET_ROOM_PX } from '../NumberField/number-field.ts';
 	import { countLongestValueCharacters } from '../NumberField/number-step.ts';
-	import { LOCKED_KEYS, READOUT_CARET_ROOM_PX } from './slider.ts';
+	import { LOCKED_KEYS } from './slider.ts';
 
 	interface Props extends Omit<
 		HTMLAttributes<HTMLDivElement>,
@@ -106,7 +107,7 @@ The visible `label` names both the range and the readout. Without it, pass `aria
 	// The readout's text box is as wide as the longest value in the range, so no value clips. The
 	// width is content-box, so the frame and a suffix add to it instead of eating into it.
 	const readoutStyle = $derived(
-		`box-sizing: content-box; width: calc(${countLongestValueCharacters(min, max, step)}ch + ${READOUT_CARET_ROOM_PX}px)`
+		`box-sizing: content-box; width: calc(${countLongestValueCharacters(min, max, step)}ch + ${CARET_ROOM_PX}px)`
 	);
 
 	const describedBy = $derived(

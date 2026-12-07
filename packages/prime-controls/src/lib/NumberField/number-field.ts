@@ -13,6 +13,9 @@ export const PLACEMENT_CLASSES = {
 } as const;
 
 export const DEFAULT_VALUE_CHARACTERS = 6;
+// Room past a value's characters for the caret, and for digits that render wider than `1ch`, which
+// whole-pixel glyph advances on Linux make them.
+export const CARET_ROOM_PX = 2;
 export const SCRUB_THRESHOLD_PX = 4;
 export const STEP_KEYS: Record<string, number> = { ArrowUp: 1, ArrowDown: -1 };
 

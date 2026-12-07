@@ -169,7 +169,9 @@ async function measureNarrowestRowWidth(
 
 async function renderRow(props: LayoutProps) {
 	const rendered = await renderPoint(props);
-	return { ...rendered, width: await measureNarrowestRowWidth(rendered.measureLayoutAt) };
+	const width = await measureNarrowestRowWidth(rendered.measureLayoutAt);
+	await rendered.measureLayoutAt(width);
+	return { ...rendered, width };
 }
 
 function renderOrientation() {

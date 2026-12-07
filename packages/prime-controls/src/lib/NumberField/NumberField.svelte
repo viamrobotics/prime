@@ -28,6 +28,7 @@ shows `value` again.
 	import { formatHintId, joinDescribedBy } from '../Hint/described-by.ts';
 	import Hint from '../Hint/Hint.svelte';
 	import {
+		CARET_ROOM_PX,
 		DEFAULT_VALUE_CHARACTERS,
 		PLACEMENT_CLASSES,
 		SCRUB_THRESHOLD_PX,
@@ -275,7 +276,7 @@ shows `value` again.
 			{...restProps}
 			bind:value={() => shown, writeTyped}
 			{id}
-			class="w-0 min-w-[calc(var(--number-field-value-ch)*1ch)]! flex-1"
+			class="w-0 min-w-(--number-field-value-width)! flex-1"
 			{min}
 			{max}
 			{step}
@@ -295,7 +296,10 @@ shows `value` again.
 	</Input.Group>
 {/snippet}
 
-<div class={[placementClasses.root, extraClasses]} style:--number-field-value-ch={valueCharacters}>
+<div
+	class={[placementClasses.root, extraClasses]}
+	style:--number-field-value-width="calc({valueCharacters}ch + {CARET_ROOM_PX}px)"
+>
 	<ControlLabel
 		{label}
 		class={[
