@@ -12,12 +12,12 @@ import ControlsMap from './fixtures/ControlsMap.svelte';
 
 const STORAGE_KEY = 'prime-map-test-view';
 
-type ControlsProps = Omit<ComponentProps<typeof ControlsMap>, 'onCreate'>;
+type ControlsProps = Omit<ComponentProps<typeof ControlsMap>, 'oncreate'>;
 
 async function renderMap(props: ControlsProps) {
-	const onCreate = vi.fn<(map: Map) => void>();
-	const screen = render(ControlsMap, { props: { ...props, onCreate } });
-	const map = await waitForMap(onCreate);
+	const oncreate = vi.fn<(map: Map) => void>();
+	const screen = render(ControlsMap, { props: { ...props, oncreate } });
+	const map = await waitForMap(oncreate);
 	return { screen, map };
 }
 

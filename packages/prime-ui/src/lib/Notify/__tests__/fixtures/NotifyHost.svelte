@@ -6,10 +6,10 @@
 
 	interface Props {
 		duration?: number;
-		onDismiss?: () => void;
+		ondismiss?: () => void;
 	}
 
-	const { duration = 600, onDismiss }: Props = $props();
+	const { duration = 600, ondismiss }: Props = $props();
 
 	const notify = untrack(() => provideNotify({ duration }));
 </script>
@@ -57,7 +57,7 @@
 	</button>
 	<button
 		data-testid="dismissable"
-		onclick={() => notify.info('Saved', undefined, { persist: true, onDismiss })}
+		onclick={() => notify.info('Saved', undefined, { persist: true, ondismiss })}
 	>
 		Dismissable
 	</button>

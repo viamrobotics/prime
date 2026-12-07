@@ -19,7 +19,7 @@ export interface NotifyOptions {
 	/** Percent complete, `0` to `100`, shown as a bar along the bottom while the notification is `pending`. */
 	progress?: number;
 	/** Called once the notification has gone, however it went. */
-	onDismiss?: () => void;
+	ondismiss?: () => void;
 }
 
 /** What `update` takes: the fields a visible notification may change. */

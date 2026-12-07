@@ -7,11 +7,11 @@
 	import type { ThreeProbeState } from './three-probe.ts';
 
 	interface Props {
-		onReady: (state: ThreeProbeState) => void;
+		onready: (state: ThreeProbeState) => void;
 		render: (scene: Scene, camera: Camera) => void;
 	}
 
-	const { onReady, render }: Props = $props();
+	const { onready, render }: Props = $props();
 
 	const scene = new Scene();
 	const camera = new Camera();
@@ -34,6 +34,6 @@
 	const raycast = useMapLibreThreeRaycast({ current: camera });
 
 	onMount(() => {
-		onReady({ scene, camera, point, line, unplaced, raycast });
+		onready({ scene, camera, point, line, unplaced, raycast });
 	});
 </script>

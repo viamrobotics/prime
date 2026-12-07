@@ -17,16 +17,16 @@ function collectCustomLayers(map: Map) {
 }
 
 async function renderThree(probes = 1) {
-	const onCreate = vi.fn<(map: Map) => void>();
-	const onReady = vi.fn<(state: ThreeProbeState) => void>();
+	const oncreate = vi.fn<(map: Map) => void>();
+	const onready = vi.fn<(state: ThreeProbeState) => void>();
 	const draw = vi.fn<(scene: Scene, camera: Camera) => void>();
 	const screen = render(MapWithThree, {
-		props: { rendering: true, probes, onCreate, onReady, render: draw }
+		props: { rendering: true, probes, oncreate, onready, render: draw }
 	});
 
-	await vi.waitFor(() => expect(onReady).toHaveBeenCalled(), LOAD_TIMEOUT);
-	const [map] = onCreate.mock.calls[0];
-	const [state] = onReady.mock.calls[0];
+	await vi.waitFor(() => expect(onready).toHaveBeenCalled(), LOAD_TIMEOUT);
+	const [map] = oncreate.mock.calls[0];
+	const [state] = onready.mock.calls[0];
 	return { screen, map, state, draw };
 }
 

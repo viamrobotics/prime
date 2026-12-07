@@ -6,13 +6,13 @@
 
 	interface Props extends ComponentProps<typeof HotkeyChild> {
 		showChild?: boolean;
-		onProvide?: (keybindings: KeybindingsContext) => void;
+		onprovide?: (keybindings: KeybindingsContext) => void;
 	}
 
-	const { showChild = true, onProvide, ...hotkey }: Props = $props();
+	const { showChild = true, onprovide, ...hotkey }: Props = $props();
 
 	const keybindings = provideKeybindings();
-	untrack(() => onProvide?.(keybindings));
+	untrack(() => onprovide?.(keybindings));
 </script>
 
 <input aria-label="field" />

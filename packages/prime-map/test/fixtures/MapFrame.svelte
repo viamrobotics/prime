@@ -6,16 +6,16 @@
 	import MapReady from './MapReady.svelte';
 
 	interface Props extends ComponentProps<typeof MapLibre> {
-		onCreate?: (map: Map) => void;
+		oncreate?: (map: Map) => void;
 	}
 
-	let { map = $bindable(), onCreate, children, ...props }: Props = $props();
+	let { map = $bindable(), oncreate, children, ...props }: Props = $props();
 </script>
 
 <div style="width: 400px; height: 300px">
 	<MapLibre bind:map {...props}>
-		{#if onCreate}
-			<MapReady {onCreate} />
+		{#if oncreate}
+			<MapReady {oncreate} />
 		{/if}
 		{@render children?.()}
 	</MapLibre>

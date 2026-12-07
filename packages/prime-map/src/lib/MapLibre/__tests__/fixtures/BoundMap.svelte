@@ -8,10 +8,10 @@
 	import MapLibre from '../../MapLibre.svelte';
 
 	interface Props {
-		onCreate: (map: Map) => void;
+		oncreate: (map: Map) => void;
 	}
 
-	const { onCreate }: Props = $props();
+	const { oncreate }: Props = $props();
 
 	let center = $state(new LngLat(0, 0));
 	let zoom = $state(4);
@@ -23,7 +23,7 @@
 
 <div style="width: 400px; height: 300px">
 	<MapLibre bind:center bind:zoom bind:satellite>
-		<MapReady {onCreate} />
+		<MapReady {oncreate} />
 		<SatelliteControls />
 	</MapLibre>
 </div>

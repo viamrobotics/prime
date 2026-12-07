@@ -72,7 +72,7 @@ A notification reports something that happened to the user, such as a failure, a
 
 ### Persistent
 
-`persist: true` keeps the notification until it is dismissed. `onDismiss` runs once it has gone, however it went.
+`persist: true` keeps the notification until it is dismissed. `ondismiss` runs once it has gone, however it went.
 
 <Example code={persistentSource} title="Persistent.svelte">
   <Persistent client:visible />
@@ -128,7 +128,7 @@ Each item carries data attributes for styling by state.
 
 ### useNotify
 
-`useNotify` returns the methods below, and `provideNotify` returns the same object. The variant methods take `(title, description?, options?)`, where `description` is a string or a snippet and `options` takes `duration`, `persist`, `actions`, `progress`, and `onDismiss`.
+`useNotify` returns the methods below, and `provideNotify` returns the same object. The variant methods take `(title, description?, options?)`, where `description` is a string or a snippet and `options` takes `duration`, `persist`, `actions`, `progress`, and `ondismiss`.
 
 | Method                | Description                                                              |
 | --------------------- | ------------------------------------------------------------------------ |

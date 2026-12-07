@@ -4,15 +4,15 @@
 	import { useMapLibre, type MapLibreContext } from '../../useMapLibre.svelte.ts';
 
 	interface Props {
-		onContext?: (context: MapLibreContext) => void;
+		oncontext?: (context: MapLibreContext) => void;
 	}
 
-	const { onContext }: Props = $props();
+	const { oncontext }: Props = $props();
 
 	const context = useMapLibre();
 
 	onMount(() => {
-		onContext?.(context);
+		oncontext?.(context);
 	});
 </script>
 

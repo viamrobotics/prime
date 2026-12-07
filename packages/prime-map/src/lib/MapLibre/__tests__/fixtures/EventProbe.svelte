@@ -2,10 +2,10 @@
 	import { useMapLibreEvent } from '../../useMapLibreEvent.svelte.ts';
 
 	interface Props {
-		onMove: () => void;
+		onmove: () => void;
 	}
 
-	const { onMove }: Props = $props();
+	const { onmove }: Props = $props();
 
-	useMapLibreEvent('move', () => onMove());
+	useMapLibreEvent('move', () => onmove());
 </script>
