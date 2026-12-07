@@ -1,5 +1,10 @@
 # @viamrobotics/tailwind-config
 
+## 1.16.0
+### Minor Changes
+
+- d4a14cf: Add the `range` component class for a native `<input type="range">`.
+
 ## 1.15.0
 ### Minor Changes
 

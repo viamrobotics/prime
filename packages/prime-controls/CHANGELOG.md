@@ -1,5 +1,20 @@
 # @viamrobotics/prime-controls
 
+## 0.12.0
+### Minor Changes
+
+- d4a14cf: Rename the `Point` prop `action` to `resolveAction`.
+
+### Patch Changes
+
+- d4a14cf: Bindable props no longer throw when a consumer binds state that starts undefined.
+- d4a14cf: NumberField and Point axes no longer clip a six-digit value on Linux.
+- Updated dependencies [a72c5b4]
+- Updated dependencies [d4a14cf]
+- Updated dependencies [d4a14cf]
+  - @viamrobotics/prime-ui@0.10.0
+  - @viamrobotics/tailwind-config@1.16.0
+
 ## 0.11.1
 ### Patch Changes
 

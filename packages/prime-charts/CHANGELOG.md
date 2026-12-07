@@ -1,5 +1,15 @@
 # @viamrobotics/prime-charts
 
+## 0.4.0
+### Minor Changes
+
+- d4a14cf: Rename the `Chart.Tooltip` props `xFormat` and `yFormat` to `formatX` and `formatY`.
+
+### Patch Changes
+
+- Updated dependencies [d4a14cf]
+  - @viamrobotics/tailwind-config@1.16.0
+
 ## 0.3.0
 ### Minor Changes
 
