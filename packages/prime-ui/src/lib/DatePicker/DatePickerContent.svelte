@@ -11,9 +11,9 @@ Its own `aria-label` or `aria-labelledby` replaces that.
 
 	import { DatePicker, Portal } from 'bits-ui';
 
-	import { portalProps, type PortalTarget } from '../portal.ts';
+	import { buildPortalProps, type PortalTarget } from '../portal.ts';
 	import { focusDayWithoutScrolling } from './focus-day-without-scrolling.ts';
-	import { useDatePicker } from './useDatePicker.svelte.ts';
+	import { useDatePicker } from './useDatePicker.ts';
 
 	interface Props extends HTMLAttributes<HTMLDivElement> {
 		/** Element id. `null` is not accepted. */
@@ -57,17 +57,17 @@ Its own `aria-label` or `aria-labelledby` replaces that.
 	const accessibleName = $derived(label ?? (labelledBy ? undefined : picker?.calendarName));
 </script>
 
-<Portal {...portalProps(portal)}>
+<Portal {...buildPortalProps(portal)}>
 	<DatePicker.Content
+		aria-label={accessibleName}
+		aria-labelledby={labelledBy}
+		class={['z-popover popover-panel p-3', extraClasses]}
 		{side}
 		{align}
 		{sideOffset}
 		{alignOffset}
 		role="dialog"
 		onOpenAutoFocus={focusDayWithoutScrolling}
-		aria-label={accessibleName}
-		aria-labelledby={labelledBy}
-		class={['z-popover popover-panel p-3', extraClasses]}
 		{...restProps}
 	>
 		{@render children?.()}

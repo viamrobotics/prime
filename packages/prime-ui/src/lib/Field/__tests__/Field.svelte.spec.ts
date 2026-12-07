@@ -5,23 +5,51 @@ import { render } from 'vitest-browser-svelte';
 
 import type Field from '../Field.svelte';
 
-import { colorOf, textColor } from '../../../../test/computed-style.ts';
+import { resolveUtilityColor, readTextColor } from '../../../../test/computed-style.ts';
 import FileInputField from './fixtures/FileInputField.svelte';
 import InputField from './fixtures/InputField.svelte';
 import NamedField from './fixtures/NamedField.svelte';
 import TextareaField from './fixtures/TextareaField.svelte';
 import WidgetFields from './fixtures/WidgetFields.svelte';
 
-const parts = (container: Element) => {
+function queryParts(container: Element) {
 	const label = container.querySelector('label')!;
 	const input = container.querySelector('input')!;
 	const hints = [...container.querySelectorAll('p')];
 	return { label, input, hints };
-};
+}
+
+function queryTextareaParts(container: Element) {
+	return {
+		label: container.querySelector('label')!,
+		textarea: container.querySelector('textarea')!,
+		hints: [...container.querySelectorAll('p')]
+	};
+}
+
+function queryFileParts(container: Element) {
+	return {
+		label: container.querySelector('label')!,
+		input: container.querySelector<HTMLInputElement>('input[type="file"]')!,
+		hints: [...container.querySelectorAll('p')]
+	};
+}
+
+function queryField(container: Element, testId: string) {
+	return container.querySelector(`[data-testid="${testId}"]`)!;
+}
+
+function queryNamed(container: Element) {
+	return {
+		wrapper: container.querySelector('[data-testid="field"]')!,
+		label: container.querySelector('label'),
+		input: container.querySelector('input')!
+	};
+}
 
 describe('Field', () => {
 	it('points the label at the control through a generated id', () => {
-		const { label, input } = parts(render(InputField).container);
+		const { label, input } = queryParts(render(InputField).container);
 
 		expect(input.id).not.toBe('');
 		expect(label.getAttribute('for')).toBe(input.id);
@@ -38,7 +66,7 @@ describe('Field', () => {
 
 	it('describes the control by every hint', async () => {
 		const { container } = render(InputField, { props: { hintCount: 2 } });
-		const { input, hints } = parts(container);
+		const { input, hints } = queryParts(container);
 
 		await vi.waitFor(() => {
 			expect(input.getAttribute('aria-describedby')).toBe(hints.map((hint) => hint.id).join(' '));
@@ -50,7 +78,7 @@ describe('Field', () => {
 
 		await rerender({ hintCount: 1 });
 
-		const { input, hints } = parts(container);
+		const { input, hints } = queryParts(container);
 		await vi.waitFor(() => {
 			expect(input.getAttribute('aria-describedby')).toBe(hints[0]?.id);
 		});
@@ -65,31 +93,35 @@ describe('Field', () => {
 	});
 
 	it('cascades disabled to the label, control, and hint', () => {
-		const { label, input, hints } = parts(
+		const { label, input, hints } = queryParts(
 			render(InputField, { props: { disabled: true } }).container
 		);
 
 		expect(input.disabled, 'control disabled').toBe(true);
 		expect(getComputedStyle(label).cursor).toBe('not-allowed');
-		expect(textColor(hints[0]!)).toBe(colorOf('text-disabled-dark', 'color'));
+		expect(readTextColor(hints[0]!)).toBe(resolveUtilityColor('text-disabled-dark', 'color'));
 	});
 
 	it('cascades required to the label and control', () => {
-		const { label, input } = parts(render(InputField, { props: { required: true } }).container);
+		const { label, input } = queryParts(
+			render(InputField, { props: { required: true } }).container
+		);
 
 		expect(input.required, 'control required').toBe(true);
 		expect(label.textContent).toContain('*');
 	});
 
 	it('cascades the error state to the control and hint', () => {
-		const { input, hints } = parts(render(InputField, { props: { state: 'error' } }).container);
+		const { input, hints } = queryParts(
+			render(InputField, { props: { state: 'error' } }).container
+		);
 
 		expect(input.getAttribute('aria-invalid')).toBe('true');
-		expect(textColor(hints[0]!)).toBe(colorOf('text-danger-dark', 'color'));
+		expect(readTextColor(hints[0]!)).toBe(resolveUtilityColor('text-danger-dark', 'color'));
 	});
 
 	it('lets a prop on the part override the field', () => {
-		const { label, input } = parts(
+		const { label, input } = queryParts(
 			render(InputField, { props: { controlId: 'email', inputId: 'custom' } }).container
 		);
 
@@ -99,21 +131,15 @@ describe('Field', () => {
 });
 
 describe('Field with a textarea', () => {
-	const textareaParts = (container: Element) => ({
-		label: container.querySelector('label')!,
-		textarea: container.querySelector('textarea')!,
-		hints: [...container.querySelectorAll('p')]
-	});
-
 	it('points the label at the textarea', () => {
-		const { label, textarea } = textareaParts(render(TextareaField).container);
+		const { label, textarea } = queryTextareaParts(render(TextareaField).container);
 
 		expect(textarea.id).not.toBe('');
 		expect(label.getAttribute('for')).toBe(textarea.id);
 	});
 
 	it('describes the textarea by every hint', async () => {
-		const { textarea, hints } = textareaParts(
+		const { textarea, hints } = queryTextareaParts(
 			render(TextareaField, { props: { hintCount: 2 } }).container
 		);
 
@@ -131,7 +157,7 @@ describe('Field with a textarea', () => {
 	] as const)(
 		'sets $attribute on the textarea from the field',
 		({ props, attribute, expected }) => {
-			const { textarea } = textareaParts(render(TextareaField, { props }).container);
+			const { textarea } = queryTextareaParts(render(TextareaField, { props }).container);
 
 			expect(textarea.getAttribute(attribute)).toBe(expected);
 		}
@@ -147,14 +173,8 @@ describe('Field with a textarea', () => {
 });
 
 describe('Field with a file input', () => {
-	const fileParts = (container: Element) => ({
-		label: container.querySelector('label')!,
-		input: container.querySelector<HTMLInputElement>('input[type="file"]')!,
-		hints: [...container.querySelectorAll('p')]
-	});
-
 	it('puts the field controlId on the file input and points the label at it', () => {
-		const { label, input } = fileParts(
+		const { label, input } = queryFileParts(
 			render(FileInputField, { props: { controlId: 'audio' } }).container
 		);
 
@@ -163,14 +183,14 @@ describe('Field with a file input', () => {
 	});
 
 	it('points the label at the file input through a generated id', () => {
-		const { label, input } = fileParts(render(FileInputField).container);
+		const { label, input } = queryFileParts(render(FileInputField).container);
 
 		expect(input.id).not.toBe('');
 		expect(label.getAttribute('for')).toBe(input.id);
 	});
 
 	it('describes the file input by every hint', async () => {
-		const { input, hints } = fileParts(
+		const { input, hints } = queryFileParts(
 			render(FileInputField, { props: { hintCount: 2 } }).container
 		);
 
@@ -187,14 +207,14 @@ describe('Field with a file input', () => {
 	] as const)(
 		'sets $attribute on the file input from the field',
 		({ props, attribute, expected }) => {
-			const { input } = fileParts(render(FileInputField, { props }).container);
+			const { input } = queryFileParts(render(FileInputField, { props }).container);
 
 			expect(input.getAttribute(attribute)).toBe(expected);
 		}
 	);
 
 	it('lets disabled={false} on the file input override a disabled field', () => {
-		const { input } = fileParts(
+		const { input } = queryFileParts(
 			render(FileInputField, { props: { disabled: true, inputDisabled: false } }).container
 		);
 
@@ -203,14 +223,12 @@ describe('Field with a file input', () => {
 });
 
 describe('Field with widgets', () => {
-	const field = (container: Element, testId: string) =>
-		container.querySelector(`[data-testid="${testId}"]`)!;
-
 	it('wires a checkbox', async () => {
-		const scope = field(
+		const scope = queryField(
 			render(WidgetFields, { props: { required: true } }).container,
 			'checkbox-field'
 		);
+
 		const checkbox = scope.querySelector('button')!;
 
 		expect(scope.querySelector('label')?.getAttribute('for')).toBe(checkbox.id);
@@ -221,7 +239,7 @@ describe('Field with widgets', () => {
 	});
 
 	it('disables the checkbox when the field is disabled', () => {
-		const scope = field(
+		const scope = queryField(
 			render(WidgetFields, { props: { disabled: true } }).container,
 			'checkbox-field'
 		);
@@ -233,7 +251,7 @@ describe('Field with widgets', () => {
 	});
 
 	it('names a radio group by its label and describes it by its hint', async () => {
-		const scope = field(render(WidgetFields).container, 'radio-field');
+		const scope = queryField(render(WidgetFields).container, 'radio-field');
 		const group = scope.querySelector('[role="radiogroup"]')!;
 
 		await vi.waitFor(() => {
@@ -243,7 +261,7 @@ describe('Field with widgets', () => {
 	});
 
 	it('marks every radio item disabled when the field is disabled', () => {
-		const scope = field(
+		const scope = queryField(
 			render(WidgetFields, { props: { disabled: true } }).container,
 			'radio-field'
 		);
@@ -254,10 +272,11 @@ describe('Field with widgets', () => {
 	});
 
 	it('wires a select trigger', async () => {
-		const scope = field(
+		const scope = queryField(
 			render(WidgetFields, { props: { disabled: true } }).container,
 			'select-field'
 		);
+
 		const trigger = scope.querySelector('button')!;
 
 		expect(scope.querySelector('label')?.getAttribute('for')).toBe(trigger.id);
@@ -268,10 +287,11 @@ describe('Field with widgets', () => {
 	});
 
 	it('wires a combobox input', async () => {
-		const scope = field(
+		const scope = queryField(
 			render(WidgetFields, { props: { required: true } }).container,
 			'combobox-field'
 		);
+
 		const input = scope.querySelector<HTMLInputElement>('[role="combobox"]')!;
 
 		expect(scope.querySelector('label')?.getAttribute('for')).toBe(input.id);
@@ -282,7 +302,7 @@ describe('Field with widgets', () => {
 	});
 
 	it('disables the combobox input and trigger when the field is disabled', () => {
-		const scope = field(
+		const scope = queryField(
 			render(WidgetFields, { props: { disabled: true } }).container,
 			'combobox-field'
 		);
@@ -292,7 +312,7 @@ describe('Field with widgets', () => {
 	});
 
 	it('names a date field by its label and describes it by its hint', async () => {
-		const scope = field(render(WidgetFields).container, 'date-field');
+		const scope = queryField(render(WidgetFields).container, 'date-field');
 		const group = scope.querySelector('[role="group"]')!;
 
 		await vi.waitFor(() => {
@@ -302,7 +322,7 @@ describe('Field with widgets', () => {
 	});
 
 	it('disables the date segments and trigger when the field is disabled', () => {
-		const scope = field(
+		const scope = queryField(
 			render(WidgetFields, { props: { disabled: true } }).container,
 			'date-field'
 		);
@@ -312,7 +332,7 @@ describe('Field with widgets', () => {
 	});
 
 	it('names a date range field by its label and describes it by its hint', async () => {
-		const scope = field(render(WidgetFields).container, 'daterange-field');
+		const scope = queryField(render(WidgetFields).container, 'daterange-field');
 		const group = scope.querySelector('[role="group"]')!;
 
 		await vi.waitFor(() => {
@@ -322,7 +342,7 @@ describe('Field with widgets', () => {
 	});
 
 	it('disables both date range ends and the trigger when the field is disabled', () => {
-		const scope = field(
+		const scope = queryField(
 			render(WidgetFields, { props: { disabled: true } }).container,
 			'daterange-field'
 		);
@@ -332,11 +352,12 @@ describe('Field with widgets', () => {
 				day.getAttribute('aria-disabled')
 			)
 		).toEqual(['true', 'true']);
+
 		expect(scope.querySelector('button')?.disabled, 'trigger disabled').toBe(true);
 	});
 
 	it('wires a switch', async () => {
-		const scope = field(render(WidgetFields).container, 'switch-field');
+		const scope = queryField(render(WidgetFields).container, 'switch-field');
 		const control = scope.querySelector('[role="switch"]')!;
 
 		expect(scope.querySelector('label')?.getAttribute('for')).toBe(control.id);
@@ -346,7 +367,7 @@ describe('Field with widgets', () => {
 	});
 
 	it('marks the switch required when the field is required', () => {
-		const scope = field(
+		const scope = queryField(
 			render(WidgetFields, { props: { required: true } }).container,
 			'switch-field'
 		);
@@ -355,7 +376,7 @@ describe('Field with widgets', () => {
 	});
 
 	it('names a toggle group by its label and describes it by its hint', async () => {
-		const scope = field(render(WidgetFields).container, 'toggle-field');
+		const scope = queryField(render(WidgetFields).container, 'toggle-field');
 		const group = scope.querySelector('[role="radiogroup"]')!;
 
 		await vi.waitFor(() => {
@@ -367,10 +388,10 @@ describe('Field with widgets', () => {
 	it('disables the switch and every toggle item when the field is disabled', () => {
 		const { container } = render(WidgetFields, { props: { disabled: true } });
 		const toggles = [
-			...field(container, 'toggle-field').querySelectorAll<HTMLButtonElement>('[role="radio"]')
+			...queryField(container, 'toggle-field').querySelectorAll<HTMLButtonElement>('[role="radio"]')
 		];
 
-		expect(field(container, 'switch-field').querySelector('button')?.disabled).toBe(true);
+		expect(queryField(container, 'switch-field').querySelector('button')?.disabled).toBe(true);
 		expect(toggles.map((item) => item.disabled)).toEqual([true, true]);
 	});
 
@@ -387,7 +408,9 @@ describe('Field with widgets', () => {
 			});
 
 			expect(
-				[...field(container, testId).querySelectorAll('button')].map((button) => button.disabled)
+				[...queryField(container, testId).querySelectorAll('button')].map(
+					(button) => button.disabled
+				)
 			).toEqual(expected);
 		}
 	);
@@ -404,9 +427,9 @@ describe('Field with widgets', () => {
 				props: { state: 'error', [widget]: { state: 'none' } }
 			});
 
-			expect(field(container, testId).querySelector(control)?.getAttribute('aria-invalid')).toBe(
-				null
-			);
+			expect(
+				queryField(container, testId).querySelector(control)?.getAttribute('aria-invalid')
+			).toBe(null);
 		}
 	);
 
@@ -415,26 +438,20 @@ describe('Field with widgets', () => {
 
 		expect(
 			[
-				field(container, 'checkbox-field').querySelector('[role="checkbox"]'),
-				field(container, 'radio-field').querySelector('[role="radiogroup"]'),
-				field(container, 'select-field').querySelector('button'),
-				field(container, 'combobox-field').querySelector('[role="combobox"]'),
-				field(container, 'date-field').querySelector('[role="group"]'),
-				field(container, 'daterange-field').querySelector('[role="group"]'),
-				field(container, 'switch-field').querySelector('[role="switch"]'),
-				field(container, 'toggle-field').querySelector('[role="radiogroup"]')
+				queryField(container, 'checkbox-field').querySelector('[role="checkbox"]'),
+				queryField(container, 'radio-field').querySelector('[role="radiogroup"]'),
+				queryField(container, 'select-field').querySelector('button'),
+				queryField(container, 'combobox-field').querySelector('[role="combobox"]'),
+				queryField(container, 'date-field').querySelector('[role="group"]'),
+				queryField(container, 'daterange-field').querySelector('[role="group"]'),
+				queryField(container, 'switch-field').querySelector('[role="switch"]'),
+				queryField(container, 'toggle-field').querySelector('[role="radiogroup"]')
 			].map((control) => control?.getAttribute('aria-invalid'))
 		).toEqual(['true', 'true', 'true', 'true', 'true', 'true', 'true', 'true']);
 	});
 });
 
 describe('Field name', () => {
-	const named = (container: Element) => ({
-		wrapper: container.querySelector('[data-testid="field"]')!,
-		label: container.querySelector('label'),
-		input: container.querySelector('input')!
-	});
-
 	it('requires a name by type', () => {
 		// @ts-expect-error a Field requires a name
 		const unnamed: ComponentProps<typeof Field> = {};
@@ -448,7 +465,7 @@ describe('Field name', () => {
 	});
 
 	it('renders the field label in a Label with no children', () => {
-		const { label } = named(
+		const { label } = queryNamed(
 			render(NamedField, { props: { name: { label: 'Email' }, placeLabel: true } }).container
 		);
 
@@ -462,7 +479,7 @@ describe('Field name', () => {
 	] as const)(
 		'names the control from $name with no Label placed',
 		async ({ name, ariaLabel, labelledBy }) => {
-			const { input } = named(render(NamedField, { props: { name } }).container);
+			const { input } = queryNamed(render(NamedField, { props: { name } }).container);
 
 			await vi.waitFor(() => {
 				expect({
@@ -474,7 +491,7 @@ describe('Field name', () => {
 	);
 
 	it('names the control by aria-labelledby when a Label is placed', async () => {
-		const { label, input } = named(
+		const { label, input } = queryNamed(
 			render(NamedField, { props: { name: { label: 'Email' }, placeLabel: true } }).container
 		);
 
@@ -485,7 +502,7 @@ describe('Field name', () => {
 	});
 
 	it('lets an aria-label on the control win over the field name', async () => {
-		const { input } = named(
+		const { input } = queryNamed(
 			render(NamedField, {
 				props: { name: { label: 'Email' }, placeLabel: true, inputLabel: 'Billing email' }
 			}).container
@@ -500,7 +517,7 @@ describe('Field name', () => {
 	});
 
 	it('keeps the name off the wrapper', () => {
-		const { wrapper } = named(
+		const { wrapper } = queryNamed(
 			render(NamedField, { props: { name: { 'aria-label': 'Work email' } } }).container
 		);
 

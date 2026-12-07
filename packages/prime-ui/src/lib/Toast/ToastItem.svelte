@@ -1,12 +1,11 @@
 <script lang="ts">
-	import { mdiAlert, mdiAlertCircle, mdiCheckCircle, mdiClose, mdiInformation } from '@mdi/js';
+	import { mdiClose } from '@mdi/js';
 	import { normalizeProps, useMachine } from '@zag-js/svelte';
 	import * as toast from '@zag-js/toast';
 
-	import type { ToastVariant } from './toast.ts';
-
 	import Icon from '../Icon/Icon.svelte';
-	import { toastVariantOf } from './useToast.svelte.ts';
+	import { GLYPHS, ROLES } from './toast.ts';
+	import { typeToToastVariant } from './useToast.ts';
 
 	interface Props {
 		item: toast.Props;
@@ -15,38 +14,24 @@
 		parent: toast.GroupService;
 	}
 
-	const GLYPHS: Record<ToastVariant, { path: string; tone: string }> = {
-		info: { path: mdiInformation, tone: 'text-info-dark' },
-		success: { path: mdiCheckCircle, tone: 'text-success-dark' },
-		warning: { path: mdiAlert, tone: 'text-warning-dark' },
-		danger: { path: mdiAlertCircle, tone: 'text-danger-dark' }
-	};
-
-	const ROLES: Record<ToastVariant, 'status' | 'alert'> = {
-		info: 'status',
-		success: 'status',
-		warning: 'alert',
-		danger: 'alert'
-	};
-
 	const { item, index, parent }: Props = $props();
 
 	const service = useMachine(toast.machine, () => ({ ...item, parent, index }));
 
 	const api = $derived(toast.connect(service, normalizeProps));
-	const variant = $derived(toastVariantOf(api.type));
+	const variant = $derived(typeToToastVariant(api.type));
 	const glyph = $derived(GLYPHS[variant]);
 </script>
 
 <!-- The width cap is against the viewport: a region pinned to one side has no width of its own for a percentage to resolve against. -->
 <div
 	{...api.getRootProps()}
-	role={ROLES[variant]}
 	class="toast-stack-item flex h-10 w-80 max-w-[calc(100vw-var(--spacing)*8)] items-center gap-2 rounded-sm border border-medium bg-medium px-3 focus-ring"
+	role={ROLES[variant]}
 >
 	<span {...api.getGhostBeforeProps()}></span>
 	<span {...api.getGhostAfterProps()}></span>
-	<Icon icon={glyph.path} size="base" class={['shrink-0', glyph.tone]} />
+	<Icon class={['shrink-0', glyph.tone]} icon={glyph.path} size="base" />
 	<span class="min-w-0 truncate text-sm text-default" {...api.getTitleProps()}>{api.title}</span>
 	{#if api.description}
 		<span class="min-w-0 truncate text-sm text-subtle-1" {...api.getDescriptionProps()}>

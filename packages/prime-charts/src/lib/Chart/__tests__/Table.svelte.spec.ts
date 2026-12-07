@@ -1,36 +1,61 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 
+import { MINUTE, START } from '../../../../test/time.ts';
+import { queryPlot } from '../../../../test/parts.ts';
 import '../../../../test/tailwind.css';
 import TableChart from './fixtures/TableChart.svelte';
 
-const MINUTE = 60_000;
-const START = Date.UTC(2026, 0, 1);
 const LONG_TABLE_ROWS = 200;
-const at = (minutes: number) => new Date(START + minutes * MINUTE);
 
-const cells = (row: Element) => [...row.querySelectorAll('th, td')].map((cell) => cell.textContent);
-const headerTexts = (container: Element) =>
-	[...container.querySelectorAll('thead th')].map((cell) => cell.textContent);
-const bodyRows = (container: Element) =>
-	[...container.querySelectorAll('tbody tr')].map((row) => cells(row));
-const table = (container: Element) => container.querySelector('table[data-part="table"]');
-const captionText = (container: Element) => table(container)?.querySelector('caption')?.textContent;
+const onePoint = [{ name: 'a', points: [{ x: buildDate(0), y: 1 }] }];
 
-const formatTime = (value: Date) => `t${(value.getTime() - START) / MINUTE}`;
-const formatValue = (value: number) => `${value}!`;
-const onePoint = [{ name: 'a', points: [{ x: at(0), y: 1 }] }];
+function buildDate(minutes: number) {
+	return new Date(START + minutes * MINUTE);
+}
+
+function readCells(row: Element) {
+	return [...row.querySelectorAll('th, td')].map((cell) => cell.textContent);
+}
+
+function readHeaderTexts(container: Element) {
+	return [...container.querySelectorAll('thead th')].map((cell) => cell.textContent);
+}
+
+function queryBodyRows(container: Element) {
+	return [...container.querySelectorAll('tbody tr')].map((row) => readCells(row));
+}
+
+function collapseSpaces(texts: (string | null)[]) {
+	return texts.map((text) => text?.replace(/\s/g, ' '));
+}
+
+function table(container: Element) {
+	return container.querySelector('table[data-part="table"]');
+}
+
+function readCaptionText(container: Element) {
+	return table(container)?.querySelector('caption')?.textContent;
+}
+
+function formatTime(value: Date) {
+	return `t${(value.getTime() - START) / MINUTE}`;
+}
+
+function formatValue(value: number) {
+	return `${value}!`;
+}
 
 describe('Chart.Table', () => {
 	it('heads one column per series with its unit after a Time column', async () => {
 		const series = [
-			{ name: 'cell-01', unit: '°', points: [{ x: at(0), y: 1 }] },
-			{ name: 'cell-02', points: [{ x: at(0), y: 2 }] }
+			{ name: 'cell-01', unit: '°', points: [{ x: buildDate(0), y: 1 }] },
+			{ name: 'cell-02', points: [{ x: buildDate(0), y: 2 }] }
 		];
 
 		const { container } = render(TableChart, { props: { series } });
 
-		await expect.poll(() => headerTexts(container)).toEqual(['Time', 'cell-01 (°)', 'cell-02']);
+		await expect.poll(() => readHeaderTexts(container)).toEqual(['Time', 'cell-01 (°)', 'cell-02']);
 	});
 
 	it('scopes every header cell to its column', async () => {
@@ -46,25 +71,25 @@ describe('Chart.Table', () => {
 			{
 				name: 'a',
 				points: [
-					{ x: at(0), y: 1 },
-					{ x: at(1), y: 2 }
+					{ x: buildDate(0), y: 1 },
+					{ x: buildDate(1), y: 2 }
 				]
 			},
 			{
 				name: 'b',
 				points: [
-					{ x: at(0), y: 10 },
-					{ x: at(2), y: 30 }
+					{ x: buildDate(0), y: 10 },
+					{ x: buildDate(2), y: 30 }
 				]
 			}
 		];
 
 		const { container } = render(TableChart, {
-			props: { series, hasAxes: true, xFormat: formatTime, yFormat: formatValue }
+			props: { series, hasAxes: true, formatX: formatTime, formatY: formatValue }
 		});
 
 		await expect
-			.poll(() => bodyRows(container))
+			.poll(() => queryBodyRows(container))
 			.toEqual([
 				['t0', '1!', '10!'],
 				['t1', '2!', ''],
@@ -74,16 +99,16 @@ describe('Chart.Table', () => {
 
 	it('drops the column of a hidden series', async () => {
 		const series = [
-			{ name: 'a', points: [{ x: at(0), y: 1 }], hidden: true },
-			{ name: 'b', points: [{ x: at(0), y: 2 }] }
+			{ name: 'a', points: [{ x: buildDate(0), y: 1 }], hidden: true },
+			{ name: 'b', points: [{ x: buildDate(0), y: 2 }] }
 		];
 
 		const { container } = render(TableChart, {
-			props: { series, hasAxes: true, xFormat: formatTime, yFormat: formatValue }
+			props: { series, hasAxes: true, formatX: formatTime, formatY: formatValue }
 		});
 
 		await expect
-			.poll(() => ({ header: headerTexts(container), rows: bodyRows(container) }))
+			.poll(() => ({ header: readHeaderTexts(container), rows: queryBodyRows(container) }))
 			.toEqual({ header: ['Time', 'b'], rows: [['t0', '2!']] });
 	});
 
@@ -93,14 +118,14 @@ describe('Chart.Table', () => {
 		const { container } = render(TableChart, { props: { series } });
 
 		await expect
-			.poll(() => bodyRows(container).map((row) => row.map((cell) => cell?.replace(/\s/g, ' '))))
+			.poll(() => queryBodyRows(container).map(collapseSpaces))
 			.toEqual([['Jan 1, 2026, 12:00:00 AM', '1,234.5']]);
 	});
 
 	it('names the table with the chart aria-label', async () => {
 		const { container } = render(TableChart, { props: { series: onePoint } });
 
-		await expect.poll(() => captionText(container)).toBe('Readings');
+		await expect.poll(() => readCaptionText(container)).toBe('Readings');
 	});
 
 	it('prefers the caption prop over the aria-label', async () => {
@@ -108,13 +133,13 @@ describe('Chart.Table', () => {
 			props: { series: onePoint, caption: 'Raw values' }
 		});
 
-		await expect.poll(() => captionText(container)).toBe('Raw values');
+		await expect.poll(() => readCaptionText(container)).toBe('Raw values');
 	});
 
 	it('falls back to the aria-label for an empty caption', async () => {
 		const { container } = render(TableChart, { props: { series: onePoint, caption: '' } });
 
-		await expect.poll(() => captionText(container)).toBe('Readings');
+		await expect.poll(() => readCaptionText(container)).toBe('Readings');
 	});
 
 	it('takes the chart aria-labelledby as its name and renders no caption', async () => {
@@ -133,9 +158,9 @@ describe('Chart.Table', () => {
 			{
 				name: 'a',
 				points: [
-					{ x: at(0), y: 1 },
-					{ x: at(1), y: 2 },
-					{ x: at(2), y: 3 }
+					{ x: buildDate(0), y: 1 },
+					{ x: buildDate(1), y: 2 },
+					{ x: buildDate(2), y: 3 }
 				]
 			}
 		];
@@ -144,15 +169,15 @@ describe('Chart.Table', () => {
 			props: {
 				series,
 				hasAxes: true,
-				xFormat: formatTime,
-				yFormat: formatValue,
-				xMin: at(1),
-				xMax: at(2)
+				formatX: formatTime,
+				formatY: formatValue,
+				xMin: buildDate(1),
+				xMax: buildDate(2)
 			}
 		});
 
 		await expect
-			.poll(() => bodyRows(container))
+			.poll(() => queryBodyRows(container))
 			.toEqual([
 				['t1', '2!'],
 				['t2', '3!']
@@ -163,13 +188,13 @@ describe('Chart.Table', () => {
 		const { container } = render(TableChart, { props: { series: [] } });
 
 		await expect
-			.poll(() => ({ header: headerTexts(container), rows: bodyRows(container) }))
+			.poll(() => ({ header: readHeaderTexts(container), rows: queryBodyRows(container) }))
 			.toEqual({ header: ['Time'], rows: [] });
 	});
 
 	it('shows the table at its full size by default', async () => {
 		const { container } = render(TableChart, { props: { series: onePoint } });
-		await expect.poll(() => bodyRows(container).length).toBe(1);
+		await expect.poll(() => queryBodyRows(container).length).toBe(1);
 
 		const box = table(container)!.parentElement!.getBoundingClientRect();
 
@@ -178,7 +203,7 @@ describe('Chart.Table', () => {
 
 	it('hides a long table with sr-only on its wrapper without growing the page', async () => {
 		const points = Array.from({ length: LONG_TABLE_ROWS }, (_, index) => ({
-			x: at(index),
+			x: buildDate(index),
 			y: index
 		}));
 
@@ -186,11 +211,12 @@ describe('Chart.Table', () => {
 			props: { series: [{ name: 'a', points }], tableClass: 'sr-only' }
 		});
 
-		await expect.poll(() => bodyRows(container).length).toBe(LONG_TABLE_ROWS);
+		await expect.poll(() => queryBodyRows(container).length).toBe(LONG_TABLE_ROWS);
 		const box = table(container)!.parentElement!.getBoundingClientRect();
 		expect(box.width <= 1 && box.height <= 1, `wrapper box is ${box.width}x${box.height}`).toBe(
 			true
 		);
+
 		expect(document.documentElement.scrollHeight, 'page height').toBeLessThanOrEqual(
 			window.innerHeight
 		);
@@ -220,7 +246,7 @@ describe('Chart.Table', () => {
 		const { container } = render(TableChart, { props: { series: onePoint, isTableFirst } });
 		await expect.poll(() => table(container)).not.toBeNull();
 
-		const plot = container.querySelector('[data-part="plot"]')!;
+		const plot = queryPlot(container);
 
 		expect(table(container)!.compareDocumentPosition(plot) & plotPosition, 'plot order').toBe(
 			plotPosition

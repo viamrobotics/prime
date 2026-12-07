@@ -4,5 +4,5 @@
 	let value = $state<string>();
 </script>
 
-<CodeEditor aria-label="Robot config" bind:value />
+<CodeEditor bind:value aria-label="Robot config" />
 <span data-testid="owner">{value ?? 'unset'}</span>

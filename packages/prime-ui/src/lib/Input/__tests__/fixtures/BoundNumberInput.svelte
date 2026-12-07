@@ -4,5 +4,5 @@
 	let value = $state<number | undefined>(3);
 </script>
 
-<NumberInput aria-label="Quantity" bind:value />
+<NumberInput bind:value aria-label="Quantity" />
 <span data-testid="owner">{JSON.stringify(value) ?? 'undefined'}</span>

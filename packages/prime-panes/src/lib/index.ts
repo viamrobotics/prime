@@ -5,7 +5,7 @@ export {
 	removeFloat,
 	setFloatRect
 } from './FloatPanes/float-tree.ts';
-export { dragIgnore } from './Panes/drag-ignore.ts';
+export { ignoreDrag } from './Panes/ignore-drag.ts';
 export type { DragPreview } from './Panes/drag-preview.ts';
 export type { PaneState } from './Panes/pane-state.ts';
 export { Panes } from './Panes/panes.ts';

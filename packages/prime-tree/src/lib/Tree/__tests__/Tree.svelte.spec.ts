@@ -3,13 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 
-import { bareTreeProps } from '../../../../test/tree-props.ts';
-import type TreeRoot from '../Tree.svelte';
 import BasicTree from '../../../../test/fixtures/BasicTree.svelte';
 import LazyTree from '../../../../test/fixtures/LazyTree.svelte';
 import PartsTree from '../../../../test/fixtures/PartsTree.svelte';
-
-const itemOf = (name: string) => page.getByRole('treeitem', { name, exact: true });
+import { queryItem } from '../../../../test/locators.ts';
+import { bareTreeProps } from '../../../../test/tree-props.ts';
+import type TreeRoot from '../Tree.svelte';
 
 describe('Tree', () => {
 	it('names the tree by the consumer aria-label', async () => {
@@ -76,15 +75,15 @@ describe('Tree', () => {
 	it('hides the children of a collapsed branch', async () => {
 		render(BasicTree);
 
-		await expect.element(itemOf('Readme')).not.toBeInTheDocument();
+		await expect.element(queryItem('Readme')).not.toBeInTheDocument();
 	});
 
 	it('expands a branch when its control is clicked', async () => {
 		render(BasicTree);
 
-		await itemOf('Docs').getByText('Docs').click();
+		await queryItem('Docs').getByText('Docs').click();
 
-		await expect.element(itemOf('Readme')).toBeVisible();
+		await expect.element(queryItem('Readme')).toBeVisible();
 	});
 
 	it.each([
@@ -100,19 +99,19 @@ describe('Tree', () => {
 	])('gives $name $attribute="$value"', async ({ name, attribute, value }) => {
 		render(BasicTree, { initialExpanded: ['docs', 'guides'] });
 
-		await expect.element(itemOf(name)).toHaveAttribute(attribute, value);
+		await expect.element(queryItem(name)).toHaveAttribute(attribute, value);
 	});
 
 	it('marks a branch with no children aria-expanded="false" when getChildCount returns 0', async () => {
 		render(BasicTree);
 
-		await expect.element(itemOf('Empty')).toHaveAttribute('aria-expanded', 'false');
+		await expect.element(queryItem('Empty')).toHaveAttribute('aria-expanded', 'false');
 	});
 
 	it('leaves aria-expanded off a leaf', async () => {
 		render(BasicTree);
 
-		await expect.element(itemOf('Notes')).not.toHaveAttribute('aria-expanded');
+		await expect.element(queryItem('Notes')).not.toHaveAttribute('aria-expanded');
 	});
 
 	it.each([
@@ -125,7 +124,7 @@ describe('Tree', () => {
 		async ({ name, attribute, value }) => {
 			render(BasicTree, { initialExpanded: ['docs'] });
 
-			await expect.element(itemOf(name)).toHaveAttribute(attribute, value);
+			await expect.element(queryItem(name)).toHaveAttribute(attribute, value);
 		}
 	);
 
@@ -134,7 +133,7 @@ describe('Tree', () => {
 
 		await page.getByRole('button', { name: 'Append to Docs' }).click();
 
-		await expect.element(itemOf('Added')).toBeVisible();
+		await expect.element(queryItem('Added')).toBeVisible();
 	});
 
 	it('keeps a branch expanded when a node is appended to it', async () => {
@@ -142,7 +141,7 @@ describe('Tree', () => {
 
 		await page.getByRole('button', { name: 'Append to Docs' }).click();
 
-		await expect.element(itemOf('Docs')).toHaveAttribute('aria-expanded', 'true');
+		await expect.element(queryItem('Docs')).toHaveAttribute('aria-expanded', 'true');
 	});
 });
 
@@ -150,7 +149,7 @@ describe('Tree with getChildCount', () => {
 	it('renders a node whose children have not loaded as a collapsed branch', async () => {
 		render(LazyTree);
 
-		await expect.element(itemOf('Remote')).toHaveAttribute('aria-expanded', 'false');
+		await expect.element(queryItem('Remote')).toHaveAttribute('aria-expanded', 'false');
 	});
 
 	it('renders children that load after their branch expanded', async () => {
@@ -158,6 +157,6 @@ describe('Tree with getChildCount', () => {
 
 		await page.getByRole('button', { name: 'Load Remote' }).click();
 
-		await expect.element(itemOf('Remote').getByRole('treeitem')).toHaveLength(2);
+		await expect.element(queryItem('Remote').getByRole('treeitem')).toHaveLength(2);
 	});
 });

@@ -5,13 +5,13 @@
 	let value = $state<string>();
 </script>
 
-<RadioGroupRoot bind:value name="contact" aria-label="Contact">
-	<RadioGroupItem value="email" description="We send a code." class="wrapper-class">
+<RadioGroupRoot bind:value aria-label="Contact" name="contact">
+	<RadioGroupItem class="wrapper-class" value="email" description="We send a code.">
 		{#snippet details()}
 			<input aria-label="Email address" />
 		{/snippet}
 		Email
 	</RadioGroupItem>
 	<RadioGroupItem value="sms" description="Standard rates apply.">Text message</RadioGroupItem>
-	<RadioGroupItem value="none" class="plain-class">None</RadioGroupItem>
+	<RadioGroupItem class="plain-class" value="none">None</RadioGroupItem>
 </RadioGroupRoot>

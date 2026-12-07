@@ -9,10 +9,12 @@ The plot measures the size its `class` gives it and has none of its own, so a pl
 	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
 	import { scaleLinear } from 'd3-scale';
 	import { Html, LayerCake, Svg } from 'layercake';
-	import { providePlot, useChart, type ChartLayer, type ChartPadding } from './context.svelte.ts';
-	import { domainPoints, hasData, yDomain as computeYDomain } from './domain.ts';
+	import { useChart } from './useChart.svelte.ts';
+	import { providePlot } from './usePlot.svelte.ts';
+	import { collectDomainPoints, hasData, computeYDomain } from './domain.ts';
+	import { CLIP_OVERHANG, filterLayersByKind, computePlotPadding } from './plot.ts';
 	import { X_SCALES } from './x-scales.ts';
-	import { yTickCount } from './ticks.ts';
+	import { countYTicks } from './ticks.ts';
 
 	interface Props extends HTMLAttributes<HTMLDivElement> {
 		/** Lands on the plot's root element. The consumer sizes the plot through it, and the plot draws inside its content box. */
@@ -23,52 +25,39 @@ The plot measures the size its `class` gives it and has none of its own, so a pl
 
 	let { class: className, children, ...rest }: Props = $props();
 
+	const id = $props.id();
+	const clipId = `${id}-plot`;
+
 	const chart = useChart('Chart.Plot');
-	const plotContext = providePlot();
+	const plot = providePlot(chart);
 	const settings = chart.settings;
-
-	const xScale = $derived(X_SCALES[settings.x].scale());
-	const yScale = scaleLinear();
-	const points = $derived(domainPoints(chart.series));
-	const xDomain = $derived([...chart.xWindow.domain]);
-	const isEmpty = $derived(!hasData(chart.series, chart.xWindow.toNumber));
-
-	const layersOf = (kind: ChartLayer['kind']) =>
-		plotContext.layers.filter((layer) => layer.kind === kind);
-
-	const maxPadding = (side: keyof ChartPadding) =>
-		Math.max(0, ...plotContext.layers.map((layer) => layer.padding?.[side] ?? 0));
-
-	const padding: ChartPadding = $derived({
-		top: maxPadding('top'),
-		right: maxPadding('right'),
-		bottom: maxPadding('bottom'),
-		left: maxPadding('left')
-	});
 
 	let plotWidth = $state(0);
 	let plotHeight = $state(0);
-	const yTicks = $derived(yTickCount(plotHeight - padding.top - padding.bottom));
+
+	const yScale = scaleLinear();
+	const xScale = $derived(X_SCALES[settings.x].scale());
+	const points = $derived(collectDomainPoints(chart.series));
+	const xDomain = $derived([...chart.xWindow.domain]);
+	const isEmpty = $derived(!hasData(chart.series, chart.xWindow.toNumber));
+	const padding = $derived(computePlotPadding(plot.layers));
+	const yTicks = $derived(countYTicks(plotHeight - padding.top - padding.bottom));
 	const yDomain = $derived(
 		computeYDomain(points, chart.xWindow.toNumber, settings.yMin, settings.yMax, yTicks)
 	);
 
-	// Half the line stroke, so a line along a plot edge keeps its full width.
-	const CLIP_OVERHANG = 1;
-	const id = $props.id();
-	const clipId = `${id}-plot`;
 	const clipBox = $derived({
 		width: Math.max(0, plotWidth - padding.left - padding.right) + 2 * CLIP_OVERHANG,
 		height: Math.max(0, plotHeight - padding.top - padding.bottom) + 2 * CLIP_OVERHANG
 	});
 
-	const attributes = $derived(plotContext.attributes);
+	const attributes = $derived(plot.attributes);
 	// A focusable plot is a named widget of its own, so it carries the chart's accessible name.
 	const plotName = $derived(attributes.role ? settings.accessibleName : {});
 </script>
 
-<div {...rest} data-part="plot" class={['focus-ring', className]} {...plotName} {...attributes}>
-	<div class="relative size-full" bind:clientWidth={plotWidth} bind:clientHeight={plotHeight}>
+<div {...rest} class={['focus-ring', className]} data-part="plot" {...plotName} {...attributes}>
+	<div bind:clientWidth={plotWidth} bind:clientHeight={plotHeight} class="relative size-full">
 		<LayerCake {xScale} {yScale} {xDomain} {yDomain} {padding}>
 			<Svg>
 				{#snippet defs()}
@@ -82,7 +71,7 @@ The plot measures the size its `class` gives it and has none of its own, so a pl
 					</clipPath>
 				{/snippet}
 				{#if !isEmpty}
-					{#each layersOf('svg') as layer (layer)}
+					{#each filterLayersByKind(plot.layers, 'svg') as layer (layer)}
 						{#if layer.isClippedToPlot}
 							<g clip-path="url(#{clipId})">{@render layer.draw()}</g>
 						{:else}
@@ -93,7 +82,7 @@ The plot measures the size its `class` gives it and has none of its own, so a pl
 			</Svg>
 			<Html pointerEvents={false}>
 				{#if !isEmpty}
-					{#each layersOf('html') as layer (layer)}
+					{#each filterLayersByKind(plot.layers, 'html') as layer (layer)}
 						{@render layer.draw()}
 					{/each}
 				{/if}
@@ -101,11 +90,11 @@ The plot measures the size its `class` gives it and has none of its own, so a pl
 			{@render children?.()}
 		</LayerCake>
 		{#if settings.loading}
-			<div data-part="loading" class="absolute inset-0 bg-white/60"></div>
+			<div class="absolute inset-0 bg-white/60" data-part="loading"></div>
 		{:else if isEmpty}
 			<div
-				data-part="empty"
 				class="absolute inset-0 flex items-center justify-center text-sm text-subtle-1"
+				data-part="empty"
 			>
 				{#if settings.empty}
 					{@render settings.empty()}

@@ -15,18 +15,26 @@ const PAST_SHORT_DURATION = 1200;
 const REMOVAL_TIMEOUT = 3000;
 const TOAST_WIDTH_PX = 320;
 
-const trigger = (container: Element, testId: string) =>
-	container.querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`)!;
-const region = () => document.querySelector('[data-scope="toast"][data-part="group"]')!;
-const items = () => [
-	...region().querySelectorAll<HTMLElement>('[data-scope="toast"][data-part="root"]')
-];
-const waitForItem = async () => {
-	await vi.waitFor(() => expect(items()).toHaveLength(1));
-	return items()[0]!;
-};
-const waitForNoItems = () =>
-	vi.waitFor(() => expect(items()).toHaveLength(0), { timeout: REMOVAL_TIMEOUT });
+function queryTrigger(container: Element, testId: string) {
+	return container.querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`)!;
+}
+
+function queryRegion() {
+	return document.querySelector('[data-scope="toast"][data-part="group"]')!;
+}
+
+function queryItems() {
+	return [...queryRegion().querySelectorAll<HTMLElement>('[data-scope="toast"][data-part="root"]')];
+}
+
+async function waitForItem() {
+	await vi.waitFor(() => expect(queryItems()).toHaveLength(1));
+	return queryItems()[0]!;
+}
+
+function waitForNoItems() {
+	return vi.waitFor(() => expect(queryItems()).toHaveLength(0), { timeout: REMOVAL_TIMEOUT });
+}
 
 afterEach(async () => {
 	blockTransitions();
@@ -37,8 +45,8 @@ describe('Toast', () => {
 	it('passes extra attributes to the region', () => {
 		render(ToastHost);
 
-		expect(region().getAttribute('data-testid')).toBe('region');
-		expect(region().getAttribute('id')).toMatch(/^toast-group:/);
+		expect(queryRegion().getAttribute('data-testid')).toBe('region');
+		expect(queryRegion().getAttribute('id')).toMatch(/^toast-group:/);
 	});
 
 	it.each(['info', 'success', 'warning', 'danger'])(
@@ -46,7 +54,7 @@ describe('Toast', () => {
 		async (variant) => {
 			const { container } = render(ToastHost, { duration: HOLD_OPEN });
 
-			await userEvent.click(trigger(container, variant));
+			await userEvent.click(queryTrigger(container, variant));
 
 			const item = await waitForItem();
 			expect(item.querySelector('.sr-only')).toBeNull();
@@ -62,7 +70,7 @@ describe('Toast', () => {
 			allowTransitions();
 			await emulateReducedMotion(preference);
 			const { container } = render(ToastHost, { duration: HOLD_OPEN });
-			await userEvent.click(trigger(container, 'info'));
+			await userEvent.click(queryTrigger(container, 'info'));
 
 			const item = await waitForItem();
 
@@ -73,8 +81,8 @@ describe('Toast', () => {
 	it('labels the region', () => {
 		render(ToastHost);
 
-		expect(region().getAttribute('role')).toBe('region');
-		expect(region().getAttribute('aria-label')).toContain('Notifications');
+		expect(queryRegion().getAttribute('role')).toBe('region');
+		expect(queryRegion().getAttribute('aria-label')).toContain('Notifications');
 	});
 
 	it.each([
@@ -85,7 +93,7 @@ describe('Toast', () => {
 	])('$variant is a $role with its glyph and title', async ({ variant, role, glyph }) => {
 		const { container } = render(ToastHost, { duration: HOLD_OPEN });
 
-		await userEvent.click(trigger(container, variant));
+		await userEvent.click(queryTrigger(container, variant));
 
 		const item = await waitForItem();
 		expect(item.getAttribute('role')).toBe(role);
@@ -99,7 +107,7 @@ describe('Toast', () => {
 		async (placement) => {
 			const { container } = render(ToastHost, { props: { duration: HOLD_OPEN, placement } });
 
-			await userEvent.click(trigger(container, 'info'));
+			await userEvent.click(queryTrigger(container, 'info'));
 			const item = await waitForItem();
 
 			expect(item.getBoundingClientRect().width).toBe(TOAST_WIDTH_PX);
@@ -108,7 +116,7 @@ describe('Toast', () => {
 
 	it('dismisses from its close button', async () => {
 		const { container } = render(ToastHost, { duration: HOLD_OPEN });
-		await userEvent.click(trigger(container, 'info'));
+		await userEvent.click(queryTrigger(container, 'info'));
 		const item = await waitForItem();
 
 		await userEvent.click(item.querySelector<HTMLButtonElement>('button[aria-label="Dismiss"]')!);
@@ -118,7 +126,7 @@ describe('Toast', () => {
 
 	it('dismisses on Escape with focus inside', async () => {
 		const { container } = render(ToastHost, { duration: HOLD_OPEN });
-		await userEvent.click(trigger(container, 'info'));
+		await userEvent.click(queryTrigger(container, 'info'));
 		const item = await waitForItem();
 
 		item.focus();
@@ -130,7 +138,7 @@ describe('Toast', () => {
 	it('dismisses itself after its duration', async () => {
 		const { container } = render(ToastHost);
 
-		await userEvent.click(trigger(container, 'info'));
+		await userEvent.click(queryTrigger(container, 'info'));
 		await waitForItem();
 
 		await waitForNoItems();
@@ -138,13 +146,13 @@ describe('Toast', () => {
 
 	it('holds its timer while the region is hovered and releases it on leave', async () => {
 		const { container } = render(ToastHost, { duration: SHORT_DURATION });
-		await userEvent.click(trigger(container, 'info'));
+		await userEvent.click(queryTrigger(container, 'info'));
 		const item = await waitForItem();
 
 		await userEvent.hover(item);
 		await new Promise((resolve) => setTimeout(resolve, PAST_SHORT_DURATION));
 
-		expect(items()).toHaveLength(1);
+		expect(queryItems()).toHaveLength(1);
 		expect(item.getAttribute('data-state')).toBe('open');
 
 		await userEvent.unhover(item);
@@ -154,7 +162,7 @@ describe('Toast', () => {
 
 	it('holds its timer while a toast has focus and releases it on blur', async () => {
 		const { container } = render(ToastHost, { duration: SHORT_DURATION });
-		await userEvent.click(trigger(container, 'info'));
+		await userEvent.click(queryTrigger(container, 'info'));
 		const item = await waitForItem();
 
 		item.focus();
@@ -170,7 +178,7 @@ describe('Toast', () => {
 	it('wears the focus ring on each toast', async () => {
 		const { container } = render(ToastHost, { duration: HOLD_OPEN });
 
-		await userEvent.click(trigger(container, 'info'));
+		await userEvent.click(queryTrigger(container, 'info'));
 
 		const item = await waitForItem();
 		item.focus();
@@ -185,7 +193,7 @@ describe('Toast', () => {
 	it('keeps the fields an update leaves out', async () => {
 		const { container } = render(ToastHost, { duration: HOLD_OPEN });
 
-		await userEvent.click(trigger(container, 'update'));
+		await userEvent.click(queryTrigger(container, 'update'));
 
 		const item = await waitForItem();
 		expect(item.querySelector('[data-part="title"]')?.textContent).toBe('Uploaded');
@@ -199,7 +207,7 @@ describe('Toast', () => {
 	it('shows the description', async () => {
 		const { container } = render(ToastHost, { duration: HOLD_OPEN });
 
-		await userEvent.click(trigger(container, 'action'));
+		await userEvent.click(queryTrigger(container, 'action'));
 
 		const item = await waitForItem();
 		expect(item.textContent).toContain('report.csv');
@@ -208,10 +216,11 @@ describe('Toast', () => {
 	it('runs the action once, then dismisses the toast', async () => {
 		let itemsWhenRun = 0;
 		const onaction = vi.fn(() => {
-			itemsWhenRun = items().length;
+			itemsWhenRun = queryItems().length;
 		});
+
 		const { container } = render(ToastHost, { duration: HOLD_OPEN, onaction });
-		await userEvent.click(trigger(container, 'action'));
+		await userEvent.click(queryTrigger(container, 'action'));
 		const item = await waitForItem();
 
 		await userEvent.click(
@@ -226,10 +235,10 @@ describe('Toast', () => {
 	it('lists the newest toast first', async () => {
 		const { container } = render(ToastHost, { duration: HOLD_OPEN });
 
-		await userEvent.click(trigger(container, 'pair'));
+		await userEvent.click(queryTrigger(container, 'pair'));
 
-		await vi.waitFor(() => expect(items()).toHaveLength(2));
-		expect(items().map((item) => item.textContent?.trim())).toEqual([
+		await vi.waitFor(() => expect(queryItems()).toHaveLength(2));
+		expect(queryItems().map((item) => item.textContent?.trim())).toEqual([
 			expect.stringContaining('Second'),
 			expect.stringContaining('First')
 		]);

@@ -10,5 +10,5 @@
 	let value = $state<string>();
 </script>
 
-<Select {items} bind:value aria-label="Mode" placeholder="Pick a mode" />
+<Select bind:value aria-label="Mode" {items} placeholder="Pick a mode" />
 <output data-testid="owner">{value}</output>

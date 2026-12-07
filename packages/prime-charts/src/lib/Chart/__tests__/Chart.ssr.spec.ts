@@ -5,7 +5,7 @@ import { Chart } from '../chart.ts';
 import RootChart from './fixtures/RootChart.svelte';
 import ServerChart from './fixtures/ServerChart.svelte';
 
-const PLACED_PARTS = ['Grid', 'Legend', 'Line', 'Plot', 'Table', 'Tooltip', 'XAxis', 'YAxis'];
+const placedParts = ['Grid', 'Legend', 'Line', 'Plot', 'Table', 'Tooltip', 'XAxis', 'YAxis'];
 
 describe('Chart server rendering', () => {
 	it('renders the loading overlay', () => {
@@ -36,7 +36,7 @@ describe('Chart server rendering', () => {
 		const parts = Object.keys(Chart).filter((key) => /^[A-Z]/.test(key));
 
 		expect(parts.sort(), 'capitalized keys of Chart, the parts ServerChart must place').toEqual(
-			PLACED_PARTS
+			placedParts
 		);
 	});
 });

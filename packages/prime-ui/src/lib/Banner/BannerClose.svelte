@@ -6,12 +6,11 @@ children to replace the icon, and their text names the button, so no name is nee
 no open state, so handle `onclick` and remove the banner yourself.
 -->
 <script lang="ts">
-	import type { Snippet } from 'svelte';
 	import type { HTMLButtonAttributes } from 'svelte/elements';
 
 	import { mdiClose } from '@mdi/js';
 
-	import type { AccessibleName } from '../accessible-name.ts';
+	import type { CloseName } from '../accessible-name.ts';
 
 	import Icon from '../Icon/Icon.svelte';
 
@@ -22,15 +21,6 @@ no open state, so handle `onclick` and remove the banner yourself.
 		/** Element id. `null` is not accepted. */
 		id?: string;
 	}
-
-	type CloseName =
-		| ({ children?: undefined } & AccessibleName)
-		| {
-				children: Snippet;
-				label?: string;
-				'aria-label'?: string;
-				'aria-labelledby'?: string;
-		  };
 
 	const {
 		class: extraClasses,
@@ -44,8 +34,8 @@ no open state, so handle `onclick` and remove the banner yourself.
 <button
 	type="button"
 	{...restProps}
-	class={['icon-button', 'banner-close', extraClasses]}
 	aria-label={label ?? ariaLabel}
+	class={['icon-button', 'banner-close', extraClasses]}
 >
 	{#if children}
 		{@render children()}

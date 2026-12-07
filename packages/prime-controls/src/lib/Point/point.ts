@@ -1,5 +1,8 @@
 import type { FieldState } from '@viamrobotics/prime-ui';
 
+export const AXES: PointAxis[] = ['x', 'y', 'z', 'w'];
+export const REQUIRED_AXES = new Set<PointAxis>(['x', 'y']);
+
 /** One axis of a {@link PointValue}. */
 export type PointAxis = 'x' | 'y' | 'z' | 'w';
 

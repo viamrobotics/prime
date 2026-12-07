@@ -22,22 +22,23 @@
 		{ id: 'remote', label: 'Remote', childCount: 2 },
 		{ id: 'notes', label: 'Notes' }
 	]);
+
 	let expanded = $state<string[]>(untrack(() => [...initialExpanded]));
 
-	const loadRemote = () => {
+	function loadRemote() {
 		nodes[0]!.children = [
 			{ id: 'alpha', label: 'Alpha' },
 			{ id: 'beta', label: 'Beta' }
 		];
-	};
+	}
 </script>
 
 <button type="button" onclick={loadRemote}>Load Remote</button>
 
 <Tree
+	bind:expanded
 	aria-label="Lazy"
 	{nodes}
-	bind:expanded
 	getValue={(node) => node.id}
 	getLabel={(node) => node.label}
 	getChildren={(node) => node.children}

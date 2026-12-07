@@ -20,7 +20,7 @@
 
 <form onsubmit={(event) => event.preventDefault()}>
 	<Field label="Start date">
-		<DatePicker name="start" {disabled} {required} bind:value>
+		<DatePicker bind:value name="start" {disabled} {required}>
 			<DatePicker.Field>
 				<DatePicker.Trigger />
 			</DatePicker.Field>

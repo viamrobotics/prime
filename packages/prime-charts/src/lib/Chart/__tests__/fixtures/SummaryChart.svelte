@@ -10,11 +10,11 @@
 		yMax?: number;
 		describedby?: string;
 		hasAxes?: boolean;
-		xFormat?: (value: Date) => string;
-		yFormat?: (value: number) => string;
+		formatX?: (value: Date) => string;
+		formatY?: (value: number) => string;
 	}
 
-	let { series = [], describedby, hasAxes = false, xFormat, yFormat, ...bounds }: Props = $props();
+	let { series = [], describedby, hasAxes = false, formatX, formatY, ...bounds }: Props = $props();
 </script>
 
 <div style:width="400px" style:height="200px">
@@ -29,8 +29,8 @@
 				/>
 			{/each}
 			{#if hasAxes}
-				<Chart.XAxis format={xFormat} />
-				<Chart.YAxis format={yFormat} />
+				<Chart.XAxis format={formatX} />
+				<Chart.YAxis format={formatY} />
 			{/if}
 		</Chart.Plot>
 	</Chart>

@@ -33,7 +33,7 @@ its container's width, and `class` lands on the trigger:
 
 	import type { ChildlessSelectProps, ComposedSelectProps, SelectName } from './select-props.ts';
 
-	import { provideSelectItems } from './select-items.ts';
+	import { provideSelectItems } from './useSelectItems.ts';
 	import SelectDefaultTree from './SelectDefaultTree.svelte';
 
 	// allowDeselect reaches the root through prime-ui's props and keeps its headless name, since no
@@ -70,15 +70,15 @@ its container's width, and `class` lands on the trigger:
 		{@render children()}
 	{:else}
 		<SelectDefaultTree
-			{placeholder}
 			{label}
+			class={triggerClasses}
+			{placeholder}
 			{hint}
 			{ariaLabel}
 			{ariaLabelledby}
 			{disabled}
 			{ariaDisabled}
 			{ariaDescribedby}
-			class={triggerClasses}
 		/>
 	{/if}
 </PrimeSelect>

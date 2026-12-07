@@ -15,17 +15,18 @@ export function mergeSeriesRows(series: readonly TableSeries[], xWindow: XWindow
 	const { toNumber } = xWindow;
 	const byTime = new Map<number, (number | undefined)[]>();
 
-	series.forEach((entry, seriesIndex) => {
+	for (const [seriesIndex, entry] of series.entries()) {
 		for (const point of entry.points) {
 			if (point.y === null || !isPlaced(point, toNumber)) continue;
 			const time = toNumber(point.x);
 			if (!isInsideWindow(time, xWindow)) continue;
 			const values =
 				byTime.get(time) ?? new Array<number | undefined>(series.length).fill(undefined);
+
 			byTime.set(time, values);
 			values[seriesIndex] ??= point.y;
 		}
-	});
+	}
 
 	return [...byTime.entries()]
 		.sort(([first], [second]) => first - second)

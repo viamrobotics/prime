@@ -8,7 +8,7 @@ The trigger area names the panel unless you pass `aria-label` or `aria-labelledb
 
 	import { ContextMenu } from 'bits-ui';
 
-	import { portalProps, type PortalTarget } from '../portal.ts';
+	import { buildPortalProps, type PortalTarget } from '../portal.ts';
 	import { useTriggerName } from './useTriggerName.svelte.ts';
 
 	interface Props extends HTMLAttributes<HTMLDivElement> {
@@ -40,7 +40,7 @@ The trigger area names the panel unless you pass `aria-label` or `aria-labelledb
 	const labelledBy = $derived(ariaLabelledBy ?? (ariaLabel ? undefined : triggerName?.id));
 </script>
 
-<ContextMenu.Portal {...portalProps(portal)}>
+<ContextMenu.Portal {...buildPortalProps(portal)}>
 	<ContextMenu.Content
 		id={contentId}
 		aria-label={ariaLabel}

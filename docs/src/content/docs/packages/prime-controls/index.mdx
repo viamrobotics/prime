@@ -277,7 +277,7 @@ An axis whose value is `undefined` renders empty with its `placeholder` and stay
   <Action client:visible />
 </Example>
 
-`Point` takes a function that receives the axis and returns that axis's action, or `undefined` for none. Each axis also holds its joined button, so the axes stay stacked until the box fits them in one row.
+`Point` takes `resolveAction`, a function that receives the axis and returns that axis's action, or `undefined` for none. Each axis also holds its joined button, so the axes stay stacked until the box fits them in one row.
 
 <Example code={pointActionSource} title="PointAction.svelte">
   <PointAction client:visible />

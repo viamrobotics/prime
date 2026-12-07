@@ -3,32 +3,32 @@ import { describe, expect, it } from 'vitest';
 import {
 	ALL_REGIONS,
 	EDGE_REGIONS,
-	edgeOfArrow,
+	findArrowEdge,
 	stepInsertion,
 	stepRegion
 } from '../arrow-regions.ts';
 import type { DropRegion, EdgeRegion } from '../../drop-region.ts';
 
-describe('edgeOfArrow', () => {
-	const UNMODIFIED = { altKey: false, ctrlKey: false, metaKey: false };
+const UNMODIFIED = { altKey: false, ctrlKey: false, metaKey: false };
 
+describe('findArrowEdge', () => {
 	it.each([
 		{ key: 'ArrowLeft', edge: 'left' },
 		{ key: 'ArrowRight', edge: 'right' },
 		{ key: 'ArrowUp', edge: 'top' },
 		{ key: 'ArrowDown', edge: 'bottom' }
 	] as const)('maps $key to the $edge edge', ({ key, edge }) => {
-		expect(edgeOfArrow({ ...UNMODIFIED, key })).toBe(edge);
+		expect(findArrowEdge({ ...UNMODIFIED, key })).toBe(edge);
 	});
 
 	it.each(['Enter', 'Tab', 'Home'])('maps no edge to the %s key', (key) => {
-		expect(edgeOfArrow({ ...UNMODIFIED, key })).toBeUndefined();
+		expect(findArrowEdge({ ...UNMODIFIED, key })).toBeUndefined();
 	});
 
 	it.each([{ modifier: 'ctrlKey' }, { modifier: 'metaKey' }, { modifier: 'altKey' }] as const)(
 		'ignores an arrow key with $modifier held',
 		({ modifier }) => {
-			expect(edgeOfArrow({ ...UNMODIFIED, key: 'ArrowUp', [modifier]: true })).toBeUndefined();
+			expect(findArrowEdge({ ...UNMODIFIED, key: 'ArrowUp', [modifier]: true })).toBeUndefined();
 		}
 	);
 });

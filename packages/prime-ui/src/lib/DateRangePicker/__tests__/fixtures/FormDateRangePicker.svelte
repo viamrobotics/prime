@@ -16,7 +16,7 @@
 
 <form onsubmit={(event) => event.preventDefault()}>
 	<Field label="Billing period">
-		<DateRangePicker name="period" {disabled} bind:value>
+		<DateRangePicker bind:value name="period" {disabled}>
 			<DateRangePicker.Field>
 				<DateRangePicker.Trigger />
 			</DateRangePicker.Field>

@@ -236,14 +236,14 @@ While a pane is ready to drag, it shows an `info-dark` outline and its wrapper c
 
 #### Excluding an element from dragging
 
-`dragIgnore` opts an element out of dragging. Import it from the package root. It is an attachment that needs no context. Use it on a custom widget inside a `Panes.DragTrigger`, such as a `canvas`, where a press should do something else.
+`ignoreDrag` opts an element out of dragging. Import it from the package root. It is an attachment that needs no context. Use it on a custom widget inside a `Panes.DragTrigger`, such as a `canvas`, where a press should do something else.
 
 ```svelte
 <script lang="ts">
-  import { dragIgnore } from "@viamrobotics/prime-panes";
+  import { ignoreDrag } from "@viamrobotics/prime-panes";
 </script>
 
-<canvas {@attach dragIgnore}></canvas>
+<canvas {@attach ignoreDrag}></canvas>
 ```
 
 #### Accessibility

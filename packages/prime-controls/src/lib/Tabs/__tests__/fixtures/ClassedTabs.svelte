@@ -2,9 +2,9 @@
 	import { Tabs } from '../../tabs.ts';
 </script>
 
-<Tabs value="move" class="root-extra">
+<Tabs class="root-extra" value="move">
 	<Tabs.List aria-label="Mode" class="list-extra">
-		<Tabs.Trigger value="move" class="trigger-extra">Move</Tabs.Trigger>
+		<Tabs.Trigger class="trigger-extra" value="move">Move</Tabs.Trigger>
 	</Tabs.List>
-	<Tabs.Content value="move" class="content-extra">Move controls</Tabs.Content>
+	<Tabs.Content class="content-extra" value="move">Move controls</Tabs.Content>
 </Tabs>

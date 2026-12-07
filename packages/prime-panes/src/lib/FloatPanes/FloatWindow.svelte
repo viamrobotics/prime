@@ -24,28 +24,14 @@
 	} from './float-keys.ts';
 	import { FLOAT_RESIZE_AXES, resizeFloatRect } from './float-resize.ts';
 	import type { ResizeAxis } from './float-resize.ts';
+	import { HANDLE_CLASSES, omitAttachments } from './float-window.ts';
+	import type { ResizeStart } from './float-window.ts';
 
 	interface Props {
 		entry: FloatEntry<TData>;
 		box: FloatSize;
 		zIndex: number;
 	}
-
-	interface ResizeStart {
-		axis: ResizeAxis;
-		rect: FloatRect;
-	}
-
-	const HANDLE_CLASSES: Record<ResizeAxis, string> = {
-		n: 'h-2',
-		s: 'h-2',
-		e: 'w-2',
-		w: 'w-2',
-		ne: 'size-4',
-		nw: 'size-4',
-		se: 'size-4',
-		sw: 'size-4'
-	};
 
 	const { entry, box, zIndex }: Props = $props();
 
@@ -61,16 +47,17 @@
 
 	const minimum = $derived(fitMinimumToBox(context.floatMinSize(entry), box));
 	const dragRect = $derived.by(() => {
-		const preview = context.floatDragPreview;
+		const preview = context.drag.floatPreview;
 		return preview?.entryId === entry.id ? preview.rect : undefined;
 	});
+
 	const drawnRect = $derived(resizePreview ?? clampToBox(dragRect ?? entry.rect, box, minimum));
 	const label = $derived(
-		joinLabels(listPanes(entry.content).map((pane) => context.labelFor(pane.id)))
+		joinLabels(listPanes(entry.content).map((pane) => context.resolvePaneLabel(pane.id)))
 	);
 
 	const service = useMachine(floatingPanel.machine, () => {
-		const origin = readBoxOrigin();
+		const origin = measureBoxOrigin();
 		return {
 			id: `${context.idPrefix}-${entry.id}`,
 			defaultOpen: true,
@@ -79,12 +66,12 @@
 			minSize: minimum,
 			size: { width: drawnRect.width, height: drawnRect.height },
 			position: { x: origin.x + drawnRect.x, y: origin.y + drawnRect.y },
-			onSizeChange({ size }) {
+			onSizeChange: ({ size }) => {
 				// zag also reports its own re-constraint, such as when the page resizes, and only a gesture may preview.
 				if (!resizeStart || !service.state.matches('open.resizing')) return;
 				resizePreview = resizeFloatRect(resizeStart.rect, resizeStart.axis, size, box, minimum);
 			},
-			onSizeChangeEnd() {
+			onSizeChangeEnd: () => {
 				const resized = resizePreview;
 				resizePreview = undefined;
 				resizeStart = undefined;
@@ -93,10 +80,11 @@
 			}
 		};
 	});
+
 	const api = $derived(floatingPanel.connect(service, normalizeProps));
 	// zag labels the dialog by a title this window never renders, sizes it from variables its own positioner would set, and marks stacking from its page-wide stack, not `floats` order.
 	const windowProps = $derived({
-		...withoutAttachments(api.getContentProps()),
+		...omitAttachments(api.getContentProps()),
 		'aria-labelledby': undefined,
 		style: undefined,
 		'data-topmost': undefined,
@@ -104,30 +92,25 @@
 	});
 
 	onMount(() =>
-		context.registerFloat(entry.id, {
+		context.registry.registerFloat(entry.id, {
 			drawnRect: () => drawnRect,
 			content: () => entry.content
 		})
 	);
 
-	// In the browser, zag's normalizer applies `style` through a symbol-keyed attachment, which a `style` key cannot blank.
-	function withoutAttachments<TProps extends object>(props: TProps): TProps {
-		return Object.fromEntries(Object.entries(props)) as TProps;
-	}
-
 	// zag positions in the viewport, and this window sits inside its box.
-	function readBoxOrigin() {
+	function measureBoxOrigin() {
 		const offsetParent = element?.offsetParent;
 		if (!offsetParent) return { x: 0, y: 0 };
 		const { x, y } = offsetParent.getBoundingClientRect();
 		return { x: x + offsetParent.clientLeft, y: y + offsetParent.clientTop };
 	}
 
-	function resizeTriggerProps(axis: ResizeAxis) {
+	function buildResizeTriggerProps(axis: ResizeAxis) {
 		const props = api.getResizeTriggerProps({ axis });
 		return {
 			...props,
-			onpointerdown(event: PointerEvent & { currentTarget: HTMLElement }) {
+			onpointerdown: (event: PointerEvent & { currentTarget: HTMLElement }) => {
 				resizeStart = { axis, rect: drawnRect };
 				props.onpointerdown?.(event);
 			}
@@ -157,13 +140,13 @@
 	{...windowProps}
 	bind:this={element}
 	aria-label={label}
-	data-float-entry={entry.id}
 	class="absolute min-h-0 min-w-0 overflow-clip focus-ring-inset"
 	style:left="{drawnRect.x}px"
 	style:top="{drawnRect.y}px"
 	style:width="{drawnRect.width}px"
 	style:height="{drawnRect.height}px"
 	style:z-index={zIndex}
+	data-float-entry={entry.id}
 	onpointerdowncapture={raise}
 	onfocusincapture={raise}
 	onkeydowncapture={moveOrResizeByKey}
@@ -171,9 +154,9 @@
 	<PanesNode node={entry.content} />
 	{#each FLOAT_RESIZE_AXES as axis (axis)}
 		<div
-			{...resizeTriggerProps(axis)}
-			data-float-resize={axis}
+			{...buildResizeTriggerProps(axis)}
 			class={['z-10', HANDLE_CLASSES[axis]]}
+			data-float-resize={axis}
 		></div>
 	{/each}
 </div>

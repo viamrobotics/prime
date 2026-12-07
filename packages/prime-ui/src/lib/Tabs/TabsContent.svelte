@@ -11,10 +11,10 @@ selected.
 	import { useTabs } from './useTabs.svelte.ts';
 
 	interface Props extends HTMLAttributes<HTMLDivElement> {
-		/** Element id. `null` is not accepted. */
-		id?: string;
 		/** The tab this panel belongs to. */
 		value: string;
+		/** Element id. `null` is not accepted. */
+		id?: string;
 	}
 
 	const { value: valueProp, class: extraClasses, children, ...restProps }: Props = $props();
@@ -27,6 +27,6 @@ selected.
 	$effect(() => tabs?.registerPanel(value));
 </script>
 
-<Tabs.Content {value} class={['focus-ring', extraClasses]} {...restProps}>
+<Tabs.Content class={['focus-ring', extraClasses]} {value} {...restProps}>
 	{@render children?.()}
 </Tabs.Content>

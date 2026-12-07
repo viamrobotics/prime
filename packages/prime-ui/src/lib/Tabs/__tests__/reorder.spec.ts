@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { moveTo, reorderStepOf, sameOrder } from '../reorder.ts';
+import { moveTo, readReorderStep, isSameOrder } from '../reorder.ts';
 
 const chord = { key: 'ArrowRight', altKey: true, shiftKey: true, ctrlKey: false, metaKey: false };
 
-describe('reorderStepOf', () => {
+describe('readReorderStep', () => {
 	it.each([
 		{ name: 'Alt+Shift+ArrowLeft', event: { ...chord, key: 'ArrowLeft' }, step: -1 },
 		{ name: 'Alt+Shift+ArrowRight', event: chord, step: 1 },
@@ -14,7 +14,7 @@ describe('reorderStepOf', () => {
 		{ name: 'Meta+Alt+Shift+ArrowRight', event: { ...chord, metaKey: true }, step: undefined },
 		{ name: 'Alt+Shift+ArrowUp', event: { ...chord, key: 'ArrowUp' }, step: undefined }
 	])('reads $name as a step of $step', ({ event, step }) => {
-		expect(reorderStepOf(event)).toBe(step);
+		expect(readReorderStep(event)).toBe(step);
 	});
 });
 
@@ -45,12 +45,12 @@ describe('moveTo', () => {
 	});
 });
 
-describe('sameOrder', () => {
+describe('isSameOrder', () => {
 	it.each([
 		{ previous: ['a', 'b'], next: ['a', 'b'], same: true },
 		{ previous: ['a', 'b'], next: ['b', 'a'], same: false },
 		{ previous: ['a', 'b'], next: ['a', 'b', 'c'], same: false }
 	])('compares $previous with $next as $same', ({ previous, next, same }) => {
-		expect(sameOrder(previous, next), `${previous.join()} against ${next.join()}`).toBe(same);
+		expect(isSameOrder(previous, next), `${previous.join()} against ${next.join()}`).toBe(same);
 	});
 });

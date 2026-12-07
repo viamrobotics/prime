@@ -15,4 +15,4 @@ export {
 	useKeybindings
 } from './registry.svelte.ts';
 
-export { formatKey, formatKeybinding, keybindingParts } from './format-keybinding.ts';
+export { formatKey, formatKeybinding, splitKeybinding } from './format-keybinding.ts';

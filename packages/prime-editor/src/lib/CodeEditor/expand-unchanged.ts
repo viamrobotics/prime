@@ -4,6 +4,26 @@ import { type Command, EditorView } from '@codemirror/view';
 // The `type` getter `@codemirror/merge` gives its collapsed-lines widget, the only public mark on it.
 const COLLAPSED_WIDGET_TYPE = 'collapsed-unchanged-code';
 
+/**
+ * Expands the collapsed run of unchanged lines next to the cursor, on both sides of a split
+ * diff. Returns `false` when no collapsed run touches the cursor's line, so a later binding on
+ * the same key runs.
+ */
+export const expandUnchanged: Command = (view) => {
+	const start = findCollapsedRegionStart(view);
+	if (start === undefined) return false;
+
+	view.dispatch({ effects: uncollapseUnchanged.of(start) });
+	const siblings = mergeViewSiblings(view);
+	const chunks = getChunks(view.state)?.chunks;
+	if (!siblings || !chunks) return true;
+
+	const isSideA = siblings.a === view;
+	const sibling = isSideA ? siblings.b : siblings.a;
+	sibling.dispatch({ effects: uncollapseUnchanged.of(mapToSibling(start, chunks, isSideA)) });
+	return true;
+};
+
 function isCollapsedWidget(widget: unknown): boolean {
 	return (
 		typeof widget === 'object' &&
@@ -14,7 +34,7 @@ function isCollapsedWidget(widget: unknown): boolean {
 }
 
 // A collapsed block holds no cursor, so the region at the cursor is the one touching its line.
-function collapsedRegionStartAtCursor(view: EditorView): number | undefined {
+function findCollapsedRegionStart(view: EditorView): number | undefined {
 	const { doc, selection } = view.state;
 	const line = doc.lineAt(selection.main.head);
 	const from = Math.max(0, line.from - 1);
@@ -25,6 +45,7 @@ function collapsedRegionStartAtCursor(view: EditorView): number | undefined {
 			if (isCollapsedWidget(range.value.spec.widget)) return range.from;
 		}
 	}
+
 	return undefined;
 }
 
@@ -36,23 +57,6 @@ function mapToSibling(position: number, chunks: readonly Chunk[], isSideA: boole
 		if ((isSideA ? chunk.fromA : chunk.fromB) >= position) break;
 		[startOurs, startOther] = isSideA ? [chunk.toA, chunk.toB] : [chunk.toB, chunk.toA];
 	}
+
 	return startOther + (position - startOurs);
 }
-
-/**
- * Expands the collapsed run of unchanged lines next to the cursor, on both sides of a split
- * diff. Returns `false` when no collapsed run touches the cursor's line, so a later binding on
- * the same key runs.
- */
-export const expandUnchanged: Command = (view) => {
-	const start = collapsedRegionStartAtCursor(view);
-	if (start === undefined) return false;
-	view.dispatch({ effects: uncollapseUnchanged.of(start) });
-	const siblings = mergeViewSiblings(view);
-	const chunks = getChunks(view.state)?.chunks;
-	if (!siblings || !chunks) return true;
-	const isSideA = siblings.a === view;
-	const sibling = isSideA ? siblings.b : siblings.a;
-	sibling.dispatch({ effects: uncollapseUnchanged.of(mapToSibling(start, chunks, isSideA)) });
-	return true;
-};

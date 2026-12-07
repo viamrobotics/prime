@@ -1,37 +1,8 @@
 import type { DropRegion, EdgeRegion } from '../drop-region.ts';
 
-const EDGE_PHRASE_BY_REGION = {
-	left: 'left of',
-	right: 'right of',
-	top: 'above',
-	bottom: 'below'
-} as const satisfies Record<EdgeRegion, string>;
-
-// `position` counts from one.
-export interface TabPosition {
-	position: number;
-	total: number;
-}
-
-const DOCK_PHRASE_BY_REGION = {
-	...EDGE_PHRASE_BY_REGION,
-	center: 'swapped with',
-	stack: 'stacked with'
-} as const satisfies Record<DropRegion, string>;
-
-const LABEL_LIST_FORMAT = new Intl.ListFormat('en', { type: 'conjunction' });
-
 export const CANCELED_MESSAGE = 'Move canceled.';
 
-export const joinLabels = (labels: readonly string[]) => LABEL_LIST_FORMAT.format(labels);
-
-export const movingNotice = (moving: string) =>
-	`Moving ${moving}. Choose a destination with the pointer or arrow keys, or press Escape.`;
-
-export const startedMessage = (moving: string) =>
-	`${movingNotice(moving)} The arrow keys move between sides and panes, Tab moves between destinations, Enter places the pane, and Escape cancels.`;
-
-export const MISSING_MOVE_TRIGGER_WARNING = {
+export const missingMoveTriggerWarnings = {
 	pane: (label) =>
 		`Panes: a drag started in pane "${label}", which has no Panes.MoveTrigger. Dragging alone fails WCAG 2.5.7 (Dragging Movements), so render a Panes.MoveTrigger in the pane to move it without dragging. A Panes.MoveTrigger that mounts only on demand, such as inside a menu, still triggers this warning until it first mounts.`,
 	stack: (label) =>
@@ -40,23 +11,64 @@ export const MISSING_MOVE_TRIGGER_WARNING = {
 		`Panes: a window drag started in pane "${label}", which has no Panes.MoveTrigger with target="float". Dragging alone fails WCAG 2.5.7 (Dragging Movements), so render a Panes.MoveTrigger with target="float" in the pane to dock its window without dragging, and controls that call setFloatRect to move or resize it. A Panes.MoveTrigger that mounts only on demand, such as inside a menu, still triggers this warning until it first mounts.`
 } as const satisfies Record<'pane' | 'stack' | 'float', (label: string) => string>;
 
-export const rejectedMessage = (moving: string) => `${moving} was not moved.`;
+const EDGE_PHRASE_BY_REGION = {
+	left: 'left of',
+	right: 'right of',
+	top: 'above',
+	bottom: 'below'
+} as const satisfies Record<EdgeRegion, string>;
 
-export const floatName = (moving: string) => `Float ${moving}`;
+const DOCK_PHRASE_BY_REGION = {
+	...EDGE_PHRASE_BY_REGION,
+	center: 'swapped with',
+	stack: 'stacked with'
+} as const satisfies Record<DropRegion, string>;
 
-export const floatedMessage = (moving: string) => `Floated ${moving}.`;
+const labelListFormat = new Intl.ListFormat('en', { type: 'conjunction' });
 
-export const destinationName = (moving: string, target: string) => `Move ${moving} to ${target}`;
+// `position` counts from one.
+interface TabPosition {
+	position: number;
+	total: number;
+}
 
-const positionPhrase = ({ position, total }: TabPosition) => `position ${position} of ${total}`;
+export function joinLabels(labels: readonly string[]): string {
+	return labelListFormat.format(labels);
+}
 
-export const reorderName = (moving: string, tabPosition: TabPosition) =>
-	`Move ${moving} to ${positionPhrase(tabPosition)}`;
+export function formatMovingNotice(moving: string): string {
+	return `Moving ${moving}. Choose a destination with the pointer or arrow keys, or press Escape.`;
+}
 
-export const reorderedMessage = (moving: string, tabPosition: TabPosition) =>
-	`${moving} moved to ${positionPhrase(tabPosition)}.`;
+export function formatStartedMessage(moving: string): string {
+	return `${formatMovingNotice(moving)} The arrow keys move between sides and panes, Tab moves between destinations, Enter places the pane, and Escape cancels.`;
+}
 
-export function targetName(
+export function formatRejectedMessage(moving: string): string {
+	return `${moving} was not moved.`;
+}
+
+export function formatFloatName(moving: string): string {
+	return `Float ${moving}`;
+}
+
+export function formatFloatedMessage(moving: string): string {
+	return `Floated ${moving}.`;
+}
+
+export function formatDestinationName(moving: string, target: string): string {
+	return `Move ${moving} to ${target}`;
+}
+
+export function formatReorderName(moving: string, tabPosition: TabPosition): string {
+	return `Move ${moving} to ${formatPositionPhrase(tabPosition)}`;
+}
+
+export function formatReorderedMessage(moving: string, tabPosition: TabPosition): string {
+	return `${moving} moved to ${formatPositionPhrase(tabPosition)}.`;
+}
+
+export function formatTargetName(
 	region: DropRegion,
 	moving: string,
 	target: string,
@@ -65,22 +77,31 @@ export function targetName(
 	if (region === 'center') {
 		return `Swap ${moving} with ${target}`;
 	}
+
 	if (region === 'stack') {
 		const stackName = `Stack ${moving} with ${target}`;
-		return tabPosition ? `${stackName} at ${positionPhrase(tabPosition)}` : stackName;
+		return tabPosition ? `${stackName} at ${formatPositionPhrase(tabPosition)}` : stackName;
 	}
+
 	return `Place ${moving} ${EDGE_PHRASE_BY_REGION[region]} ${target}`;
 }
 
-export function placedMessage(region: DropRegion, moving: string, target: string): string {
+export function formatPlacedMessage(region: DropRegion, moving: string, target: string): string {
 	if (region === 'center') {
 		return `${moving} swapped with ${target}.`;
 	}
+
 	if (region === 'stack') {
 		return `${moving} stacked with ${target}.`;
 	}
+
 	return `${moving} placed ${EDGE_PHRASE_BY_REGION[region]} ${target}.`;
 }
 
-export const dockedMessage = (region: DropRegion, moving: string, target: string) =>
-	`Docked ${moving} ${DOCK_PHRASE_BY_REGION[region]} ${target}.`;
+export function formatDockedMessage(region: DropRegion, moving: string, target: string): string {
+	return `Docked ${moving} ${DOCK_PHRASE_BY_REGION[region]} ${target}.`;
+}
+
+function formatPositionPhrase({ position, total }: TabPosition): string {
+	return `position ${position} of ${total}`;
+}

@@ -4,7 +4,13 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 
-import { backgroundColor, colorOf, textColor } from '../../../../test/computed-style.ts';
+import {
+	readBackgroundColor,
+	resolveUtilityColor,
+	readTextColor
+} from '../../../../test/computed-style.ts';
+import { queryButton } from '../../../../test/locators.ts';
+import { readOwner } from '../../../../test/readouts.ts';
 import { INTERACTIVE_DESCENDANT_SELECTOR } from '../../interactive-descendant.ts';
 import { Tooltip } from '../tooltip.ts';
 import BoundTooltip from './fixtures/BoundTooltip.svelte';
@@ -15,17 +21,24 @@ import IconTriggerTooltip from './fixtures/IconTriggerTooltip.svelte';
 import TabOrderTooltip from './fixtures/TabOrderTooltip.svelte';
 import UndefinedTooltip from './fixtures/UndefinedTooltip.svelte';
 
-const button = (container: Element) => container.querySelector('button')!;
-const owner = (container: Element) => container.querySelector('[data-testid="owner"]')?.textContent;
-const tooltip = () => document.querySelector<HTMLElement>('[role="tooltip"]');
 const CHANGE_WOULD_SHOW_WITHIN_MS = 100;
+
 const POLL_TIMEOUT_MS = 1000;
+
 const DELAY_UNDER_POLL_MS = 250;
+
 const DELAY_OVER_POLL_MS = 5000;
-const settle = () => new Promise((resolve) => setTimeout(resolve, CHANGE_WOULD_SHOW_WITHIN_MS));
+
+function queryTooltip() {
+	return document.querySelector<HTMLElement>('[role="tooltip"]');
+}
+
+function waitForSettle() {
+	return new Promise((resolve) => setTimeout(resolve, CHANGE_WOULD_SHOW_WITHIN_MS));
+}
 
 afterEach(async () => {
-	if (tooltip()) await userEvent.keyboard('{Escape}');
+	if (queryTooltip()) await userEvent.keyboard('{Escape}');
 	await userEvent.unhover(document.body);
 });
 
@@ -33,122 +46,125 @@ describe('Tooltip', () => {
 	it('hover opens it only after openDelay has passed', async () => {
 		const { container } = render(BoundTooltip, { props: { openDelay: DELAY_UNDER_POLL_MS } });
 
-		await userEvent.hover(button(container));
-		expect(tooltip(), 'still closed right after the pointer arrives').toBeNull();
+		await userEvent.hover(queryButton(container));
+		expect(queryTooltip(), 'still closed right after the pointer arrives').toBeNull();
 
-		await expect.poll(tooltip, { timeout: POLL_TIMEOUT_MS }).not.toBeNull();
-		expect(tooltip()?.textContent).toBe('Copy to clipboard');
+		await expect.poll(queryTooltip, { timeout: POLL_TIMEOUT_MS }).not.toBeNull();
+		expect(queryTooltip()?.textContent).toBe('Copy to clipboard');
 	});
 
 	it('focusing the control inside opens it without waiting for openDelay', async () => {
 		const { container } = render(BoundTooltip, { props: { openDelay: DELAY_OVER_POLL_MS } });
 
-		button(container).focus();
+		queryButton(container).focus();
 
-		await expect.poll(tooltip, { timeout: POLL_TIMEOUT_MS }).not.toBeNull();
+		await expect.poll(queryTooltip, { timeout: POLL_TIMEOUT_MS }).not.toBeNull();
 	});
 
 	it('Escape closes it', async () => {
 		const { container } = render(BoundTooltip, { props: { openDelay: 0 } });
-		button(container).focus();
-		await expect.poll(tooltip).not.toBeNull();
+		queryButton(container).focus();
+		await expect.poll(queryTooltip).not.toBeNull();
 
 		await userEvent.keyboard('{Escape}');
 
-		await expect.poll(tooltip).toBeNull();
+		await expect.poll(queryTooltip).toBeNull();
 	});
 
 	it('moving focus off the control closes it', async () => {
 		const { container } = render(BoundTooltip, { props: { openDelay: 0 } });
-		button(container).focus();
-		await expect.poll(tooltip).not.toBeNull();
+		queryButton(container).focus();
+		await expect.poll(queryTooltip).not.toBeNull();
 
-		button(container).blur();
+		queryButton(container).blur();
 
-		await expect.poll(tooltip).toBeNull();
+		await expect.poll(queryTooltip).toBeNull();
 	});
 
 	it('the pointer leaving the trigger closes it', async () => {
 		const { container } = render(BoundTooltip, { props: { openDelay: 0 } });
-		await userEvent.hover(button(container));
-		await expect.poll(tooltip).not.toBeNull();
+		await userEvent.hover(queryButton(container));
+		await expect.poll(queryTooltip).not.toBeNull();
 
-		await userEvent.unhover(button(container));
+		await userEvent.unhover(queryButton(container));
 
-		await expect.poll(tooltip).toBeNull();
+		await expect.poll(queryTooltip).toBeNull();
 	});
 
 	it('the pointer moving onto the content keeps it open by default', async () => {
 		const { container } = render(BoundTooltip, { props: { openDelay: 0 } });
-		await userEvent.hover(button(container));
-		await expect.poll(tooltip).not.toBeNull();
+		await userEvent.hover(queryButton(container));
+		await expect.poll(queryTooltip).not.toBeNull();
 
-		await userEvent.hover(tooltip()!);
-		await settle();
+		await userEvent.hover(queryTooltip()!);
+		await waitForSettle();
 
-		expect(tooltip(), 'still open under the pointer').not.toBeNull();
+		expect(queryTooltip(), 'still open under the pointer').not.toBeNull();
 	});
 
 	it('the pointer leaving the trigger closes it when not interactive', async () => {
 		const { container } = render(BoundTooltip, { props: { openDelay: 0, interactive: false } });
-		await userEvent.hover(button(container));
-		await expect.poll(tooltip).not.toBeNull();
+		await userEvent.hover(queryButton(container));
+		await expect.poll(queryTooltip).not.toBeNull();
 
-		await userEvent.unhover(button(container));
+		await userEvent.unhover(queryButton(container));
 
-		await expect.poll(tooltip).toBeNull();
+		await expect.poll(queryTooltip).toBeNull();
 	});
 
 	it('does not open while disabled', async () => {
 		const { container } = render(BoundTooltip, { props: { openDelay: 0, disabled: true } });
 
-		button(container).focus();
-		await userEvent.hover(button(container));
-		await settle();
+		queryButton(container).focus();
+		await userEvent.hover(queryButton(container));
+		await waitForSettle();
 
-		expect(tooltip()).toBeNull();
+		expect(queryTooltip()).toBeNull();
 	});
 
 	it('stacks the label on the tooltip layer', async () => {
 		const { container } = render(BoundTooltip, { props: { openDelay: 0 } });
-		button(container).focus();
-		await expect.poll(tooltip).not.toBeNull();
+		queryButton(container).focus();
+		await expect.poll(queryTooltip).not.toBeNull();
 
-		expect(getComputedStyle(tooltip()!).zIndex).toBe('1400');
+		expect(getComputedStyle(queryTooltip()!).zIndex).toBe('1400');
 	});
 
 	it('paints the label on a dark background in white text', async () => {
 		const { container } = render(BoundTooltip, { props: { openDelay: 0 } });
-		button(container).focus();
-		await expect.poll(tooltip).not.toBeNull();
+		queryButton(container).focus();
+		await expect.poll(queryTooltip).not.toBeNull();
 
-		expect(backgroundColor(tooltip()!)).toBe(colorOf('bg-gray-9', 'backgroundColor'));
-		expect(textColor(tooltip()!)).toBe(colorOf('text-white', 'color'));
+		expect(readBackgroundColor(queryTooltip()!)).toBe(
+			resolveUtilityColor('bg-gray-9', 'backgroundColor')
+		);
+
+		expect(readTextColor(queryTooltip()!)).toBe(resolveUtilityColor('text-white', 'color'));
 	});
 
 	describe('the wrapper span', () => {
 		it('names the content on the inner control while open, and not on the span', async () => {
 			const { container } = render(BoundTooltip, { props: { openDelay: 0 } });
-			const span = button(container).parentElement!;
-			expect(button(container).hasAttribute('aria-describedby'), 'closed').toBe(false);
+			const span = queryButton(container).parentElement!;
+			expect(queryButton(container).hasAttribute('aria-describedby'), 'closed').toBe(false);
 
-			button(container).focus();
-			await expect.poll(tooltip).not.toBeNull();
+			queryButton(container).focus();
+			await expect.poll(queryTooltip).not.toBeNull();
 
-			expect(tooltip()!.id).not.toBe('');
-			expect(button(container).getAttribute('aria-describedby')).toBe(tooltip()!.id);
+			expect(queryTooltip()!.id).not.toBe('');
+			expect(queryButton(container).getAttribute('aria-describedby')).toBe(queryTooltip()!.id);
 			expect(span.hasAttribute('aria-describedby'), 'span carries no aria-describedby').toBe(false);
 			expect(span.hasAttribute('tabindex'), 'span is not a tab stop').toBe(false);
 		});
 
 		it('takes the description back off the control once closed', async () => {
 			const { container } = render(BoundTooltip, { props: { openDelay: 0 } });
-			button(container).focus();
-			await expect.poll(tooltip).not.toBeNull();
+			queryButton(container).focus();
+			await expect.poll(queryTooltip).not.toBeNull();
 
 			await userEvent.keyboard('{Escape}');
 
-			await expect.poll(() => button(container).hasAttribute('aria-describedby')).toBe(false);
+			await expect.poll(() => queryButton(container).hasAttribute('aria-describedby')).toBe(false);
 		});
 
 		it('is skipped by Tab, which lands on the control inside and opens the tooltip', async () => {
@@ -157,8 +173,8 @@ describe('Tooltip', () => {
 
 			await userEvent.tab();
 
-			expect(document.activeElement).toBe(button(container));
-			await expect.poll(tooltip).not.toBeNull();
+			expect(document.activeElement).toBe(queryButton(container));
+			await expect.poll(queryTooltip).not.toBeNull();
 		});
 
 		it('opens on focus and names itself on an icon given an aria-label and tabindex', async () => {
@@ -168,9 +184,9 @@ describe('Tooltip', () => {
 			await userEvent.tab();
 
 			expect(document.activeElement).toBe(icon);
-			await expect.poll(tooltip).not.toBeNull();
+			await expect.poll(queryTooltip).not.toBeNull();
 			expect(icon.getAttribute('role')).toBe('img');
-			expect(icon.getAttribute('aria-describedby')).toBe(tooltip()!.id);
+			expect(icon.getAttribute('aria-describedby')).toBe(queryTooltip()!.id);
 		});
 
 		it.each(['select', 'textarea', 'summary', 'contenteditable'] as const)(
@@ -181,9 +197,9 @@ describe('Tooltip', () => {
 
 				control.focus();
 
-				await expect.poll(tooltip).not.toBeNull();
+				await expect.poll(queryTooltip).not.toBeNull();
 				expect(document.activeElement).toBe(control);
-				expect(control.getAttribute('aria-describedby')).toBe(tooltip()!.id);
+				expect(control.getAttribute('aria-describedby')).toBe(queryTooltip()!.id);
 			}
 		);
 
@@ -194,7 +210,7 @@ describe('Tooltip', () => {
 
 			await userEvent.hover(trigger);
 
-			await expect.poll(tooltip).not.toBeNull();
+			await expect.poll(queryTooltip).not.toBeNull();
 			expect(trigger.hasAttribute('aria-describedby'), 'span carries no aria-describedby').toBe(
 				false
 			);
@@ -207,9 +223,9 @@ describe('Tooltip', () => {
 			async (side) => {
 				const { container } = render(BoundTooltip, { props: { openDelay: 0, side } });
 
-				button(container).focus();
+				queryButton(container).focus();
 
-				await expect.poll(() => tooltip()?.getAttribute('data-side')).toBe(side);
+				await expect.poll(() => queryTooltip()?.getAttribute('data-side')).toBe(side);
 			}
 		);
 
@@ -225,23 +241,23 @@ describe('Tooltip', () => {
 	describe('binding', () => {
 		it('two-way: the owner follows the tooltip open and closed', async () => {
 			const { container } = render(BoundTooltip, { props: { openDelay: 0 } });
-			expect(owner(container)).toBe('false');
+			expect(readOwner(container)).toBe('false');
 
-			button(container).focus();
-			await expect.poll(() => owner(container)).toBe('true');
+			queryButton(container).focus();
+			await expect.poll(() => readOwner(container)).toBe('true');
 
 			await userEvent.keyboard('{Escape}');
-			await expect.poll(() => owner(container)).toBe('false');
+			await expect.poll(() => readOwner(container)).toBe('false');
 		});
 
 		it('two-way: opens from undefined state and writes the result back', async () => {
 			const { container } = render(UndefinedTooltip);
-			expect(owner(container)).toBe('undefined');
+			expect(readOwner(container)).toBe('undefined');
 
-			button(container).focus();
+			queryButton(container).focus();
 
-			await expect.poll(() => owner(container)).toBe('true');
-			expect(tooltip()).not.toBeNull();
+			await expect.poll(() => readOwner(container)).toBe('true');
+			expect(queryTooltip()).not.toBeNull();
 		});
 
 		it.each([
@@ -250,11 +266,11 @@ describe('Tooltip', () => {
 		])('controlled: accept=$accept, opens=$opens', async ({ accept, opens }) => {
 			const { container } = render(ControlledTooltip, { props: { accept } });
 
-			button(container).focus();
-			await settle();
+			queryButton(container).focus();
+			await waitForSettle();
 
-			expect(owner(container)).toBe(String(opens));
-			expect(tooltip() !== null, 'tooltip rendered').toBe(opens);
+			expect(readOwner(container)).toBe(String(opens));
+			expect(queryTooltip() !== null, 'tooltip rendered').toBe(opens);
 		});
 	});
 });

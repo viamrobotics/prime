@@ -29,16 +29,10 @@ Built on [bits-ui `DatePicker`](https://bits-ui.com/docs/components/date-picker)
 	import { DatePicker } from 'bits-ui';
 
 	import { useField } from '../Field/useField.svelte.ts';
-	import { refusableValue } from './refusable-value.svelte.ts';
-	import { provideDatePicker } from './useDatePicker.svelte.ts';
+	import { createRefusableValue } from './refusable-value.svelte.ts';
+	import { provideDatePicker } from './useDatePicker.ts';
 
 	interface Props {
-		/** The selected date. Two-way bindable. */
-		value?: DateValue;
-
-		/** Whether the calendar is open. Two-way bindable. */
-		open?: boolean;
-
 		/** The earliest selectable date. */
 		min?: DateValue;
 
@@ -72,6 +66,12 @@ Built on [bits-ui `DatePicker`](https://bits-ui.com/docs/components/date-picker)
 		/** Make the field read-only. @default false */
 		readonly?: boolean;
 
+		/** The selected date. Two-way bindable. */
+		value?: DateValue;
+
+		/** Whether the calendar is open. Two-way bindable. */
+		open?: boolean;
+
 		/** The `DatePicker.*` parts. */
 		children?: Snippet;
 	}
@@ -94,10 +94,10 @@ Built on [bits-ui `DatePicker`](https://bits-ui.com/docs/components/date-picker)
 	const isDisabled = $derived(disabled ?? field?.disabled ?? false);
 	const isRequired = $derived(required ?? field?.required ?? false);
 
-	const headlessValue = refusableValue({
-		owner: { get: () => value, set: (next) => (value = next) },
+	const headlessValue = createRefusableValue({
 		copy: (date) => date?.copy(),
-		holds: (held, next) => held === next
+		holds: (held, next) => held === next,
+		owner: { get: () => value, set: (next) => (value = next) }
 	});
 
 	let calendarLabel = $state<string>();

@@ -13,7 +13,7 @@
 </script>
 
 <Field aria-label="Size">
-	<Select {items} bind:value>
+	<Select bind:value {items}>
 		<Select.Trigger>
 			<Select.Value placeholder="Pick a size" />
 		</Select.Trigger>

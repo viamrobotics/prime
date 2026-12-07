@@ -2,11 +2,9 @@ import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { commands, page, userEvent } from 'vitest/browser';
 
+import { queryMoveTrigger } from '../../../../test/locators.ts';
 import StackPanes from '../../../../test/fixtures/StackPanes.svelte';
 import { HOLD_TO_DRAG_MS } from '../classify-press.ts';
-
-const moveButtonOf = (label: string) =>
-	page.getByRole('button', { name: `Move ${label}`, exact: true });
 
 afterEach(() => vi.useRealTimers());
 
@@ -39,7 +37,7 @@ describe('Panes pane state', () => {
 	it('updates isMoving when move mode starts on the pane', async () => {
 		render(StackPanes, { props: { hasStateProbe: true, hasTriggers: true } });
 
-		await moveButtonOf('Solo').click();
+		await queryMoveTrigger('Solo').click();
 
 		await expect.element(page.getByPaneState('solo')).toHaveAttribute('data-is-moving', 'true');
 	});
@@ -47,7 +45,7 @@ describe('Panes pane state', () => {
 	it('updates isDragArmed when a held control arms the drag', async () => {
 		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 		render(StackPanes, { props: { hasStateProbe: true, hasTriggers: true } });
-		await userEvent.hover(moveButtonOf('Solo'));
+		await userEvent.hover(queryMoveTrigger('Solo'));
 		onTestFinished(() => commands.mouseUp());
 
 		await commands.mouseDown();

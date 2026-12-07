@@ -45,10 +45,12 @@
 /skills/orchestrate/references/closing.md
 /skills/orchestrate/references/direct-dispatch.md
 /skills/orchestrate/references/fixer-and-residue.md
+/skills/orchestrate/references/manual-mode.md
 /skills/orchestrate/references/milestone.md
 /skills/orchestrate/references/nested.md
 /skills/orchestrate/references/review-patterns.md
 /skills/orchestrate/references/slicing.md
+/skills/orchestrate/references/worktree-phases.md
 /skills/plan-project/SKILL.md
 /skills/plan-project/references/closeout.md
 /skills/plan-project/references/milestone.md
@@ -58,5 +60,7 @@
 /skills/sweep/SKILL.md
 /skills/tidy/SKILL.md
 /skills/verify-changed/SKILL.md
+/state/hook-runs.1.jsonl
+/state/hook-runs.jsonl
 /state/version-check.json
 # houserules:gitignore end

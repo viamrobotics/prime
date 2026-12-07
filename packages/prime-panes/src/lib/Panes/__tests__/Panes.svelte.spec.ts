@@ -1,14 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { commands, page, userEvent } from 'vitest/browser';
+import type { Locator } from 'vitest/browser';
 
+import { queryMoveTrigger } from '../../../../test/locators.ts';
 import BoundPanes from '../../../../test/fixtures/BoundPanes.svelte';
 import ControlledPanes from '../../../../test/fixtures/ControlledPanes.svelte';
 
 import type { LayoutNode } from '../../layout.ts';
 import type { PaneData } from '../../../../test/layouts.ts';
-
-type Received = (LayoutNode<PaneData> | undefined)[];
 
 const FRAME_HEIGHT = 600;
 const TRIGGER_HIT_AREA_PX = 8;
@@ -17,32 +17,50 @@ const DRAG_DISTANCE_PX = 100;
 const RIGHT = { x: '90%', y: '50%' } as const;
 const LINK = 'rgb(0, 102, 204)';
 
-const separator = (index = 0) => page.getByRole('separator').nth(index);
-const setRootTo70 = () => page.getByRole('button', { name: 'Set root to 70%' });
-const moveCamera = () => page.getByRole('button', { name: 'Move Camera', exact: true });
-const owner = () => page.getByTestId('owner').element().textContent;
-const panelsOf = (index = 0) =>
-	separator(index)
+type Received = (LayoutNode<PaneData> | undefined)[];
+
+function querySeparator(index = 0): Locator {
+	return page.getByRole('separator').nth(index);
+}
+
+function querySetRootTo70Button(): Locator {
+	return page.getByRole('button', { name: 'Set root to 70%' });
+}
+
+function readOwner(): string | null {
+	return page.getByTestId('owner').element().textContent;
+}
+
+function readPanels(index = 0): HTMLElement[] {
+	return querySeparator(index)
 		.element()
 		.getAttribute('aria-controls')!
 		.split(' ')
 		.map((id) => document.getElementById(id)!);
-const rootFirstPanelShare = () => panelsOf()[0]!.getBoundingClientRect().height / FRAME_HEIGHT;
-const ratioOf = (node: LayoutNode<PaneData> | undefined) =>
-	node?.type === 'split' ? node.ratio : undefined;
-const nextFrames = () =>
-	new Promise<void>((resolve) =>
+}
+
+function measureRootFirstPanelShare(): number {
+	return readPanels()[0]!.getBoundingClientRect().height / FRAME_HEIGHT;
+}
+
+function readRatio(node: LayoutNode<PaneData> | undefined): number | undefined {
+	return node?.type === 'split' ? node.ratio : undefined;
+}
+
+function waitNextFrames() {
+	return new Promise<void>((resolve) =>
 		requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
 	);
+}
 
-const dragRootSeparatorDown = async () => {
-	await commands.mouseMove(separator().selector);
+async function dragRootSeparatorDown() {
+	await commands.mouseMove(querySeparator().selector);
 	await commands.mouseDown();
-	await commands.mouseMove(separator().selector, {
+	await commands.mouseMove(querySeparator().selector, {
 		x: 100,
 		y: TRIGGER_CENTER_PX + DRAG_DISTANCE_PX
 	});
-};
+}
 
 describe('Panes rendering', () => {
 	it('renders one pane per leaf, each given its node', async () => {
@@ -56,6 +74,7 @@ describe('Panes rendering', () => {
 			'mysensor',
 			'mycam2'
 		]);
+
 		expect(panes.map((pane) => pane.textContent?.trim())).toEqual([
 			'Camera',
 			'Time series',
@@ -78,20 +97,20 @@ describe('Panes rendering', () => {
 	])('orients the $split separator $orientation', async ({ index, orientation }) => {
 		render(BoundPanes);
 
-		await expect.element(separator(index)).toHaveAttribute('aria-orientation', orientation);
+		await expect.element(querySeparator(index)).toHaveAttribute('aria-orientation', orientation);
 	});
 
 	it("sizes the root split's first panel from ratio", async () => {
 		render(BoundPanes);
 
-		await expect.poll(rootFirstPanelShare).toBeCloseTo(0.3, 2);
+		await expect.poll(measureRootFirstPanelShare).toBeCloseTo(0.3, 2);
 	});
 
 	it('gives the root split second panel the remaining height', async () => {
 		render(BoundPanes);
-		const [first, second] = panelsOf();
+		const [first, second] = readPanels();
 
-		await expect.poll(rootFirstPanelShare).toBeCloseTo(0.3, 2);
+		await expect.poll(measureRootFirstPanelShare).toBeCloseTo(0.3, 2);
 		expect(
 			first!.getBoundingClientRect().height + second!.getBoundingClientRect().height,
 			'panels meet edge to edge'
@@ -102,7 +121,7 @@ describe('Panes rendering', () => {
 		render(BoundPanes);
 		render(BoundPanes);
 
-		await expect.element(separator(5)).toBeVisible();
+		await expect.element(querySeparator(5)).toBeVisible();
 		const claimed = page
 			.getByRole('separator')
 			.elements()
@@ -115,9 +134,9 @@ describe('Panes rendering', () => {
 describe('Panes resize trigger', () => {
 	it('is an 8px hit area centered on the boundary that takes no layout space', async () => {
 		render(BoundPanes);
-		await expect.element(separator()).toBeVisible();
-		const trigger = separator().element();
-		const [first, second] = panelsOf();
+		await expect.element(querySeparator()).toBeVisible();
+		const trigger = querySeparator().element();
+		const [first, second] = readPanels();
 
 		const boundary = first!.getBoundingClientRect().bottom;
 		expect(second!.getBoundingClientRect().top, 'panels meet').toBeCloseTo(boundary, 0);
@@ -127,9 +146,9 @@ describe('Panes resize trigger', () => {
 
 	it('sits above both panels', async () => {
 		render(BoundPanes);
-		await expect.element(separator()).toBeVisible();
-		const trigger = separator().element();
-		const boundary = panelsOf()[0]!.getBoundingClientRect().bottom;
+		await expect.element(querySeparator()).toBeVisible();
+		const trigger = querySeparator().element();
+		const boundary = readPanels()[0]!.getBoundingClientRect().bottom;
 		const x = trigger.getBoundingClientRect().left + 100;
 
 		expect(document.elementFromPoint(x, boundary - 2)).toBe(trigger);
@@ -138,11 +157,11 @@ describe('Panes resize trigger', () => {
 
 	it('shows a 2px link-colored outline offset 2px on keyboard focus', async () => {
 		render(BoundPanes);
-		await userEvent.click(setRootTo70());
+		await userEvent.click(querySetRootTo70Button());
 		await userEvent.tab();
 
-		await expect.element(separator()).toHaveFocus();
-		await expect.element(separator()).toHaveStyle({
+		await expect.element(querySeparator()).toHaveFocus();
+		await expect.element(querySeparator()).toHaveStyle({
 			outlineStyle: 'solid',
 			outlineWidth: '2px',
 			outlineOffset: '2px',
@@ -155,35 +174,35 @@ describe('Panes resize writeback', () => {
 	it('writes an accepted keyboard resize back to the owner', async () => {
 		render(ControlledPanes, { accept: true });
 
-		separator().element().focus();
+		querySeparator().element().focus();
 		await userEvent.keyboard('{ArrowDown}');
 
-		await expect.poll(() => Number(owner())).toBeCloseTo(0.31, 2);
-		await expect.poll(rootFirstPanelShare).toBeCloseTo(0.31, 2);
+		await expect.poll(() => Number(readOwner())).toBeCloseTo(0.31, 2);
+		await expect.poll(measureRootFirstPanelShare).toBeCloseTo(0.31, 2);
 	});
 
 	it('keeps a deep $state owner in sync with a keyboard resize and does not snap back', async () => {
 		render(BoundPanes);
 
-		separator().element().focus();
+		querySeparator().element().focus();
 		await userEvent.keyboard('{ArrowDown}');
 
-		await expect.poll(() => Number(owner())).toBeCloseTo(0.31, 2);
-		await expect.poll(rootFirstPanelShare).toBeCloseTo(0.31, 2);
+		await expect.poll(() => Number(readOwner())).toBeCloseTo(0.31, 2);
+		await expect.poll(measureRootFirstPanelShare).toBeCloseTo(0.31, 2);
 	});
 
 	it('snaps the panel back when the setter rejects the resize', async () => {
 		const received: Received = [];
 		render(ControlledPanes, { accept: false, received });
-		await nextFrames();
+		await waitNextFrames();
 
-		separator().element().focus();
+		querySeparator().element().focus();
 		await userEvent.keyboard('{ArrowDown}');
 
 		await expect.poll(() => received.length).toBe(1);
-		expect(ratioOf(received[0])).toBeCloseTo(0.31, 2);
-		expect(owner()).toBe('0.3');
-		await expect.poll(rootFirstPanelShare).toBeCloseTo(0.3, 2);
+		expect(readRatio(received[0])).toBeCloseTo(0.31, 2);
+		expect(readOwner()).toBe('0.3');
+		await expect.poll(measureRootFirstPanelShare).toBeCloseTo(0.3, 2);
 	});
 
 	it('moves the panel with the pointer during a drag', async () => {
@@ -191,8 +210,8 @@ describe('Panes resize writeback', () => {
 
 		await dragRootSeparatorDown();
 
-		await expect.element(separator()).toHaveAttribute('data-dragging');
-		await expect.poll(rootFirstPanelShare).toBeCloseTo(0.4667, 2);
+		await expect.element(querySeparator()).toHaveAttribute('data-dragging');
+		await expect.poll(measureRootFirstPanelShare).toBeCloseTo(0.4667, 2);
 		await commands.mouseUp();
 	});
 
@@ -204,42 +223,43 @@ describe('Panes resize writeback', () => {
 		await commands.mouseUp();
 
 		await expect.poll(() => received.length).toBe(1);
-		expect(ratioOf(received[0])).toBeCloseTo(0.4667, 2);
+		expect(readRatio(received[0])).toBeCloseTo(0.4667, 2);
 	});
 
 	it('does not write when the separator is clicked without moving', async () => {
 		const received: Received = [];
 		render(ControlledPanes, { accept: true, received, initialRatio: 0.104 });
 
-		await userEvent.click(separator());
+		await userEvent.click(querySeparator());
 
 		expect(received).toEqual([]);
-		expect(owner()).toBe('0.104');
+		expect(readOwner()).toBe('0.104');
 	});
 
 	it('does not write a size from before an external change when clicked without moving', async () => {
 		const received: Received = [];
 		render(ControlledPanes, { accept: true, received });
-		separator().element().focus();
+		querySeparator().element().focus();
 		await userEvent.keyboard('{ArrowDown}');
 		await expect.poll(() => received.length).toBe(1);
-		await userEvent.click(setRootTo70());
-		await expect.poll(rootFirstPanelShare).toBeCloseTo(0.7, 2);
+		await userEvent.click(querySetRootTo70Button());
+		await expect.poll(measureRootFirstPanelShare).toBeCloseTo(0.7, 2);
 
-		await userEvent.click(separator());
+		await userEvent.click(querySeparator());
 
 		expect(received).toHaveLength(1);
-		expect(owner()).toBe('0.7');
+		expect(readOwner()).toBe('0.7');
 	});
 
 	it('places a pane through a deep $state owner, which stores a proxy rather than the result', async () => {
 		render(BoundPanes, { handles: true });
-		await userEvent.click(page.getByRole('button', { name: 'Move Camera', exact: true }));
+		await userEvent.click(queryMoveTrigger('Camera'));
 
 		const destination = page.getByRole('group', {
 			name: 'Move Camera to Time series',
 			exact: true
 		});
+
 		await commands.mouseMove(destination.selector, RIGHT);
 		await commands.mouseDown();
 		await commands.mouseUp();
@@ -254,10 +274,10 @@ describe('Panes external sync', () => {
 	it('follows a layout the owner assigns from outside', async () => {
 		render(BoundPanes);
 
-		await userEvent.click(setRootTo70());
+		await userEvent.click(querySetRootTo70Button());
 
-		await expect.poll(owner).toBe('0.7');
-		await expect.poll(rootFirstPanelShare).toBeCloseTo(0.7, 2);
+		await expect.poll(readOwner).toBe('0.7');
+		await expect.poll(measureRootFirstPanelShare).toBeCloseTo(0.7, 2);
 	});
 });
 
@@ -265,7 +285,7 @@ describe('Panes consumer root handlers', () => {
 	it('passes a key pressed inside the root to the consumer onkeydown', async () => {
 		const onkeydown = vi.fn();
 		render(BoundPanes, { handles: true, rootProps: { onkeydown } });
-		moveCamera().element().focus();
+		queryMoveTrigger('Camera').element().focus();
 
 		await userEvent.keyboard('x');
 
@@ -274,7 +294,7 @@ describe('Panes consumer root handlers', () => {
 
 	it('still cancels move mode on Escape when the consumer passes onkeydown', async () => {
 		render(BoundPanes, { handles: true, rootProps: { onkeydown: vi.fn() } });
-		await userEvent.click(moveCamera());
+		await userEvent.click(queryMoveTrigger('Camera'));
 
 		await userEvent.keyboard('{Escape}');
 
@@ -293,18 +313,18 @@ describe('Panes consumer root handlers', () => {
 	it('passes focus leaving the root to the consumer onfocusout', async () => {
 		const onfocusout = vi.fn();
 		render(BoundPanes, { handles: true, rootProps: { onfocusout } });
-		moveCamera().element().focus();
+		queryMoveTrigger('Camera').element().focus();
 
-		await userEvent.click(setRootTo70());
+		await userEvent.click(querySetRootTo70Button());
 
 		expect(onfocusout).toHaveBeenCalledTimes(1);
 	});
 
 	it('still ends move mode when focus leaves the root and the consumer passes onfocusout', async () => {
 		render(BoundPanes, { handles: true, rootProps: { onfocusout: vi.fn() } });
-		await userEvent.click(moveCamera());
+		await userEvent.click(queryMoveTrigger('Camera'));
 
-		await userEvent.click(setRootTo70());
+		await userEvent.click(querySetRootTo70Button());
 
 		await expect.element(page.getByRole('status')).toHaveTextContent('Move canceled.');
 	});

@@ -2,36 +2,33 @@ import { describe, expect, it } from 'vitest';
 
 import { removePane } from '../tree.ts';
 import {
-	CAMERA,
-	CAMERA_2,
+	cameraPane,
+	camera2Pane,
 	createLayout,
 	createStackLayout,
 	deepFreeze,
 	expectSplit,
 	ids,
-	pane,
-	SENSOR,
-	SOLO_PANE,
-	split,
-	stack,
+	buildPane,
+	sensorPane,
+	soloPane,
+	buildSplit,
+	buildStack,
+	buildStackRoot,
 	stackIds,
-	TAB_A1,
-	TAB_A2,
-	TAB_A3,
-	TAB_B2,
-	TAB_STACK_B,
-	TIME_SERIES
+	tabA1,
+	tabA2,
+	tabA3,
+	tabB2,
+	tabStackB,
+	timeSeriesPane
 } from '../../../test/layouts.ts';
 
 import type { LayoutNode } from '../layout.ts';
 import type { PaneData } from '../../../test/layouts.ts';
 
-const LOWER_SPLIT = split(ids.lowerSplit, 'column', 0.5, SENSOR, CAMERA_2);
-const SIDE_SPLIT = split(stackIds.sideSplit, 'column', 0.4, SOLO_PANE, TAB_STACK_B);
-
-function stackLayout(first: LayoutNode<PaneData>, second: LayoutNode<PaneData>) {
-	return split(stackIds.rootSplit, 'row', 0.6, first, second);
-}
+const lowerSplit = buildSplit(ids.lowerSplit, 'column', 0.5, sensorPane, camera2Pane);
+const sideSplit = buildSplit(stackIds.sideSplit, 'column', 0.4, soloPane, tabStackB);
 
 describe('removePane', () => {
 	it('returns undefined for an undefined root', () => {
@@ -55,7 +52,7 @@ describe('removePane', () => {
 	});
 
 	it('returns undefined when the only pane is removed', () => {
-		const root = pane('only', 'only');
+		const root = buildPane('only', 'only');
 
 		const result = removePane(root, 'only');
 
@@ -67,7 +64,7 @@ describe('removePane', () => {
 
 		const result = removePane(root, ids.mytimeseries);
 
-		expect(result).toEqual(split(ids.rootSplit, 'column', 0.3, CAMERA, LOWER_SPLIT));
+		expect(result).toEqual(buildSplit(ids.rootSplit, 'column', 0.3, cameraPane, lowerSplit));
 	});
 
 	it('makes the sibling the root when a child of the root is removed', () => {
@@ -75,7 +72,7 @@ describe('removePane', () => {
 
 		const result = removePane(root, ids.mycam);
 
-		expect(result).toEqual(split(ids.innerSplit, 'row', 0.6, TIME_SERIES, LOWER_SPLIT));
+		expect(result).toEqual(buildSplit(ids.innerSplit, 'row', 0.6, timeSeriesPane, lowerSplit));
 	});
 
 	it('keeps the reference of every subtree off the path', () => {
@@ -94,7 +91,7 @@ describe('removePane', () => {
 		const result = removePane(root, stackIds.tabA1);
 
 		expect(result).toEqual(
-			stackLayout(stack(stackIds.stackA, [TAB_A2, TAB_A3], stackIds.tabA2), SIDE_SPLIT)
+			buildStackRoot(buildStack(stackIds.stackA, [tabA2, tabA3], stackIds.tabA2), sideSplit)
 		);
 	});
 
@@ -104,16 +101,16 @@ describe('removePane', () => {
 		const result = removePane(root, stackIds.tabA2);
 
 		expect(result).toEqual(
-			stackLayout(stack(stackIds.stackA, [TAB_A1, TAB_A3], stackIds.tabA3), SIDE_SPLIT)
+			buildStackRoot(buildStack(stackIds.stackA, [tabA1, tabA3], stackIds.tabA3), sideSplit)
 		);
 	});
 
 	it('makes the previous pane active when the last active pane leaves', () => {
-		const root = stack('tabs', [TAB_A1, TAB_A2, TAB_A3], stackIds.tabA3);
+		const root = buildStack('tabs', [tabA1, tabA2, tabA3], stackIds.tabA3);
 
 		const result = removePane(root, stackIds.tabA3);
 
-		expect(result).toEqual(stack('tabs', [TAB_A1, TAB_A2], stackIds.tabA2));
+		expect(result).toEqual(buildStack('tabs', [tabA1, tabA2], stackIds.tabA2));
 	});
 
 	it('collapses a stack left with one pane to that pane', () => {
@@ -122,34 +119,34 @@ describe('removePane', () => {
 		const result = removePane(root, stackIds.tabB1);
 
 		expect(result).toEqual(
-			stackLayout(
-				stack(stackIds.stackA, [TAB_A1, TAB_A2, TAB_A3], stackIds.tabA2),
-				split(stackIds.sideSplit, 'column', 0.4, SOLO_PANE, TAB_B2)
+			buildStackRoot(
+				buildStack(stackIds.stackA, [tabA1, tabA2, tabA3], stackIds.tabA2),
+				buildSplit(stackIds.sideSplit, 'column', 0.4, soloPane, tabB2)
 			)
 		);
 	});
 
 	it('collapses a root stack left with one pane to the pane as the root', () => {
-		const root = stack('tabs', [TAB_A1, TAB_A2], stackIds.tabA1);
+		const root = buildStack('tabs', [tabA1, tabA2], stackIds.tabA1);
 
 		const result = removePane(root, stackIds.tabA2);
 
-		expect(result).toEqual(TAB_A1);
+		expect(result).toEqual(tabA1);
 	});
 
 	it('removes the pane of a float entry and drops the entry', () => {
-		const entryA = { id: 'entry-a', rect: { x: 0, y: 0, width: 100, height: 80 }, content: TAB_A1 };
-		const entryB = { id: 'entry-b', rect: { x: 5, y: 5, width: 50, height: 40 }, content: TAB_A2 };
+		const entryA = { id: 'entry-a', rect: { x: 0, y: 0, width: 100, height: 80 }, content: tabA1 };
+		const entryB = { id: 'entry-b', rect: { x: 5, y: 5, width: 50, height: 40 }, content: tabA2 };
 		const root: LayoutNode<PaneData> = {
 			type: 'float',
 			id: 'float',
-			base: SOLO_PANE,
+			base: soloPane,
 			floats: [entryA, entryB]
 		};
 
 		const result = removePane(root, stackIds.tabA1);
 
-		expect(result).toEqual({ type: 'float', id: 'float', base: SOLO_PANE, floats: [entryB] });
+		expect(result).toEqual({ type: 'float', id: 'float', base: soloPane, floats: [entryB] });
 	});
 
 	it.each([

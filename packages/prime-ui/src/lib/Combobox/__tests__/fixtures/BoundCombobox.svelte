@@ -38,7 +38,7 @@
 </script>
 
 <Field aria-label="Size">
-	<Combobox {items} {disabled} {required} {allowDeselect} {filter} {name} bind:value bind:query>
+	<Combobox bind:value bind:query {items} {disabled} {required} {allowDeselect} {filter} {name}>
 		<Input.Group data-testid="group">
 			<Combobox.Input state={fieldState} />
 			<Combobox.Trigger />

@@ -40,14 +40,14 @@ label of a number field is its scrub handle.
 <Tooltip {disabled}>
 	<Tooltip.Trigger class={['flex shrink-0', extraClasses]}>
 		<button
-			type="button"
 			aria-label="About {label}"
-			{disabled}
 			class={[
 				'flex min-h-6 min-w-6 items-center justify-center rounded-sm text-subtle-2',
 				'focus-ring hover:text-default',
 				'disabled:cursor-not-allowed disabled:text-disabled-dark'
 			]}
+			type="button"
+			{disabled}
 		>
 			<Icon icon={mdiInformationOutline} size="sm" />
 		</button>

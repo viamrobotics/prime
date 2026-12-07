@@ -8,6 +8,6 @@ export function joinDescribedBy(
  * The id of the hidden hint description beside the control with `controlId`, which the control
  * lists in `aria-describedby`.
  */
-export function hintIdFor(controlId: string): string {
+export function formatHintId(controlId: string): string {
 	return `${controlId}-hint`;
 }

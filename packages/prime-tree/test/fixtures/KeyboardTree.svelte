@@ -42,21 +42,21 @@
 	let expanded = $state<string[]>([]);
 	let selected = $state<string[]>([]);
 
-	export function getExpanded() {
+	export function readExpanded() {
 		return $state.snapshot(expanded);
 	}
 
-	export function getSelected() {
+	export function readSelected() {
 		return $state.snapshot(selected);
 	}
 </script>
 
 <Tree
+	bind:expanded
+	bind:selected
 	aria-label="Keyboard"
 	{nodes}
 	{selectionMode}
-	bind:expanded
-	bind:selected
 	{...sampleAccessors}
 >
 	{#snippet node(item, state)}

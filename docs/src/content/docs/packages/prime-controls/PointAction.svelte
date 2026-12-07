@@ -17,7 +17,7 @@
     label="Target"
     step={0.1}
     bind:value={target}
-    action={(axis) => ({
+    resolveAction={(axis) => ({
       icon: mdiBackupRestore,
       label: `Reset ${axis.toUpperCase()} to ${live[axis]}`,
       disabled: target[axis] === live[axis],

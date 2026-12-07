@@ -4,30 +4,16 @@ import { swapSlots } from '../tree.ts';
 import {
 	createStackLayout,
 	deepFreeze,
-	pane,
-	SOLO_PANE,
-	split,
+	buildPane,
+	soloPane,
+	buildSplit,
+	buildStackLayout,
 	stackIds,
-	TAB_STACK_A,
-	TAB_STACK_B
+	tabStackA,
+	tabStackB
 } from '../../../test/layouts.ts';
 
-import type { LayoutNode } from '../layout.ts';
 import type { PaneData } from '../../../test/layouts.ts';
-
-function stackLayout(
-	stackA: LayoutNode<PaneData>,
-	solo: LayoutNode<PaneData>,
-	stackB: LayoutNode<PaneData>
-) {
-	return split(
-		stackIds.rootSplit,
-		'row',
-		0.6,
-		stackA,
-		split(stackIds.sideSplit, 'column', 0.4, solo, stackB)
-	);
-}
 
 describe('swapSlots', () => {
 	it('returns undefined for an undefined root', () => {
@@ -57,11 +43,19 @@ describe('swapSlots', () => {
 	});
 
 	it('trades the places of two unstacked panes', () => {
-		const root = split('plain-root', 'row', 0.25, pane('p1', 'p1'), pane('p2', 'p2'));
+		const root = buildSplit(
+			'plain-root',
+			'row',
+			0.25,
+			buildPane('p1', 'p1'),
+			buildPane('p2', 'p2')
+		);
 
 		const result = swapSlots(root, 'p1', 'p2');
 
-		expect(result).toEqual(split('plain-root', 'row', 0.25, pane('p2', 'p2'), pane('p1', 'p1')));
+		expect(result).toEqual(
+			buildSplit('plain-root', 'row', 0.25, buildPane('p2', 'p2'), buildPane('p1', 'p1'))
+		);
 	});
 
 	it.each([
@@ -73,7 +67,7 @@ describe('swapSlots', () => {
 
 		const result = swapSlots(root, first, second);
 
-		expect(result).toEqual(stackLayout(SOLO_PANE, TAB_STACK_A, TAB_STACK_B));
+		expect(result).toEqual(buildStackLayout(soloPane, tabStackA, tabStackB));
 	});
 
 	it.each([
@@ -89,7 +83,7 @@ describe('swapSlots', () => {
 
 		const result = swapSlots(root, first, second);
 
-		expect(result).toEqual(stackLayout(TAB_STACK_B, SOLO_PANE, TAB_STACK_A));
+		expect(result).toEqual(buildStackLayout(tabStackB, soloPane, tabStackA));
 	});
 
 	it.each([

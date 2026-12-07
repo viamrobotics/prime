@@ -19,24 +19,24 @@ file tab, and selecting it scrolls the strip to show it.
 	import { Tabs } from 'bits-ui';
 
 	import type { TabsMove } from './move.ts';
-	import type { TabsVariant } from './variant.ts';
 
 	import Icon from '../Icon/Icon.svelte';
 	import { CLOSE_KEYSHORTCUT, isCloseKey } from './close.ts';
 	import { watchTabDrag } from './drag-reorder.ts';
 	import LandingChip from './LandingChip.svelte';
-	import { REORDER_KEYSHORTCUTS, reorderStepOf } from './reorder.ts';
+	import { REORDER_KEYSHORTCUTS, readReorderStep } from './reorder.ts';
+	import { BUTTON_ONLY_ATTRIBUTES } from './tabs-trigger.ts';
 	import { useTabs } from './useTabs.svelte.ts';
 	import { useTabsDrag } from './useTabsDrag.svelte.ts';
 	import { useTabsReorder } from './useTabsReorder.svelte.ts';
-	import { provideTabsTrigger } from './useTabsTrigger.svelte.ts';
-	import { DEFAULT_TABS_VARIANT } from './variant.ts';
+	import { provideTabsTrigger } from './useTabsTrigger.ts';
+	import { DEFAULT_TABS_VARIANT, TRIGGER_CLASSES } from './variant.ts';
 
 	interface Props extends HTMLAttributes<HTMLDivElement> {
-		/** Element id. `null` is not accepted. */
-		id?: string;
 		/** The value the root holds when this tab is selected. */
 		value: string;
+		/** Element id. `null` is not accepted. */
+		id?: string;
 		/** Disable this tab. @default false */
 		disabled?: boolean;
 		/**
@@ -83,13 +83,9 @@ file tab, and selecting it scrolls the strip to show it.
 	const keyshortcuts = $derived(
 		[isClosable && CLOSE_KEYSHORTCUT, isMovable && REORDER_KEYSHORTCUTS].filter(Boolean).join(' ')
 	);
+
 	const position = $derived(reorder?.order.indexOf(value) ?? -1);
 	const lastPosition = $derived((reorder?.order.length ?? 0) - 1);
-
-	const triggerClasses: Record<TabsVariant, string> = {
-		underline: 'underline-tab',
-		file: 'file-tab'
-	};
 
 	let element = $state<HTMLElement>();
 
@@ -118,29 +114,29 @@ file tab, and selecting it scrolls the strip to show it.
 		return watchTabDrag(element, value, drag);
 	});
 
-	const moveBy = (step: number) => {
+	function moveBy(step: number) {
 		if (!reorder || !isMovable) return;
 		reorder.move(value, position + step, { focus: true });
-	};
+	}
 
-	const moveByKey = (event: KeyboardEvent) => {
-		const step = reorderStepOf(event);
+	function moveByKey(event: KeyboardEvent) {
+		const step = readReorderStep(event);
 		if (step === undefined) return false;
 		event.preventDefault();
 		moveBy(step);
 		return true;
-	};
+	}
 
-	const close = () => {
+	function close() {
 		if (isClosable) reorder?.close(value);
-	};
+	}
 
-	const closeByClick = (event: MouseEvent) => {
+	function oncloseclick(event: MouseEvent) {
 		event.stopPropagation();
 		close();
-	};
+	}
 
-	const handleKeydown = (event: KeyboardEvent, triggerKeydown?: (event: KeyboardEvent) => void) => {
+	function onkeydown(event: KeyboardEvent, triggerOnkeydown?: (event: KeyboardEvent) => void) {
 		// A key from a control inside the tab must not reach bits-ui, which would swallow Enter and Space.
 		if (event.target !== event.currentTarget) return;
 		if (isMovable && moveByKey(event)) return;
@@ -149,21 +145,17 @@ file tab, and selecting it scrolls the strip to show it.
 			close();
 			return;
 		}
-		triggerKeydown?.(event);
-	};
 
-	const move: TabsMove = {
+		triggerOnkeydown?.(event);
+	}
+
+	const { move } = provideTabsTrigger({
+		labelId,
+		canMovePrevious: () => isMovable && position > 0,
+		canMoveNext: () => isMovable && position < lastPosition,
 		movePrevious: () => moveBy(-1),
-		moveNext: () => moveBy(1),
-		get canMovePrevious() {
-			return isMovable && position > 0;
-		},
-		get canMoveNext() {
-			return isMovable && position < lastPosition;
-		}
-	};
-
-	provideTabsTrigger({ move, labelId });
+		moveNext: () => moveBy(1)
+	});
 
 	const hasControls = $derived(actions !== undefined || status !== undefined || hasCloseButton);
 
@@ -181,36 +173,36 @@ file tab, and selecting it scrolls the strip to show it.
 	const closeVisibility = $derived(isSelected ? 'visible' : 'invisible group-hover/tab:visible');
 	const statusVisibility = $derived(isSelected ? 'invisible' : 'group-hover/tab:invisible');
 
-	// bits-ui renders a button, so it sets the button-only `type` and `disabled` that a div must not carry.
-	const buttonOnlyAttributes = { type: undefined, disabled: undefined };
-
 	// bits-ui types its trigger as a button, which the div attributes exceed; it merges handlers and classes itself.
 	const triggerProps = $derived(restProps as Record<string, unknown>);
 </script>
 
 <Tabs.Trigger
+	class={[TRIGGER_CLASSES[tabs?.variant ?? DEFAULT_TABS_VARIANT], 'group/tab', extraClasses]}
 	{value}
 	{disabled}
-	class={[triggerClasses[tabs?.variant ?? DEFAULT_TABS_VARIANT], 'group/tab', extraClasses]}
 	{...triggerProps}
 >
 	{#snippet child({ props })}
-		{@const { onkeydown } = props as { onkeydown?: (event: KeyboardEvent) => void }}
+		{@const { onkeydown: triggerOnkeydown } = props as {
+			onkeydown?: (event: KeyboardEvent) => void;
+		}}
 		{#if drag?.isChipBefore(value)}
 			<LandingChip label={drag.label} />
 		{/if}
+		<!-- bits-ui renders a button, so it sets the button-only `type` and `disabled` that a div must not carry. -->
 		<div
 			bind:this={element}
 			{...props}
-			{...buttonOnlyAttributes}
+			{...BUTTON_ONLY_ATTRIBUTES}
 			{...isNamedByLabel ? { 'aria-labelledby': labelId } : {}}
 			{...isDescribedByStatus ? { 'aria-describedby': statusId } : {}}
+			hidden={drag?.lifted === value || undefined}
 			aria-disabled={disabled || undefined}
 			aria-keyshortcuts={keyshortcuts || undefined}
-			hidden={drag?.lifted === value || undefined}
-			onkeydown={(event) => handleKeydown(event, onkeydown)}
+			onkeydown={(event) => onkeydown(event, triggerOnkeydown)}
 		>
-			<span class="contents" id={labelId} data-tab-label>{@render children?.()}</span>
+			<span id={labelId} class="contents" data-tab-label>{@render children?.()}</span>
 			{@render actions?.(move)}
 			{#if hasCloseButton || status}
 				<span class="inline-grid flex-none place-items-center align-middle">
@@ -224,14 +216,14 @@ file tab, and selecting it scrolls the strip to show it.
 					{/if}
 					{#if isClosable}
 						<button
-							type="button"
 							id={closeId}
-							class={['icon-button [grid-area:1/1]', closeVisibility]}
-							tabindex={-1}
 							aria-label="Close"
 							aria-labelledby="{closeId} {labelId}"
+							class={['icon-button [grid-area:1/1]', closeVisibility]}
+							type="button"
+							tabindex={-1}
 							data-tab-close
-							onclick={closeByClick}
+							onclick={oncloseclick}
 						>
 							<Icon icon={mdiClose} size="sm" />
 						</button>

@@ -4,23 +4,27 @@ import type { Keybinding } from '../index.ts';
 
 import { createKeybindings } from '../index.ts';
 
-const hotkey = (
+function createHotkey(
 	id: string,
 	key: string,
 	modifiers: { shift?: boolean; mod?: boolean } = {}
-): Keybinding => ({
-	id,
-	key,
-	...modifiers,
-	description: id,
-	group: 'View'
-});
+): Keybinding {
+	return {
+		id,
+		key,
+		...modifiers,
+		description: id,
+		group: 'View'
+	};
+}
 
-const press = (key: string, modifiers: { shift?: boolean; mod?: boolean } = {}) => ({
-	key,
-	shift: modifiers.shift ?? false,
-	mod: modifiers.mod ?? false
-});
+function press(key: string, modifiers: { shift?: boolean; mod?: boolean } = {}) {
+	return {
+		key,
+		shift: modifiers.shift ?? false,
+		mod: modifiers.mod ?? false
+	};
+}
 
 describe('keybinding registry', () => {
 	afterEach(() => {
@@ -29,7 +33,7 @@ describe('keybinding registry', () => {
 
 	it('lists a binding while it is registered', () => {
 		const keybindings = createKeybindings();
-		const binding = hotkey('a', 'a');
+		const binding = createHotkey('a', 'a');
 
 		keybindings.register(binding, { run: () => undefined });
 
@@ -38,7 +42,7 @@ describe('keybinding registry', () => {
 
 	it('drops a binding once its remover runs', () => {
 		const keybindings = createKeybindings();
-		const release = keybindings.register(hotkey('a', 'a'), { run: () => undefined });
+		const release = keybindings.register(createHotkey('a', 'a'), { run: () => undefined });
 
 		release();
 
@@ -47,8 +51,8 @@ describe('keybinding registry', () => {
 
 	it('lists bindings in registration order', () => {
 		const keybindings = createKeybindings();
-		const zoom = hotkey('zoom', 'z');
-		const add = hotkey('add', 'a');
+		const zoom = createHotkey('zoom', 'z');
+		const add = createHotkey('add', 'a');
 
 		keybindings.register(zoom);
 		keybindings.register(add);
@@ -58,22 +62,22 @@ describe('keybinding registry', () => {
 
 	it('lists a binding registered without a handler but never runs it', () => {
 		const keybindings = createKeybindings();
-		const binding = hotkey('listed', 'l');
+		const binding = createHotkey('listed', 'l');
 
 		keybindings.register(binding);
 
 		expect(keybindings.bindings).toEqual([binding]);
-		expect(keybindings.matching(press('l'))).toEqual([]);
+		expect(keybindings.collectMatches(press('l'))).toEqual([]);
 	});
 
 	it('matches a press to its handler regardless of case', () => {
 		const keybindings = createKeybindings();
 		const handler = { run: vi.fn() };
-		const binding = hotkey('c', 'c');
+		const binding = createHotkey('c', 'c');
 
 		keybindings.register(binding, handler);
 
-		expect(keybindings.matching(press('C'))).toEqual([{ binding, handler }]);
+		expect(keybindings.collectMatches(press('C'))).toEqual([{ binding, handler }]);
 	});
 
 	it.each([
@@ -85,12 +89,12 @@ describe('keybinding registry', () => {
 		'matches $label only to the binding with the same modifiers',
 		({ key, modifiers, expected }) => {
 			const keybindings = createKeybindings();
-			keybindings.register(hotkey('hide', 'h'), { run: vi.fn() });
-			keybindings.register(hotkey('show-all', 'h', { shift: true }), { run: vi.fn() });
-			keybindings.register(hotkey('select-mode', 's'), { run: vi.fn() });
-			keybindings.register(hotkey('save', 's', { mod: true }), { run: vi.fn() });
+			keybindings.register(createHotkey('hide', 'h'), { run: vi.fn() });
+			keybindings.register(createHotkey('show-all', 'h', { shift: true }), { run: vi.fn() });
+			keybindings.register(createHotkey('select-mode', 's'), { run: vi.fn() });
+			keybindings.register(createHotkey('save', 's', { mod: true }), { run: vi.fn() });
 
-			const matched = keybindings.matching(press(key, modifiers));
+			const matched = keybindings.collectMatches(press(key, modifiers));
 
 			expect(matched.map(({ binding }) => binding.id)).toEqual([expected]);
 		}
@@ -99,10 +103,10 @@ describe('keybinding registry', () => {
 	it('matches every binding that claims a press, in registration order', () => {
 		const keybindings = createKeybindings();
 		vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-		keybindings.register(hotkey('first', 'x'), { run: vi.fn() });
-		keybindings.register(hotkey('second', 'x'), { run: vi.fn() });
+		keybindings.register(createHotkey('first', 'x'), { run: vi.fn() });
+		keybindings.register(createHotkey('second', 'x'), { run: vi.fn() });
 
-		const matched = keybindings.matching(press('x'));
+		const matched = keybindings.collectMatches(press('x'));
 
 		expect(matched.map(({ binding }) => binding.id)).toEqual(['first', 'second']);
 	});
@@ -110,17 +114,17 @@ describe('keybinding registry', () => {
 	it('matches nothing for an unbound press', () => {
 		const keybindings = createKeybindings();
 
-		keybindings.register(hotkey('c', 'c'), { run: () => undefined });
+		keybindings.register(createHotkey('c', 'c'), { run: () => undefined });
 
-		expect(keybindings.matching(press('j'))).toEqual([]);
+		expect(keybindings.collectMatches(press('j'))).toEqual([]);
 	});
 
 	it('warns when two bindings claim the same press', () => {
 		const keybindings = createKeybindings();
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 
-		keybindings.register(hotkey('first', 'x'), { run: () => undefined });
-		keybindings.register(hotkey('second', 'x'), { run: () => undefined });
+		keybindings.register(createHotkey('first', 'x'), { run: () => undefined });
+		keybindings.register(createHotkey('second', 'x'), { run: () => undefined });
 
 		expect(warn).toHaveBeenCalledWith(expect.stringContaining('"second" and "first"'));
 	});
@@ -129,8 +133,8 @@ describe('keybinding registry', () => {
 		const keybindings = createKeybindings();
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 
-		keybindings.register(hotkey('plain', 'h'), { run: () => undefined });
-		keybindings.register(hotkey('shifted', 'h', { shift: true }), { run: () => undefined });
+		keybindings.register(createHotkey('plain', 'h'), { run: () => undefined });
+		keybindings.register(createHotkey('shifted', 'h', { shift: true }), { run: () => undefined });
 
 		expect(warn).not.toHaveBeenCalled();
 	});

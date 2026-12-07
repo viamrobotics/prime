@@ -2,21 +2,19 @@ import { on } from 'svelte/events';
 
 import { classifyPress, HOLD_TO_DRAG_MS } from './classify-press.ts';
 import { isInSameRoot } from './root-scope.ts';
-import type { DragPoint, DragSource, PaneContext } from './usePanes.svelte.ts';
+import type { DragPoint } from './drag.svelte.ts';
+import type { DragSource } from './drag-source.ts';
+import type { PaneContext } from './usePane.ts';
 
-export const DRAG_START_THRESHOLD_PX = 4;
+const DRAG_START_THRESHOLD_PX = 4;
 
 // `canceled` is an Escape that ended the drag while the pointer is still down.
 type Stage = 'held' | 'armed' | 'dragging' | 'canceled';
 
-const pointOf = ({ clientX, clientY }: PointerEvent): DragPoint => ({ clientX, clientY });
-
-const veto = (event: Event) => event.preventDefault();
-
 export function watchDragPress(
 	trigger: HTMLElement,
 	pane: PaneContext,
-	sourceAt: (event: PointerEvent) => DragSource
+	resolveSource: (event: PointerEvent) => DragSource
 ): () => void {
 	let holdTimer: ReturnType<typeof setTimeout> | undefined;
 	let stopFollowing: (() => void) | undefined;
@@ -75,15 +73,16 @@ export function watchDragPress(
 		}
 	}
 
-	function handlePointermove(event: PointerEvent) {
+	function onpointermove(event: PointerEvent) {
 		if (event.pointerId !== pointerId) return;
 
-		const point = pointOf(event);
+		const point = eventToPoint(event);
 		if (stage === 'dragging') {
 			pane.setDragShift(event.shiftKey);
 			pane.moveDrag(point);
 			return;
 		}
+
 		if (stage !== 'held' && stage !== 'armed') return;
 
 		const distance = Math.hypot(point.clientX - origin.clientX, point.clientY - origin.clientY);
@@ -101,24 +100,25 @@ export function watchDragPress(
 		releasePressCapture();
 	}
 
-	function handlePointerup(event: PointerEvent) {
+	function onpointerup(event: PointerEvent) {
 		if (event.pointerId !== pointerId) return;
 
 		if (stage === 'dragging') {
 			pane.setDragShift(event.shiftKey);
-			pane.moveDrag(pointOf(event));
+			pane.moveDrag(eventToPoint(event));
 			pane.finishDrag();
 		} else {
 			pane.disarmDrag();
 		}
+
 		endPress();
 	}
 
-	function handlePointercancel(event: PointerEvent) {
+	function onpointercancel(event: PointerEvent) {
 		if (event.pointerId === pointerId) abandonPress();
 	}
 
-	function handleBlur(event: FocusEvent) {
+	function onblur(event: FocusEvent) {
 		// Capture on the window also sees the blur of every element inside it.
 		if (event.target === window) abandonPress();
 	}
@@ -127,7 +127,7 @@ export function watchDragPress(
 		if (key === 'Shift' && stage === 'dragging') pane.setDragShift(shiftKey);
 	}
 
-	function handleKeydown(event: KeyboardEvent) {
+	function onkeydown(event: KeyboardEvent) {
 		followShift(event);
 		if (event.key !== 'Escape') return;
 
@@ -144,18 +144,18 @@ export function watchDragPress(
 	function followPress() {
 		const controller = new AbortController();
 		const options = { capture: true, signal: controller.signal };
-		window.addEventListener('pointermove', handlePointermove, options);
-		window.addEventListener('pointerup', handlePointerup, options);
-		window.addEventListener('pointercancel', handlePointercancel, options);
-		window.addEventListener('keydown', handleKeydown, options);
+		window.addEventListener('pointermove', onpointermove, options);
+		window.addEventListener('pointerup', onpointerup, options);
+		window.addEventListener('pointercancel', onpointercancel, options);
+		window.addEventListener('keydown', onkeydown, options);
 		window.addEventListener('keyup', followShift, options);
-		window.addEventListener('blur', handleBlur, options);
+		window.addEventListener('blur', onblur, options);
 		window.addEventListener('selectstart', veto, options);
 		trigger.addEventListener('dragstart', veto, options);
 		return () => controller.abort();
 	}
 
-	function handlePointerdown(event: PointerEvent) {
+	function onpointerdown(event: PointerEvent) {
 		if (event.button !== 0 || stage === 'dragging') return;
 		if (!isInSameRoot(event.target, trigger)) return;
 
@@ -167,9 +167,9 @@ export function watchDragPress(
 		stopFollowing = followPress();
 		pointerId = event.pointerId;
 		pressTarget = event.target;
-		origin = pointOf(event);
+		origin = eventToPoint(event);
 		shouldSwallowClick = false;
-		const source = sourceAt(event);
+		const source = resolveSource(event);
 
 		if (press === 'held') {
 			stage = 'held';
@@ -185,7 +185,7 @@ export function watchDragPress(
 		}
 	}
 
-	const stopListening = on(trigger, 'pointerdown', handlePointerdown);
+	const stopListening = on(trigger, 'pointerdown', onpointerdown);
 
 	return () => {
 		stopListening();
@@ -194,4 +194,12 @@ export function watchDragPress(
 		stopFollowing?.();
 		if (stage !== undefined && stage !== 'canceled') pane.cancelDrag();
 	};
+}
+
+function eventToPoint({ clientX, clientY }: PointerEvent): DragPoint {
+	return { clientX, clientY };
+}
+
+function veto(event: Event) {
+	event.preventDefault();
 }

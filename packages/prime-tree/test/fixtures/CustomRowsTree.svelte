@@ -5,13 +5,15 @@
 	import { sampleAccessors, sampleNodes } from '../nodes.ts';
 	import type { SampleNode } from '../nodes.ts';
 
-	const asSampleNodes = (rows: readonly unknown[]) => rows as readonly SampleNode[];
-
 	let expanded = $state<string[]>(['docs']);
 	let selected = $state<string[]>([]);
+
+	function asSampleNodes(rows: readonly unknown[]): readonly SampleNode[] {
+		return rows as readonly SampleNode[];
+	}
 </script>
 
-<Tree aria-label="Sample" nodes={sampleNodes} bind:expanded bind:selected {...sampleAccessors}>
+<Tree bind:expanded bind:selected aria-label="Sample" nodes={sampleNodes} {...sampleAccessors}>
 	{#snippet node(item, state)}
 		{#if state.isBranch}
 			<Tree.Branch aria-label={item.label}>

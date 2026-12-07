@@ -1,5 +1,21 @@
-export const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+export const SETTLE_FRAMES = 3;
+const MAX_FRAMES = 120;
 
-export const settleFrames = async (count: number) => {
-	for (let frame = 0; frame < count; frame++) await nextFrame();
-};
+export function waitForFrame(): Promise<number> {
+	return new Promise((resolve) => requestAnimationFrame(resolve));
+}
+
+export async function settleFrames(count: number): Promise<void> {
+	for (let frame = 0; frame < count; frame++) await waitForFrame();
+}
+
+export async function waitUntilStable(read: () => string): Promise<void> {
+	let quiet = 0;
+	let previous = read();
+	for (let frame = 0; frame < MAX_FRAMES && quiet < SETTLE_FRAMES; frame++) {
+		await waitForFrame();
+		const current = read();
+		quiet = current === previous ? quiet + 1 : 0;
+		previous = current;
+	}
+}

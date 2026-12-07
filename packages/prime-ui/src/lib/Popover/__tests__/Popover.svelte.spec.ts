@@ -4,12 +4,14 @@ import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 
 import {
-	backgroundColor,
-	boxShadow,
-	colorOf,
-	shapeOf,
-	textColor
+	readBackgroundColor,
+	readBoxShadow,
+	resolveUtilityColor,
+	resolveUtilityShape,
+	readTextColor
 } from '../../../../test/computed-style.ts';
+import { queryCloseButton, queryDialog } from '../../../../test/locators.ts';
+import { readOwner } from '../../../../test/readouts.ts';
 import { Popover } from '../popover.ts';
 import BoundPopover from './fixtures/BoundPopover.svelte';
 import ControlledPopover from './fixtures/ControlledPopover.svelte';
@@ -18,97 +20,100 @@ import UndefinedPopover from './fixtures/UndefinedPopover.svelte';
 
 const ICON_BUTTON_SQUARE_PX = 30;
 const VETOED_OPEN_SETTLE_MS = 100;
-const trigger = (container: Element) =>
-	[...container.querySelectorAll('button')].find(
+function queryTrigger(container: Element) {
+	return [...container.querySelectorAll('button')].find(
 		(button) => button.textContent?.trim() === 'Open'
 	)!;
-const outside = (container: Element) =>
-	[...container.querySelectorAll('button')].find(
+}
+
+function queryOutsideButton(container: Element) {
+	return [...container.querySelectorAll('button')].find(
 		(button) => button.textContent?.trim() === 'Outside'
 	)!;
-const owner = (container: Element) => container.querySelector('[data-testid="owner"]')?.textContent;
-const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]');
-const closeButton = () => dialog()!.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!;
-const nameField = () => dialog()!.querySelector<HTMLInputElement>('input[aria-label="Name"]')!;
+}
 
-const open = async (container: Element) => {
-	await userEvent.click(trigger(container));
-	await vi.waitFor(() => expect(dialog()).toBeTruthy());
-};
+function queryNameField() {
+	return queryDialog()!.querySelector<HTMLInputElement>('input[aria-label="Name"]')!;
+}
+
+async function openPopover(container: Element) {
+	await userEvent.click(queryTrigger(container));
+	await vi.waitFor(() => expect(queryDialog()).toBeTruthy());
+}
 
 afterEach(async () => {
-	if (dialog()) await userEvent.keyboard('{Escape}');
+	if (queryDialog()) await userEvent.keyboard('{Escape}');
 });
 
 describe('Popover', () => {
 	it('is closed by default', () => {
 		const { container } = render(BoundPopover);
 
-		expect(dialog()).toBeNull();
-		expect(owner(container)).toBe('false');
+		expect(queryDialog()).toBeNull();
+		expect(readOwner(container)).toBe('false');
 	});
 
 	it('opens on trigger click with role dialog', async () => {
 		const { container } = render(BoundPopover);
 
-		await open(container);
+		await openPopover(container);
 
-		expect(dialog()?.textContent).toContain('Details');
-		expect(dialog()?.getAttribute('aria-label')).toBe('Details');
-		expect(trigger(container).dataset.state).toBe('open');
+		expect(queryDialog()?.textContent).toContain('Details');
+		expect(queryDialog()?.getAttribute('aria-label')).toBe('Details');
+		expect(queryTrigger(container).dataset.state).toBe('open');
 	});
 
 	it('wears the popover shadow token', async () => {
 		const { container } = render(BoundPopover);
 
-		await open(container);
+		await openPopover(container);
 
-		const expected = shapeOf('shadow-popover', 'boxShadow');
+		const expected = resolveUtilityShape('shadow-popover', 'boxShadow');
 		expect(expected, 'the theme defines a popover shadow').not.toBe('none');
-		expect(boxShadow(dialog()!)).toBe(expected);
+		expect(readBoxShadow(queryDialog()!)).toBe(expected);
 	});
 
 	it('renders no forcemount attribute on any element while open', async () => {
 		const { container } = render(BoundPopover);
 
-		await open(container);
+		await openPopover(container);
 
-		expect(dialog()?.textContent).toContain('Details');
+		expect(queryDialog()?.textContent).toContain('Details');
 		expect(document.querySelector('[forcemount]')).toBeNull();
 	});
 
 	it('wears the shared focus ring on the trigger', () => {
 		const { container } = render(BoundPopover);
 
-		expect(trigger(container).classList.contains('focus-ring'), 'wears focus-ring').toBe(true);
+		expect(queryTrigger(container).classList.contains('focus-ring'), 'wears focus-ring').toBe(true);
 	});
 
 	it('moves focus to the first control in the panel on open', async () => {
 		const { container } = render(BoundPopover);
 
-		await open(container);
+		await openPopover(container);
 
-		await vi.waitFor(() => expect(document.activeElement).toBe(nameField()));
+		await vi.waitFor(() => expect(document.activeElement).toBe(queryNameField()));
 	});
 
 	it.each([
 		{
 			key: 'Tab',
 			press: '{Tab}',
-			from: closeButton,
-			to: outside,
+			from: queryCloseButton,
+			to: queryOutsideButton,
 			lands: 'the control after the trigger'
 		},
 		{
 			key: 'Shift+Tab',
 			press: '{Shift>}{Tab}{/Shift}',
-			from: nameField,
-			to: trigger,
+			from: queryNameField,
+			to: queryTrigger,
 			lands: 'the trigger'
 		}
 	])('moves $key out of the panel to $lands', async ({ press, from, to }) => {
 		const { container } = render(BoundPopover);
-		await open(container);
+		await openPopover(container);
 		from().focus();
 
 		await userEvent.keyboard(press);
@@ -118,57 +123,59 @@ describe('Popover', () => {
 
 	it('closes on Escape and returns focus to the trigger', async () => {
 		const { container } = render(BoundPopover);
-		await open(container);
+		await openPopover(container);
 
 		await userEvent.keyboard('{Escape}');
 
-		await vi.waitFor(() => expect(dialog()).toBeNull());
-		expect(document.activeElement).toBe(trigger(container));
+		await vi.waitFor(() => expect(queryDialog()).toBeNull());
+		expect(document.activeElement).toBe(queryTrigger(container));
 	});
 
 	it('closes on an outside press and returns focus to the trigger', async () => {
 		const { container } = render(BoundPopover);
-		await open(container);
+		await openPopover(container);
 
-		await userEvent.click(outside(container));
+		await userEvent.click(queryOutsideButton(container));
 
-		await vi.waitFor(() => expect(dialog()).toBeNull());
-		await vi.waitFor(() => expect(document.activeElement).toBe(trigger(container)));
+		await vi.waitFor(() => expect(queryDialog()).toBeNull());
+		await vi.waitFor(() => expect(document.activeElement).toBe(queryTrigger(container)));
 	});
 
 	it('closes from Popover.Close', async () => {
 		const { container } = render(BoundPopover);
-		await open(container);
+		await openPopover(container);
 
-		await userEvent.click(closeButton());
+		await userEvent.click(queryCloseButton());
 
-		await vi.waitFor(() => expect(dialog()).toBeNull());
+		await vi.waitFor(() => expect(queryDialog()).toBeNull());
 	});
 
 	it('renders Popover.Close as an icon button named Close', async () => {
 		const { container } = render(BoundPopover);
 
-		await open(container);
+		await openPopover(container);
 
 		await expect.element(page.getByRole('button', { name: 'Close', exact: true })).toBeVisible();
-		expect(textColor(closeButton()), 'paints the icon-button text color').toBe(
-			colorOf('icon-button', 'color')
+		expect(readTextColor(queryCloseButton()), 'paints the icon-button text color').toBe(
+			resolveUtilityColor('icon-button', 'color')
 		);
 	});
 
 	it('a close given children paints the consumer class instead of the icon button', async () => {
 		const { container } = render(TextClosePopover);
-		await open(container);
-		const text = [...dialog()!.querySelectorAll('button')].find(
+		await openPopover(container);
+		const text = [...queryDialog()!.querySelectorAll('button')].find(
 			(button) => button.textContent?.trim() === 'Cancel'
 		)!;
 
-		expect(backgroundColor(text), 'paints the consumer button fill').toBe(
-			colorOf('button', 'backgroundColor')
+		expect(readBackgroundColor(text), 'paints the consumer button fill').toBe(
+			resolveUtilityColor('button', 'backgroundColor')
 		);
-		expect(textColor(text), 'paints the consumer button text color').toBe(
-			colorOf('button', 'color')
+
+		expect(readTextColor(text), 'paints the consumer button text color').toBe(
+			resolveUtilityColor('button', 'color')
 		);
+
 		expect(
 			text.offsetWidth,
 			'sized by its text, wider than the icon button square'
@@ -181,16 +188,16 @@ describe('Popover', () => {
 	])('a close given children and aria-label $label is named $name', async ({ label, name }) => {
 		const { container } = render(TextClosePopover, { props: { label } });
 
-		await open(container);
+		await openPopover(container);
 
 		await expect.element(page.getByRole('button', { name, exact: true })).toBeVisible();
 	});
 
 	it('stacks the panel on the popover layer', async () => {
 		const { container } = render(BoundPopover);
-		await open(container);
+		await openPopover(container);
 
-		expect(getComputedStyle(dialog()!).zIndex).toBe('1200');
+		expect(getComputedStyle(queryDialog()!).zIndex).toBe('1200');
 	});
 
 	it.each([
@@ -200,10 +207,10 @@ describe('Popover', () => {
 	] as const)('places the panel at side $side, align $align', async (placement) => {
 		const { container } = render(BoundPopover, { props: { placement } });
 
-		await open(container);
+		await openPopover(container);
 
 		await vi.waitFor(() => {
-			const panel = dialog()!;
+			const panel = queryDialog()!;
 			expect(panel.dataset.side).toBe(placement.side);
 			expect(panel.dataset.align).toBe(placement.align);
 		});
@@ -212,7 +219,7 @@ describe('Popover', () => {
 	it('keeps the page scrollable while open', async () => {
 		const { container } = render(BoundPopover);
 
-		await open(container);
+		await openPopover(container);
 
 		expect(getComputedStyle(document.body).overflow).toBe('visible');
 		expect(getComputedStyle(document.documentElement).overflow).toBe('visible');
@@ -221,38 +228,38 @@ describe('Popover', () => {
 	it('two-way: opening and closing write to the owner', async () => {
 		const { container } = render(BoundPopover);
 
-		await open(container);
-		await vi.waitFor(() => expect(owner(container)).toBe('true'));
+		await openPopover(container);
+		await vi.waitFor(() => expect(readOwner(container)).toBe('true'));
 
 		await userEvent.keyboard('{Escape}');
-		await vi.waitFor(() => expect(owner(container)).toBe('false'));
+		await vi.waitFor(() => expect(readOwner(container)).toBe('false'));
 	});
 
 	it('controlled: a setter that declines keeps it closed', async () => {
 		const { container } = render(ControlledPopover, { props: { accept: false } });
 
-		await userEvent.click(trigger(container));
+		await userEvent.click(queryTrigger(container));
 		await new Promise((resolve) => setTimeout(resolve, VETOED_OPEN_SETTLE_MS));
 
-		expect(owner(container)).toBe('false');
-		expect(dialog()).toBeNull();
+		expect(readOwner(container)).toBe('false');
+		expect(queryDialog()).toBeNull();
 	});
 
 	it('controlled: a setter that accepts opens it', async () => {
 		const { container } = render(ControlledPopover, { props: { accept: true } });
 
-		await open(container);
+		await openPopover(container);
 
-		await vi.waitFor(() => expect(owner(container)).toBe('true'));
+		await vi.waitFor(() => expect(readOwner(container)).toBe('true'));
 	});
 
 	it('renders and opens from undefined state', async () => {
 		const { container } = render(UndefinedPopover);
-		expect(owner(container)).toBe('undefined');
+		expect(readOwner(container)).toBe('undefined');
 
-		await open(container);
+		await openPopover(container);
 
-		await vi.waitFor(() => expect(owner(container)).toBe('true'));
+		await vi.waitFor(() => expect(readOwner(container)).toBe('true'));
 	});
 
 	it('requires a name on an icon-only Popover.Close by type', () => {

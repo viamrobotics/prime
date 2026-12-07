@@ -65,10 +65,10 @@ export interface FloatNode<TData> {
 	type: 'float';
 	/** Unique within the layout. */
 	id: string;
-	/** Fills the box behind the windows. Absent once its last pane leaves. */
-	base?: LayoutNode<TData>;
 	/** In stacking order, the last on top. */
 	floats: FloatEntry<TData>[];
+	/** Fills the box behind the windows. Absent once its last pane leaves. */
+	base?: LayoutNode<TData>;
 }
 
 /** A layout tree, or any subtree of one. Narrow it on `type`. */

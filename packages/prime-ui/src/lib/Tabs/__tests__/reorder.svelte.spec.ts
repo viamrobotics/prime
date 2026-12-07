@@ -4,6 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 
 import '../../../../test/tailwind.css';
+import { waitForTimers } from '../../../../test/waits.ts';
 import ClosableTabs from './fixtures/ClosableTabs.svelte';
 import ControlledReorderTabs from './fixtures/ControlledReorderTabs.svelte';
 import MoveControlTabs from './fixtures/MoveControlTabs.svelte';
@@ -11,14 +12,22 @@ import MovePartTabs from './fixtures/MovePartTabs.svelte';
 import ReorderTabs from './fixtures/ReorderTabs.svelte';
 
 const MOVE_RIGHT = '{Alt>}{Shift>}{ArrowRight}{/Shift}{/Alt}';
+
 const MOVE_LEFT = '{Alt>}{Shift>}{ArrowLeft}{/Shift}{/Alt}';
+
 const KEYSHORTCUTS = 'Alt+Shift+ArrowLeft Alt+Shift+ArrowRight';
 
-const tab = (name: string) => page.getByRole('tab', { name, exact: true });
-const allTabs = () => page.getByRole('tab').elements();
-const announcer = () => page.getByRole('status');
-const order = () => page.getByTestId('order').element().textContent;
-const focusTab = (name: string) => (tab(name).element() as HTMLElement).focus();
+const MOUSE: Pointer = { pointerId: 1, pointerType: 'mouse' };
+
+const TOUCH: Pointer = { pointerId: 2, pointerType: 'touch' };
+
+const TRAVEL_PX = 10;
+
+const GHOST_OFFSET_PX = 12;
+
+const PAST_HOLD_MS = 300;
+
+const INSIDE_EDGE_ZONE_PX = 4;
 
 interface Point {
 	x: number;
@@ -30,14 +39,27 @@ interface Pointer {
 	pointerType: 'mouse' | 'touch';
 }
 
-const MOUSE: Pointer = { pointerId: 1, pointerType: 'mouse' };
-const TOUCH: Pointer = { pointerId: 2, pointerType: 'touch' };
-const TRAVEL_PX = 10;
-const GHOST_OFFSET_PX = 12;
-const PAST_HOLD_MS = 300;
-const INSIDE_EDGE_ZONE_PX = 4;
+function queryTab(name: string) {
+	return page.getByRole('tab', { name, exact: true });
+}
 
-const dispatchPointer = (type: string, target: EventTarget, point: Point, pointer = MOUSE) =>
+function queryAllTabs() {
+	return page.getByRole('tab').elements();
+}
+
+function queryAnnouncer() {
+	return page.getByRole('status');
+}
+
+function readOrder() {
+	return page.getByTestId('order').element().textContent;
+}
+
+function focusTab(name: string) {
+	(queryTab(name).element() as HTMLElement).focus();
+}
+
+function dispatchPointer(type: string, target: EventTarget, point: Point, pointer = MOUSE) {
 	target.dispatchEvent(
 		new PointerEvent(type, {
 			bubbles: true,
@@ -51,58 +73,92 @@ const dispatchPointer = (type: string, target: EventTarget, point: Point, pointe
 			...pointer
 		})
 	);
+}
 
-const centerOf = (element: Element): Point => {
+function measureCenter(element: Element): Point {
 	const rect = element.getBoundingClientRect();
 	return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-};
-const pastEndOf = (name: string): Point => {
-	const rect = tab(name).element().getBoundingClientRect();
-	return { x: rect.right + 1, y: rect.top + rect.height / 2 };
-};
-const beforeStartOf = (name: string): Point => {
-	const rect = tab(name).element().getBoundingClientRect();
-	return { x: rect.left - 1, y: rect.top + rect.height / 2 };
-};
+}
 
-const ghost = () => document.querySelector<HTMLElement>('[data-tab-ghost]');
-const chip = () => document.querySelector<HTMLElement>('[data-tab-landing]');
-const strip = () =>
-	[...page.getByRole('tablist').element().children]
+function measurePastEnd(name: string): Point {
+	const rect = queryTab(name).element().getBoundingClientRect();
+	return { x: rect.right + 1, y: rect.top + rect.height / 2 };
+}
+
+function measureBeforeStart(name: string): Point {
+	const rect = queryTab(name).element().getBoundingClientRect();
+	return { x: rect.left - 1, y: rect.top + rect.height / 2 };
+}
+
+function queryGhost() {
+	return document.querySelector<HTMLElement>('[data-tab-ghost]');
+}
+
+function queryChip() {
+	return document.querySelector<HTMLElement>('[data-tab-landing]');
+}
+
+function readStripLabels() {
+	return [...page.getByRole('tablist').element().children]
 		.filter((element) => !element.hasAttribute('hidden'))
 		.map((element) => element.textContent?.trim());
-const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+}
 
-const press = (element: Element, pointer = MOUSE) => {
-	const start = centerOf(element);
+function wait(ms: number) {
+	return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function press(element: Element, pointer = MOUSE) {
+	const start = measureCenter(element);
 	dispatchPointer('pointerdown', element, start, pointer);
 	return start;
-};
+}
 
-const travel = (element: Element, start: Point, pointer = MOUSE) =>
+function travel(element: Element, start: Point, pointer = MOUSE) {
 	dispatchPointer('pointermove', element, { x: start.x + TRAVEL_PX, y: start.y }, pointer);
+}
 
-const closableTab = (name: string) => page.getByRole('tab', { name: new RegExp(`^${name}`) });
-const closeButtonOf = (name: string) =>
-	closableTab(name).element().querySelector<HTMLButtonElement>('[data-tab-close]')!;
+function queryClosableTab(name: string) {
+	return page.getByRole('tab', { name: new RegExp(`^${name}`) });
+}
 
-const lift = async (name: string, element = tab(name).element()) => {
+function queryTabCloseButton(name: string) {
+	return queryClosableTab(name).element().querySelector<HTMLButtonElement>('[data-tab-close]')!;
+}
+
+async function lift(name: string, element = queryTab(name).element()) {
 	travel(element, press(element));
-	await expect.poll(ghost).not.toBeNull();
+	await expect.poll(queryGhost).not.toBeNull();
 	return element;
-};
+}
 
-const drop = (source: Element, point: Point, pointer = MOUSE) => {
+function drop(source: Element, point: Point, pointer = MOUSE) {
 	dispatchPointer('pointermove', document.body, point, pointer);
 	dispatchPointer('pointerup', document.body, point, pointer);
 	source.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-};
+}
 
-const startsNoDrag = async (element: Element) => {
+async function expectNoDrag(element: Element) {
 	await tick();
-	expect(ghost()).toBeNull();
+	expect(queryGhost()).toBeNull();
 	expect(element.hasAttribute('hidden'), 'the pressed tab stays in the strip').toBe(false);
-};
+}
+
+function collectUnboundWarnings(calls: unknown[][]) {
+	return calls.filter(([message]) => String(message).startsWith('prime-ui: Tabs.List is'));
+}
+
+function queryControl(name: string) {
+	return page.getByRole('button', { name, exact: true });
+}
+
+function queryControlElement(name: string) {
+	return queryControl(name).element() as HTMLButtonElement;
+}
+
+function readDisabledStates(names: string[]) {
+	return names.map((name) => queryControlElement(name).disabled);
+}
 
 describe('Tabs.List reorderable: Alt+Shift+Arrow on a focused tab', () => {
 	it('moves the tab one place right and writes the bound order', async () => {
@@ -111,8 +167,8 @@ describe('Tabs.List reorderable: Alt+Shift+Arrow on a focused tab', () => {
 
 		await userEvent.keyboard(MOVE_RIGHT);
 
-		await expect.poll(order).toBe('usage,overview,api');
-		expect(allTabs().map((element) => element.textContent?.trim())).toEqual([
+		await expect.poll(readOrder).toBe('usage,overview,api');
+		expect(queryAllTabs().map((element) => element.textContent?.trim())).toEqual([
 			'Usage',
 			'Overview',
 			'API'
@@ -125,7 +181,7 @@ describe('Tabs.List reorderable: Alt+Shift+Arrow on a focused tab', () => {
 
 		await userEvent.keyboard(MOVE_LEFT);
 
-		await expect.poll(order).toBe('overview,api,usage');
+		await expect.poll(readOrder).toBe('overview,api,usage');
 	});
 
 	it('keeps focus on the moved tab across repeated presses', async () => {
@@ -133,11 +189,11 @@ describe('Tabs.List reorderable: Alt+Shift+Arrow on a focused tab', () => {
 		focusTab('Overview');
 
 		await userEvent.keyboard(MOVE_RIGHT);
-		await expect.element(tab('Overview')).toHaveFocus();
+		await expect.element(queryTab('Overview')).toHaveFocus();
 		await userEvent.keyboard(MOVE_RIGHT);
 
-		await expect.poll(order).toBe('usage,api,overview');
-		await expect.element(tab('Overview')).toHaveFocus();
+		await expect.poll(readOrder).toBe('usage,api,overview');
+		await expect.element(queryTab('Overview')).toHaveFocus();
 	});
 
 	it.each([
@@ -149,13 +205,13 @@ describe('Tabs.List reorderable: Alt+Shift+Arrow on a focused tab', () => {
 
 		await userEvent.keyboard(keys);
 
-		await expect.element(announcer()).toHaveTextContent(message);
+		await expect.element(queryAnnouncer()).toHaveTextContent(message);
 	});
 
 	it('renders the status region after the tablist, outside it', () => {
 		render(ReorderTabs);
 
-		const status = announcer().element();
+		const status = queryAnnouncer().element();
 		expect(status.closest('[role="tablist"]')).toBeNull();
 		expect(status.previousElementSibling?.getAttribute('role')).toBe('tablist');
 	});
@@ -164,23 +220,24 @@ describe('Tabs.List reorderable: Alt+Shift+Arrow on a focused tab', () => {
 		render(ReorderTabs);
 		focusTab('Overview');
 		await userEvent.keyboard(MOVE_RIGHT);
-		await expect.element(announcer()).toHaveTextContent('Overview moved to position 2 of 3.');
+		await expect.element(queryAnnouncer()).toHaveTextContent('Overview moved to position 2 of 3.');
 
 		await page.getByRole('button', { name: 'Reset order' }).click();
-		await expect.poll(order).toBe('overview,usage,api');
+		await expect.poll(readOrder).toBe('overview,usage,api');
 		const mutations: MutationRecord[] = [];
 		const observer = new MutationObserver((records) => mutations.push(...records));
-		observer.observe(announcer().element(), {
+		observer.observe(queryAnnouncer().element(), {
 			characterData: true,
 			childList: true,
 			subtree: true
 		});
+
 		focusTab('Overview');
 		await userEvent.keyboard(MOVE_RIGHT);
 
 		await expect.poll(() => mutations.length).toBeGreaterThan(0);
 		observer.disconnect();
-		await expect.element(announcer()).toHaveTextContent('Overview moved to position 2 of 3.');
+		await expect.element(queryAnnouncer()).toHaveTextContent('Overview moved to position 2 of 3.');
 	});
 
 	it.each([
@@ -192,9 +249,9 @@ describe('Tabs.List reorderable: Alt+Shift+Arrow on a focused tab', () => {
 
 		await userEvent.keyboard(keys);
 
-		expect(order()).toBe('overview,usage,api');
-		await expect.element(tab(name)).toHaveFocus();
-		expect(announcer().element().textContent).toBe('');
+		expect(readOrder()).toBe('overview,usage,api');
+		await expect.element(queryTab(name)).toHaveFocus();
+		expect(queryAnnouncer().element().textContent).toBe('');
 	});
 
 	it.each([
@@ -208,9 +265,9 @@ describe('Tabs.List reorderable: Alt+Shift+Arrow on a focused tab', () => {
 
 			await userEvent.keyboard(MOVE_RIGHT);
 
-			await expect.poll(order).toBe(expected);
-			await expect.element(tab('Usage')).toHaveFocus();
-			await expect.poll(() => announcer().element().textContent).toBe(message);
+			await expect.poll(readOrder).toBe(expected);
+			await expect.element(queryTab('Usage')).toHaveFocus();
+			await expect.poll(() => queryAnnouncer().element().textContent).toBe(message);
 		}
 	);
 
@@ -220,8 +277,8 @@ describe('Tabs.List reorderable: Alt+Shift+Arrow on a focused tab', () => {
 
 		await userEvent.keyboard(MOVE_RIGHT);
 
-		expect(order()).toBe('overview,usage,api');
-		expect(announcer().element().textContent).toBe('');
+		expect(readOrder()).toBe('overview,usage,api');
+		expect(queryAnnouncer().element().textContent).toBe('');
 	});
 
 	it('moves a tab past a disabled one', async () => {
@@ -230,13 +287,13 @@ describe('Tabs.List reorderable: Alt+Shift+Arrow on a focused tab', () => {
 
 		await userEvent.keyboard(MOVE_RIGHT);
 
-		await expect.poll(order).toBe('usage,overview,api');
+		await expect.poll(readOrder).toBe('usage,overview,api');
 	});
 
 	it('marks only movable tabs with aria-keyshortcuts', () => {
 		render(ReorderTabs, { props: { disabledTab: 'usage' } });
 
-		expect(allTabs().map((element) => element.getAttribute('aria-keyshortcuts'))).toEqual([
+		expect(queryAllTabs().map((element) => element.getAttribute('aria-keyshortcuts'))).toEqual([
 			KEYSHORTCUTS,
 			null,
 			KEYSHORTCUTS
@@ -251,8 +308,8 @@ describe('Tabs.List reorderable: Alt+Shift+Arrow on a focused tab', () => {
 		await userEvent.keyboard(MOVE_RIGHT);
 		await userEvent.keyboard(MOVE_RIGHT);
 
-		await expect.poll(order).toBe('usage,api,overview');
-		await expect.element(tab('Overview')).toHaveAttribute('aria-selected', 'true');
+		await expect.poll(readOrder).toBe('usage,api,overview');
+		await expect.element(queryTab('Overview')).toHaveAttribute('aria-selected', 'true');
 		expect(page.getByTestId('owner').element().textContent).toBe('overview');
 		expect(page.getByRole('tabpanel').element()).toBe(panel);
 		expect(panel.textContent?.trim()).toBe('Overview panel');
@@ -264,19 +321,23 @@ describe('Tabs.List reorderable: dragging a tab', () => {
 		render(ReorderTabs);
 
 		const overview = await lift('Overview');
-		drop(overview, pastEndOf('API reference'));
+		drop(overview, measurePastEnd('API reference'));
 		await expect
-			.poll(order, { message: 'the first drop moves forward' })
+			.poll(readOrder, { message: 'the first drop moves forward' })
 			.toBe('usage,api,overview');
+
 		await expect
-			.element(announcer(), { message: 'the first drop announces' })
+			.element(queryAnnouncer(), { message: 'the first drop announces' })
 			.toHaveTextContent('Overview moved to position 3 of 3.');
 
 		await lift('Overview');
-		drop(overview, beforeStartOf('Usage'));
-		await expect.poll(order, { message: 'the second drop moves back' }).toBe('overview,usage,api');
+		drop(overview, measureBeforeStart('Usage'));
 		await expect
-			.element(announcer(), { message: 'the second drop announces' })
+			.poll(readOrder, { message: 'the second drop moves back' })
+			.toBe('overview,usage,api');
+
+		await expect
+			.element(queryAnnouncer(), { message: 'the second drop announces' })
 			.toHaveTextContent('Overview moved to position 1 of 3.');
 	});
 
@@ -285,7 +346,7 @@ describe('Tabs.List reorderable: dragging a tab', () => {
 
 		await lift('API reference');
 
-		expect(ghost()?.textContent?.trim()).toBe('API');
+		expect(queryGhost()?.textContent?.trim()).toBe('API');
 	});
 
 	it('takes the lifted tab out of the strip', async () => {
@@ -301,7 +362,7 @@ describe('Tabs.List reorderable: dragging a tab', () => {
 
 		await lift('Usage');
 
-		expect(ghost()?.getAttribute('aria-hidden')).toBe('true');
+		expect(queryGhost()?.getAttribute('aria-hidden')).toBe('true');
 	});
 
 	it('holds the lifted tab slot with a landing chip carrying its label', async () => {
@@ -309,7 +370,7 @@ describe('Tabs.List reorderable: dragging a tab', () => {
 
 		await lift('Usage');
 
-		await expect.poll(strip).toEqual(['Overview', 'Usage', 'API']);
+		await expect.poll(readStripLabels).toEqual(['Overview', 'Usage', 'API']);
 	});
 
 	it('hides the landing chip from assistive technology', async () => {
@@ -317,27 +378,27 @@ describe('Tabs.List reorderable: dragging a tab', () => {
 
 		await lift('Usage');
 
-		expect(chip()?.getAttribute('aria-hidden')).toBe('true');
+		expect(queryChip()?.getAttribute('aria-hidden')).toBe('true');
 	});
 
 	it('moves the landing chip to the slot under the pointer', async () => {
 		render(ReorderTabs);
 		await lift('Usage');
 
-		dispatchPointer('pointermove', document.body, pastEndOf('API reference'));
+		dispatchPointer('pointermove', document.body, measurePastEnd('API reference'));
 
-		await expect.poll(strip).toEqual(['Overview', 'API', 'Usage']);
+		await expect.poll(readStripLabels).toEqual(['Overview', 'API', 'Usage']);
 	});
 
 	it('draws the ghost offset below and right of the pointer', async () => {
 		render(ReorderTabs);
 		await lift('Usage');
-		const end = pastEndOf('API reference');
+		const end = measurePastEnd('API reference');
 
 		dispatchPointer('pointermove', document.body, end);
 		await tick();
 
-		const ghostRect = ghost()?.getBoundingClientRect();
+		const ghostRect = queryGhost()?.getBoundingClientRect();
 		expect(ghostRect?.left).toBeCloseTo(end.x + GHOST_OFFSET_PX, 0);
 		expect(ghostRect?.top).toBeCloseTo(end.y + GHOST_OFFSET_PX, 0);
 	});
@@ -346,48 +407,49 @@ describe('Tabs.List reorderable: dragging a tab', () => {
 		render(ReorderTabs);
 		const usage = await lift('Usage');
 
-		drop(usage, pastEndOf('API reference'));
+		drop(usage, measurePastEnd('API reference'));
 
-		await expect.poll(order).toBe('overview,api,usage');
-		expect(chip()).toBeNull();
-		expect(ghost()).toBeNull();
+		await expect.poll(readOrder).toBe('overview,api,usage');
+		expect(queryChip()).toBeNull();
+		expect(queryGhost()).toBeNull();
 	});
 
 	it('draws the file-style landing slot as a full-height cell with the separator on its right', async () => {
 		render(ReorderTabs, { props: { variant: 'file' } });
 
 		const usage = await lift('Usage');
-		const slot = chip() as HTMLElement;
-		const neighbor = tab('Overview').element();
+		const slot = queryChip() as HTMLElement;
+		const neighbor = queryTab('Overview').element();
 
 		expect(getComputedStyle(slot).borderRightWidth).toBe('1px');
 		expect(getComputedStyle(slot).borderRightColor).toBe(
 			getComputedStyle(neighbor).borderRightColor
 		);
+
 		expect(slot.getBoundingClientRect().height).toBe(neighbor.getBoundingClientRect().height);
 
-		drop(usage, centerOf(slot));
+		drop(usage, measureCenter(slot));
 	});
 
 	it('swallows the click that follows a drop', async () => {
 		render(ReorderTabs);
 		const usage = await lift('Usage');
 
-		drop(usage, pastEndOf('API reference'));
+		drop(usage, measurePastEnd('API reference'));
 
-		await expect.poll(order).toBe('overview,api,usage');
+		await expect.poll(readOrder).toBe('overview,api,usage');
 		expect(page.getByTestId('owner').element().textContent).toBe('overview');
 	});
 
 	it('lets a later click through after a drop', async () => {
 		render(ReorderTabs);
 		const usage = await lift('Usage');
-		drop(usage, pastEndOf('API reference'));
-		await expect.poll(order).toBe('overview,api,usage');
+		drop(usage, measurePastEnd('API reference'));
+		await expect.poll(readOrder).toBe('overview,api,usage');
 
 		await page.getByRole('button', { name: 'Reset order' }).click();
 
-		await expect.poll(order).toBe('overview,usage,api');
+		await expect.poll(readOrder).toBe('overview,usage,api');
 	});
 
 	it('keeps the selected tab selected and its panel shown and mounted through a drag', async () => {
@@ -399,10 +461,11 @@ describe('Tabs.List reorderable: dragging a tab', () => {
 		expect(page.getByRole('tabpanel').element(), 'the panel stays mounted while lifted').toBe(
 			panel
 		);
-		drop(overview, pastEndOf('API reference'));
 
-		await expect.poll(order).toBe('usage,api,overview');
-		await expect.element(tab('Overview')).toHaveAttribute('aria-selected', 'true');
+		drop(overview, measurePastEnd('API reference'));
+
+		await expect.poll(readOrder).toBe('usage,api,overview');
+		await expect.element(queryTab('Overview')).toHaveAttribute('aria-selected', 'true');
 		expect(page.getByTestId('owner').element().textContent).toBe('overview');
 		expect(page.getByRole('tabpanel').element()).toBe(panel);
 		expect(panel.textContent?.trim()).toBe('Overview panel');
@@ -412,13 +475,13 @@ describe('Tabs.List reorderable: dragging a tab', () => {
 		render(ReorderTabs);
 
 		const usage = await lift('Usage');
-		drop(usage, centerOf(chip() as HTMLElement));
-		await expect.poll(ghost).toBeNull();
+		drop(usage, measureCenter(queryChip() as HTMLElement));
+		await expect.poll(queryGhost).toBeNull();
 		await tick();
 
-		expect(order()).toBe('overview,usage,api');
-		expect(announcer().element().textContent).toBe('');
-		expect(strip()).toEqual(['Overview', 'Usage', 'API']);
+		expect(readOrder()).toBe('overview,usage,api');
+		expect(queryAnnouncer().element().textContent).toBe('');
+		expect(readStripLabels()).toEqual(['Overview', 'Usage', 'API']);
 	});
 
 	it.each([
@@ -440,32 +503,32 @@ describe('Tabs.List reorderable: dragging a tab', () => {
 			render(ControlledReorderTabs, { props: { accept } });
 
 			const overview = await lift('Overview');
-			drop(overview, pastEndOf('API'));
+			drop(overview, measurePastEnd('API'));
 
-			await expect.poll(order).toBe(expected);
-			await expect.poll(strip).toEqual(labels);
+			await expect.poll(readOrder).toBe(expected);
+			await expect.poll(readStripLabels).toEqual(labels);
 			await tick();
-			expect(announcer().element().textContent).toBe(message);
+			expect(queryAnnouncer().element().textContent).toBe(message);
 		}
 	);
 
 	it('does not lift a disabled tab', async () => {
 		render(ReorderTabs, { props: { disabledTab: 'usage' } });
-		const usage = tab('Usage').element();
+		const usage = queryTab('Usage').element();
 
 		travel(usage, press(usage));
 
-		await startsNoDrag(usage);
-		dispatchPointer('pointerup', usage, centerOf(usage));
+		await expectNoDrag(usage);
+		dispatchPointer('pointerup', usage, measureCenter(usage));
 	});
 
 	it('drops a tab past a disabled one', async () => {
 		render(ReorderTabs, { props: { disabledTab: 'usage' } });
 		const overview = await lift('Overview');
 
-		drop(overview, beforeStartOf('API reference'));
+		drop(overview, measureBeforeStart('API reference'));
 
-		await expect.poll(order).toBe('usage,overview,api');
+		await expect.poll(readOrder).toBe('usage,overview,api');
 	});
 
 	it('ends the drag when the lifted tab is removed', async () => {
@@ -474,23 +537,23 @@ describe('Tabs.List reorderable: dragging a tab', () => {
 
 		(page.getByRole('button', { name: 'Remove Usage' }).element() as HTMLElement).click();
 
-		await expect.poll(ghost).toBeNull();
-		expect(chip()).toBeNull();
-		dispatchPointer('pointerup', document.body, centerOf(tab('Overview').element()));
-		expect(strip()).toEqual(['Overview', 'API']);
+		await expect.poll(queryGhost).toBeNull();
+		expect(queryChip()).toBeNull();
+		dispatchPointer('pointerup', document.body, measureCenter(queryTab('Overview').element()));
+		expect(readStripLabels()).toEqual(['Overview', 'API']);
 	});
 
 	it('drags another tab after the lifted one is removed', async () => {
 		render(ReorderTabs);
 		await lift('Usage');
 		(page.getByRole('button', { name: 'Remove Usage' }).element() as HTMLElement).click();
-		await expect.poll(ghost).toBeNull();
-		dispatchPointer('pointerup', document.body, centerOf(tab('Overview').element()));
+		await expect.poll(queryGhost).toBeNull();
+		dispatchPointer('pointerup', document.body, measureCenter(queryTab('Overview').element()));
 
 		const overview = await lift('Overview');
-		drop(overview, pastEndOf('API reference'));
+		drop(overview, measurePastEnd('API reference'));
 
-		await expect.poll(order).toBe('api,overview');
+		await expect.poll(readOrder).toBe('api,overview');
 	});
 
 	it.each([
@@ -503,17 +566,17 @@ describe('Tabs.List reorderable: dragging a tab', () => {
 	])('cancels on $cause with no write', async ({ end }) => {
 		render(ReorderTabs);
 		const overview = await lift('Overview');
-		const target = pastEndOf('API reference');
+		const target = measurePastEnd('API reference');
 		dispatchPointer('pointermove', document.body, target);
 
 		await end();
 
-		await expect.poll(ghost).toBeNull();
-		expect(chip()).toBeNull();
+		await expect.poll(queryGhost).toBeNull();
+		expect(queryChip()).toBeNull();
 		drop(overview, target);
 		await tick();
-		expect(order()).toBe('overview,usage,api');
-		expect(strip()).toEqual(['Overview', 'Usage', 'API']);
+		expect(readOrder()).toBe('overview,usage,api');
+		expect(readStripLabels()).toEqual(['Overview', 'Usage', 'API']);
 	});
 
 	it('keeps the Escape that cancels a drag from reaching the page', async () => {
@@ -524,11 +587,12 @@ describe('Tabs.List reorderable: dragging a tab', () => {
 		document.addEventListener('keydown', (event) => keys.push(event.key), {
 			signal: controller.signal
 		});
+
 		await lift('Overview');
 
 		await userEvent.keyboard('{Escape}');
 
-		await expect.poll(ghost).toBeNull();
+		await expect.poll(queryGhost).toBeNull();
 		expect(keys).toEqual([]);
 	});
 
@@ -540,59 +604,61 @@ describe('Tabs.List reorderable: dragging a tab', () => {
 		document.addEventListener('keydown', (event) => keys.push(event.key), {
 			signal: controller.signal
 		});
-		const overview = tab('Overview').element();
+
+		const overview = queryTab('Overview').element();
 		const start = press(overview);
 
 		await userEvent.keyboard('{Escape}');
 		travel(overview, start);
 
 		expect(keys).toEqual(['Escape']);
-		await startsNoDrag(overview);
+		await expectNoDrag(overview);
 		dispatchPointer('pointerup', overview, start);
 	});
 
 	it('starts no drag from a press on a nested close button', async () => {
 		render(ClosableTabs, { props: { reorderable: true } });
-		const close = closeButtonOf('Usage');
-		const usage = closableTab('Usage').element();
+		const close = queryTabCloseButton('Usage');
+		const usage = queryClosableTab('Usage').element();
 
 		const start = press(close);
 		travel(close, start);
 
-		await startsNoDrag(usage);
+		await expectNoDrag(usage);
 		dispatchPointer('pointerup', close, start);
 	});
 
 	it('lets a nested close button close its tab after a press that travels', async () => {
 		render(ClosableTabs, { props: { reorderable: true } });
-		const close = closeButtonOf('Usage');
+		const close = queryTabCloseButton('Usage');
 		const start = press(close);
 		travel(close, start);
 		dispatchPointer('pointerup', close, start);
 
 		close.click();
 
-		await expect.element(closableTab('Usage')).not.toBeInTheDocument();
+		await expect.element(queryClosableTab('Usage')).not.toBeInTheDocument();
 	});
 
 	it('selects a tab pressed with no travel', async () => {
 		render(ReorderTabs);
 
-		await userEvent.click(tab('Usage'));
+		await userEvent.click(queryTab('Usage'));
 
-		await expect.element(tab('Usage')).toHaveAttribute('aria-selected', 'true');
-		expect(ghost()).toBeNull();
-		expect(order()).toBe('overview,usage,api');
+		await expect.element(queryTab('Usage')).toHaveAttribute('aria-selected', 'true');
+		expect(queryGhost()).toBeNull();
+		expect(readOrder()).toBe('overview,usage,api');
 	});
 
 	it('scrolls the strip while the pointer holds near its end', async () => {
 		render(ClosableTabs, {
 			props: { reorderable: true, variant: 'file', extraTabCount: 8, width: '240px' }
 		});
+
 		const list = page.getByRole('tablist').element();
 		expect(list.scrollLeft, 'the strip starts unscrolled').toBe(0);
 
-		await lift('Overview', closableTab('Overview').element());
+		await lift('Overview', queryClosableTab('Overview').element());
 		const { right, top, height } = list.getBoundingClientRect();
 		const nearEnd = { x: right - INSIDE_EDGE_ZONE_PX, y: top + height / 2 };
 		dispatchPointer('pointermove', document.body, nearEnd);
@@ -604,53 +670,50 @@ describe('Tabs.List reorderable: dragging a tab', () => {
 
 	it('abandons a touch that travels before the hold', async () => {
 		render(ReorderTabs);
-		const usage = tab('Usage').element();
+		const usage = queryTab('Usage').element();
 
 		travel(usage, press(usage, TOUCH), TOUCH);
-		await delay(PAST_HOLD_MS);
-		travel(usage, { x: centerOf(usage).x + TRAVEL_PX, y: centerOf(usage).y }, TOUCH);
+		await wait(PAST_HOLD_MS);
+		travel(usage, { x: measureCenter(usage).x + TRAVEL_PX, y: measureCenter(usage).y }, TOUCH);
 
-		await startsNoDrag(usage);
-		dispatchPointer('pointerup', usage, centerOf(usage), TOUCH);
+		await expectNoDrag(usage);
+		dispatchPointer('pointerup', usage, measureCenter(usage), TOUCH);
 	});
 
 	it('blocks touch scrolling only once the hold arms the press', async () => {
 		render(ReorderTabs);
-		const usage = tab('Usage').element();
+		const usage = queryTab('Usage').element();
 		const early = new TouchEvent('touchmove', { bubbles: true, cancelable: true });
 		const armed = new TouchEvent('touchmove', { bubbles: true, cancelable: true });
 
 		press(usage, TOUCH);
 		usage.dispatchEvent(early);
-		await delay(PAST_HOLD_MS);
+		await wait(PAST_HOLD_MS);
 		usage.dispatchEvent(armed);
 
 		expect(
 			[early.defaultPrevented, armed.defaultPrevented],
 			'touchmove canceled [before, after] the hold'
 		).toEqual([false, true]);
-		dispatchPointer('pointerup', usage, centerOf(usage), TOUCH);
+
+		dispatchPointer('pointerup', usage, measureCenter(usage), TOUCH);
 	});
 
 	it('drags a touch held past the hold', async () => {
 		render(ReorderTabs);
-		const usage = tab('Usage').element();
+		const usage = queryTab('Usage').element();
 		const start = press(usage, TOUCH);
-		await delay(PAST_HOLD_MS);
+		await wait(PAST_HOLD_MS);
 
 		travel(usage, start, TOUCH);
 
-		await expect.poll(ghost).not.toBeNull();
-		drop(usage, pastEndOf('API reference'), TOUCH);
-		await expect.poll(order).toBe('overview,api,usage');
+		await expect.poll(queryGhost).not.toBeNull();
+		drop(usage, measurePastEnd('API reference'), TOUCH);
+		await expect.poll(readOrder).toBe('overview,api,usage');
 	});
 });
 
 describe('Tabs.List without bind:order', () => {
-	const settle = () => new Promise((resolve) => setTimeout(resolve));
-	const unboundWarnings = (calls: unknown[][]) =>
-		calls.filter(([message]) => String(message).startsWith('prime-ui: Tabs.List is'));
-
 	afterEach(() => {
 		vi.restoreAllMocks();
 	});
@@ -659,9 +722,9 @@ describe('Tabs.List without bind:order', () => {
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 
 		render(MoveControlTabs, { props: { isUnbound: true } });
-		await settle();
+		await waitForTimers();
 
-		expect(unboundWarnings(warn.mock.calls)).toEqual([
+		expect(collectUnboundWarnings(warn.mock.calls)).toEqual([
 			[
 				'prime-ui: Tabs.List is reorderable without bind:order. Bind order and render the triggers from it in a keyed {#each}, or the strip never shows a move or a close.'
 			]
@@ -672,25 +735,25 @@ describe('Tabs.List without bind:order', () => {
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 
 		render(ReorderTabs);
-		await settle();
+		await waitForTimers();
 
-		expect(unboundWarnings(warn.mock.calls)).toEqual([]);
+		expect(collectUnboundWarnings(warn.mock.calls)).toEqual([]);
 	});
 });
 
 describe('Tabs.List without reorderable', () => {
 	it('starts no drag on a press that travels', async () => {
 		render(ReorderTabs, { props: { reorderable: false } });
-		const overview = tab('Overview').element();
+		const overview = queryTab('Overview').element();
 
 		const start = press(overview);
 		travel(overview, start);
-		await startsNoDrag(overview);
-		drop(overview, pastEndOf('API reference'));
+		await expectNoDrag(overview);
+		drop(overview, measurePastEnd('API reference'));
 
 		await tick();
-		expect(order()).toBe('overview,usage,api');
-		expect(chip()).toBeNull();
+		expect(readOrder()).toBe('overview,usage,api');
+		expect(queryChip()).toBeNull();
 	});
 
 	it('moves nothing on the chord', async () => {
@@ -699,13 +762,13 @@ describe('Tabs.List without reorderable', () => {
 
 		await userEvent.keyboard(MOVE_RIGHT);
 
-		expect(order()).toBe('overview,usage,api');
+		expect(readOrder()).toBe('overview,usage,api');
 	});
 
 	it('marks no tab with aria-keyshortcuts', () => {
 		render(ReorderTabs, { props: { reorderable: false } });
 
-		expect(allTabs().map((element) => element.getAttribute('aria-keyshortcuts'))).toEqual([
+		expect(queryAllTabs().map((element) => element.getAttribute('aria-keyshortcuts'))).toEqual([
 			null,
 			null,
 			null
@@ -720,48 +783,43 @@ describe('Tabs.List without reorderable', () => {
 });
 
 describe('Tabs.Trigger move controls', () => {
-	const control = (name: string) => page.getByRole('button', { name, exact: true });
-	const controlElement = (name: string) => control(name).element() as HTMLButtonElement;
-
-	const disabledStates = (names: string[]) => names.map((name) => controlElement(name).disabled);
-
 	it('moves the tab one place', async () => {
 		render(MoveControlTabs);
 
-		await userEvent.click(control('Move Overview right'));
+		await userEvent.click(queryControl('Move Overview right'));
 
-		expect(order()).toBe('usage,overview,api');
+		expect(readOrder()).toBe('usage,overview,api');
 	});
 
 	it('announces the move as a key does', async () => {
 		render(MoveControlTabs);
 
-		await userEvent.click(control('Move Overview right'));
+		await userEvent.click(queryControl('Move Overview right'));
 
-		await expect.element(announcer()).toHaveTextContent('Overview moved to position 2 of 3.');
+		await expect.element(queryAnnouncer()).toHaveTextContent('Overview moved to position 2 of 3.');
 	});
 
 	it('focuses the moved tab', async () => {
 		render(MoveControlTabs);
 
-		await userEvent.click(control('Move Overview right'));
+		await userEvent.click(queryControl('Move Overview right'));
 
-		await expect.poll(() => document.activeElement).toBe(tab('Overview').element());
+		await expect.poll(() => document.activeElement).toBe(queryTab('Overview').element());
 	});
 
 	it('steps past a disabled tab', async () => {
 		render(MoveControlTabs, { props: { disabledTab: 'usage' } });
 
-		await userEvent.click(control('Move Overview right'));
+		await userEvent.click(queryControl('Move Overview right'));
 
-		expect(order()).toBe('usage,overview,api');
+		expect(readOrder()).toBe('usage,overview,api');
 	});
 
 	it('disables the buttons at each end', () => {
 		render(MoveControlTabs);
 
 		expect(
-			disabledStates([
+			readDisabledStates([
 				'Move Overview left',
 				'Move Overview right',
 				'Move API left',
@@ -775,7 +833,7 @@ describe('Tabs.Trigger move controls', () => {
 		render(MoveControlTabs, { props: { disabledTab: 'usage' } });
 
 		expect(
-			disabledStates(['Move Usage left', 'Move Usage right']),
+			readDisabledStates(['Move Usage left', 'Move Usage right']),
 			'disabled for [left, right] on the disabled tab'
 		).toEqual([true, true]);
 	});
@@ -783,50 +841,47 @@ describe('Tabs.Trigger move controls', () => {
 	it('moves nothing when a disabled tab calls its move functions', async () => {
 		render(MoveControlTabs, { props: { disabledTab: 'usage', isIgnoringCanMove: true } });
 
-		controlElement('Move Usage right').click();
+		queryControlElement('Move Usage right').click();
 		await tick();
 
-		expect(order()).toBe('overview,usage,api');
-		expect(announcer().element().textContent).toBe('');
+		expect(readOrder()).toBe('overview,usage,api');
+		expect(queryAnnouncer().element().textContent).toBe('');
 	});
 
 	it('changes nothing and says nothing when a function binding refuses', async () => {
 		render(MoveControlTabs, { props: { isRefusing: true } });
 
-		await userEvent.click(control('Move Overview right'));
+		await userEvent.click(queryControl('Move Overview right'));
 		await tick();
 
-		expect(order()).toBe('overview,usage,api');
-		expect(announcer().element().textContent).toBe('');
+		expect(readOrder()).toBe('overview,usage,api');
+		expect(queryAnnouncer().element().textContent).toBe('');
 	});
 
 	it('starts from registration order with order unbound', async () => {
 		render(MoveControlTabs, { props: { isUnbound: true } });
 
-		await userEvent.click(control('Move Usage left'));
+		await userEvent.click(queryControl('Move Usage left'));
 
-		await expect.element(announcer()).toHaveTextContent('Usage moved to position 1 of 3.');
+		await expect.element(queryAnnouncer()).toHaveTextContent('Usage moved to position 1 of 3.');
 	});
 });
 
 describe('Tabs.MovePrevious and Tabs.MoveNext', () => {
-	const control = (name: string) => page.getByRole('button', { name, exact: true });
-	const controlElement = (name: string) => control(name).element() as HTMLButtonElement;
-
 	it('names each button after its tab and direction', async () => {
 		render(MovePartTabs);
 
-		await expect.element(control('Move Overview right')).toBeInTheDocument();
-		await expect.element(control('Move API left')).toBeInTheDocument();
+		await expect.element(queryControl('Move Overview right')).toBeInTheDocument();
+		await expect.element(queryControl('Move API left')).toBeInTheDocument();
 	});
 
 	it('moves the tab one place and announces it', async () => {
 		render(MovePartTabs);
 
-		await userEvent.click(control('Move Overview right'));
+		await userEvent.click(queryControl('Move Overview right'));
 
-		expect(order()).toBe('usage,overview,api');
-		await expect.element(announcer()).toHaveTextContent('Overview moved to position 2 of 3.');
+		expect(readOrder()).toBe('usage,overview,api');
+		await expect.element(queryAnnouncer()).toHaveTextContent('Overview moved to position 2 of 3.');
 	});
 
 	it('disables the buttons at each end', () => {
@@ -834,7 +889,7 @@ describe('Tabs.MovePrevious and Tabs.MoveNext', () => {
 
 		expect(
 			['Move Overview left', 'Move Overview right', 'Move API left', 'Move API right'].map(
-				(name) => controlElement(name).disabled
+				(name) => queryControlElement(name).disabled
 			),
 			'disabled for [first left, first right, last left, last right]'
 		).toEqual([true, false, false, true]);
@@ -846,7 +901,7 @@ describe('Tabs.MovePrevious and Tabs.MoveNext', () => {
 
 		await userEvent.keyboard('{Tab}');
 
-		expect(controlElement('Move Overview right').tabIndex).toBe(-1);
+		expect(queryControlElement('Move Overview right').tabIndex).toBe(-1);
 		expect(document.activeElement).toBe(page.getByRole('tabpanel').element());
 	});
 });

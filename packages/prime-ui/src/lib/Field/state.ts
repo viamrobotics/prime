@@ -8,12 +8,9 @@ export const FieldStates = {
 	Error: 'error'
 } as const;
 
-/** Contextual state a `Field` shares with its control, hints, and state icon. */
-export type FieldState = (typeof FieldStates)[keyof typeof FieldStates];
-
 /**
  * Type guards for a `FieldState`. Each narrows the value it is given to that one state, so a
- * lookup keyed by state (such as `stateIcon`) needs no cast after the check. `isNone` also
+ * lookup keyed by state (such as `STATE_ICONS`) needs no cast after the check. `isNone` also
  * accepts `undefined`, which every part treats as `none`.
  */
 export const fieldState = {
@@ -27,8 +24,11 @@ export const fieldState = {
 		state === FieldStates.Error
 };
 
-export const stateIcon = {
+export const STATE_ICONS = {
 	info: { icon: mdiInformation, class: 'text-info-dark' },
 	warn: { icon: mdiAlert, class: 'text-warning-dark' },
 	error: { icon: mdiAlertCircle, class: 'text-danger-dark' }
 } as const;
+
+/** Contextual state a `Field` shares with its control, hints, and state icon. */
+export type FieldState = (typeof FieldStates)[keyof typeof FieldStates];

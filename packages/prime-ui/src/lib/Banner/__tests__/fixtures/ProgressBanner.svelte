@@ -4,5 +4,5 @@
 
 <Banner>
 	<Banner.Description>Heads up</Banner.Description>
-	<Banner.Progress value={30} label="Time until dismissed" />
+	<Banner.Progress label="Time until dismissed" value={30} />
 </Banner>

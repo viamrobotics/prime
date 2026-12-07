@@ -4,11 +4,11 @@ import { moveStack } from '../tree.ts';
 import {
 	createStackLayout,
 	deepFreeze,
-	SOLO_PANE,
-	split,
+	soloPane,
+	buildSplit,
 	stackIds,
-	TAB_STACK_A,
-	TAB_STACK_B
+	tabStackA,
+	tabStackB
 } from '../../../test/layouts.ts';
 
 import type { LayoutNode, SplitDirection, SplitKey } from '../layout.ts';
@@ -68,23 +68,23 @@ describe('moveStack', () => {
 		{
 			direction: 'column',
 			key: 'second',
-			expected: split(
+			expected: buildSplit(
 				stackIds.rootSplit,
 				'row',
 				0.6,
-				TAB_STACK_A,
-				split(NEW_SPLIT_ID, 'column', 0.5, SOLO_PANE, TAB_STACK_B)
+				tabStackA,
+				buildSplit(NEW_SPLIT_ID, 'column', 0.5, soloPane, tabStackB)
 			)
 		},
 		{
 			direction: 'row',
 			key: 'first',
-			expected: split(
+			expected: buildSplit(
 				stackIds.rootSplit,
 				'row',
 				0.6,
-				TAB_STACK_A,
-				split(NEW_SPLIT_ID, 'row', 0.5, TAB_STACK_B, SOLO_PANE)
+				tabStackA,
+				buildSplit(NEW_SPLIT_ID, 'row', 0.5, tabStackB, soloPane)
 			)
 		}
 	])(
@@ -104,12 +104,12 @@ describe('moveStack', () => {
 		const result = moveStack(root, stackIds.stackA, stackIds.tabB2, 'row', 'first', NEW_SPLIT_ID);
 
 		expect(result).toEqual(
-			split(
+			buildSplit(
 				stackIds.sideSplit,
 				'column',
 				0.4,
-				SOLO_PANE,
-				split(NEW_SPLIT_ID, 'row', 0.5, TAB_STACK_A, TAB_STACK_B)
+				soloPane,
+				buildSplit(NEW_SPLIT_ID, 'row', 0.5, tabStackA, tabStackB)
 			)
 		);
 	});

@@ -10,7 +10,7 @@
 	<Menu.Trigger class="button">Open</Menu.Trigger>
 	<Menu.Content aria-label="Actions">
 		<Menu.CheckboxItem bind:checked={hidden}>Show hidden</Menu.CheckboxItem>
-		<Menu.CheckboxItem disabled bind:checked={locked}>Locked</Menu.CheckboxItem>
+		<Menu.CheckboxItem bind:checked={locked} disabled>Locked</Menu.CheckboxItem>
 		<Menu.RadioGroup bind:value={size}>
 			<Menu.GroupHeading>Size</Menu.GroupHeading>
 			<Menu.RadioItem value="Small">Small</Menu.RadioItem>

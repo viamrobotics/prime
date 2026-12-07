@@ -19,13 +19,13 @@
 
 <Field aria-label="Sizes">
 	<MultiSelect
-		{items}
 		bind:value={
 			() => value,
 			(next) => {
 				if (accept) value = next;
 			}
 		}
+		{items}
 	>
 		<MultiSelect.Trigger>
 			<MultiSelect.Value placeholder="Pick sizes" />

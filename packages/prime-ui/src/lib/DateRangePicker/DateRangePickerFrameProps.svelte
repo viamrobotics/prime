@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 
-	import { provideDateRangePickerFrame } from './useDateRangePicker.svelte.ts';
+	import { provideDateRangePickerFrame } from './useDateRangePicker.ts';
 
 	interface Props {
 		props: Record<string, unknown>;

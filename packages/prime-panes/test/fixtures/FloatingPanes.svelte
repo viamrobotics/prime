@@ -11,10 +11,10 @@
 		initial?: LayoutNode<PaneData> | undefined;
 		withEmpty?: boolean;
 		handles?: boolean;
-		floatMinSize?: (entry: FloatEntry<PaneData>) => { width: number; height: number };
 		usesPackageMinSize?: boolean;
 		vetoesWrites?: boolean;
 		withFields?: boolean;
+		floatMinSize?: (entry: FloatEntry<PaneData>) => { width: number; height: number };
 	}
 
 	const SMALL_MIN_SIZE = { width: 40, height: 30 };
@@ -23,16 +23,16 @@
 		initial = createFloatLayout(),
 		withEmpty = false,
 		handles = false,
-		floatMinSize = () => SMALL_MIN_SIZE,
 		usesPackageMinSize = false,
 		vetoesWrites = false,
-		withFields = false
+		withFields = false,
+		floatMinSize = () => SMALL_MIN_SIZE
 	}: Props = $props();
 
 	let layout = $derived<LayoutNode<PaneData> | undefined>(initial);
 	let writes = $state(0);
 
-	export function getLayout() {
+	export function readLayout() {
 		return layout;
 	}
 
@@ -52,12 +52,12 @@
 		};
 	}
 
-	export function getWrites() {
+	export function readWrites() {
 		return writes;
 	}
 </script>
 
-<div data-testid="frame" style="width: 800px; height: 600px">
+<div style="width: 800px; height: 600px" data-testid="frame">
 	<Panes
 		bind:layout={
 			() => layout,
@@ -67,9 +67,9 @@
 				layout = next;
 			}
 		}
+		class="size-full"
 		paneLabel={(node) => node.data.label}
 		floatMinSize={usesPackageMinSize ? undefined : floatMinSize}
-		class="size-full"
 	>
 		{#snippet pane(node, state)}
 			{#if handles}
@@ -84,24 +84,24 @@
 			{/if}
 			<section
 				aria-label={node.data.label}
+				class="size-full"
 				data-pane-id={node.id}
 				data-is-floating={state.isFloating}
-				class="size-full"
 			>
 				{node.data.label}
 				{#if withFields}
 					<input
-						type="text"
 						aria-label="Notes for {node.data.label}"
 						class="border border-medium"
+						type="text"
 					/>
 				{/if}
 				{#if state.floatEntryId !== undefined}
 					{@const entryId = state.floatEntryId}
 					<button
-						type="button"
-						class="absolute right-4 bottom-4 size-4 overflow-hidden"
 						aria-label="Close {node.data.label}"
+						class="absolute right-4 bottom-4 size-4 overflow-hidden"
+						type="button"
 						onclick={() => (layout = removeFloat(layout, entryId))}
 					>
 						x

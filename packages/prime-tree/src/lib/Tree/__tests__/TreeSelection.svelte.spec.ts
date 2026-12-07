@@ -3,33 +3,33 @@ import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 
 import SelectionTree from '../../../../test/fixtures/SelectionTree.svelte';
+import { queryItem } from '../../../../test/locators.ts';
 import { lockedFolderNodes } from '../../../../test/nodes.ts';
 
-const itemOf = (name: string) => page.getByRole('treeitem', { name, exact: true });
-
-const focusControlOf = (value: string) =>
+function focusControl(value: string): void {
 	document
 		.querySelector<HTMLElement>(`[data-part="branch-control"][data-value="${value}"]`)!
 		.focus();
+}
 
 describe('Tree selection', () => {
 	it('selects a leaf on click', async () => {
 		const screen = render(SelectionTree);
 
-		await itemOf('Notes').click();
+		await queryItem('Notes').click();
 
-		await expect.element(itemOf('Notes')).toHaveAttribute('aria-selected', 'true');
-		await expect.poll(() => screen.component.getSelected()).toEqual(['notes']);
+		await expect.element(queryItem('Notes')).toHaveAttribute('aria-selected', 'true');
+		await expect.poll(() => screen.component.readSelected()).toEqual(['notes']);
 	});
 
 	it('replaces the selection with a second click in single mode', async () => {
 		const screen = render(SelectionTree, { initialExpanded: ['docs'] });
-		await itemOf('Notes').click();
+		await queryItem('Notes').click();
 
-		await itemOf('Readme').click();
+		await queryItem('Readme').click();
 
-		await expect.poll(() => screen.component.getSelected()).toEqual(['readme']);
-		await expect.element(itemOf('Notes')).toHaveAttribute('aria-selected', 'false');
+		await expect.poll(() => screen.component.readSelected()).toEqual(['readme']);
+		await expect.element(queryItem('Notes')).toHaveAttribute('aria-selected', 'false');
 	});
 
 	it('adds to the selection with a Meta click in multiple mode', async () => {
@@ -37,13 +37,16 @@ describe('Tree selection', () => {
 			selectionMode: 'multiple',
 			initialExpanded: ['docs']
 		});
-		await itemOf('Notes').click();
 
-		await itemOf('Readme').click({ modifiers: ['Meta'] });
+		await queryItem('Notes').click();
 
-		await expect.poll(() => screen.component.getSelected().toSorted()).toEqual(['notes', 'readme']);
-		await expect.element(itemOf('Notes')).toHaveAttribute('aria-selected', 'true');
-		await expect.element(itemOf('Readme')).toHaveAttribute('aria-selected', 'true');
+		await queryItem('Readme').click({ modifiers: ['Meta'] });
+
+		await expect
+			.poll(() => screen.component.readSelected().toSorted())
+			.toEqual(['notes', 'readme']);
+		await expect.element(queryItem('Notes')).toHaveAttribute('aria-selected', 'true');
+		await expect.element(queryItem('Readme')).toHaveAttribute('aria-selected', 'true');
 	});
 
 	it('selects the range between the anchor and a Shift-clicked row in multiple mode', async () => {
@@ -52,23 +55,24 @@ describe('Tree selection', () => {
 			branchClick: 'select',
 			initialExpanded: ['docs', 'guides']
 		});
-		await itemOf('Readme').click();
 
-		await itemOf('Advanced').click({ modifiers: ['Shift'] });
+		await queryItem('Readme').click();
+
+		await queryItem('Advanced').click({ modifiers: ['Shift'] });
 
 		await expect
-			.poll(() => screen.component.getSelected().toSorted())
+			.poll(() => screen.component.readSelected().toSorted())
 			.toEqual(['advanced', 'guides', 'intro', 'readme']);
 	});
 
 	it('leaves a disabled row out of a Shift-clicked range in multiple mode', async () => {
 		const screen = render(SelectionTree, { selectionMode: 'multiple', branchClick: 'select' });
-		await itemOf('Docs').getByText('Docs').click();
+		await queryItem('Docs').getByText('Docs').click();
 
-		await itemOf('Notes').click({ modifiers: ['Shift'] });
+		await queryItem('Notes').click({ modifiers: ['Shift'] });
 
 		await expect
-			.poll(() => screen.component.getSelected().toSorted())
+			.poll(() => screen.component.readSelected().toSorted())
 			.toEqual(['docs', 'empty', 'notes']);
 	});
 
@@ -91,15 +95,15 @@ describe('Tree selection', () => {
 	it('marks a disabled leaf aria-disabled', async () => {
 		render(SelectionTree);
 
-		await expect.element(itemOf('Locked')).toHaveAttribute('aria-disabled', 'true');
+		await expect.element(queryItem('Locked')).toHaveAttribute('aria-disabled', 'true');
 	});
 
 	it('does not select a disabled leaf on click', async () => {
 		const screen = render(SelectionTree);
 
-		await itemOf('Locked').click({ force: true });
+		await queryItem('Locked').click({ force: true });
 
-		expect(screen.component.getSelected()).toEqual([]);
+		expect(screen.component.readSelected()).toEqual([]);
 	});
 
 	it.each([
@@ -112,12 +116,12 @@ describe('Tree selection', () => {
 		async ({ branchClick, expanded, selected }) => {
 			const screen = render(SelectionTree, { branchClick });
 
-			await itemOf('Docs').getByText('Docs').click();
+			await queryItem('Docs').getByText('Docs').click();
 
 			await expect
 				.poll(() => ({
-					expanded: screen.component.getExpanded(),
-					selected: screen.component.getSelected()
+					expanded: screen.component.readExpanded(),
+					selected: screen.component.readSelected()
 				}))
 				.toEqual({ expanded, selected });
 		}
@@ -146,14 +150,14 @@ describe('Tree selection', () => {
 		'on $key over a branch with branchClick $branchClick, expands $expanded and selects $selected',
 		async ({ branchClick, keys, expanded, selected }) => {
 			const screen = render(SelectionTree, { branchClick });
-			focusControlOf('docs');
+			focusControl('docs');
 
 			await userEvent.keyboard(keys);
 
 			await expect
 				.poll(() => ({
-					expanded: screen.component.getExpanded(),
-					selected: screen.component.getSelected()
+					expanded: screen.component.readExpanded(),
+					selected: screen.component.readSelected()
 				}))
 				.toEqual({ expanded, selected });
 		}
@@ -164,42 +168,42 @@ describe('Tree selection', () => {
 		async (branchClick) => {
 			const screen = render(SelectionTree, { nodes: lockedFolderNodes, branchClick });
 
-			await itemOf('Archive').getByText('Archive').click({ force: true });
+			await queryItem('Archive').getByText('Archive').click({ force: true });
 
-			expect(screen.component.getExpanded()).toEqual([]);
+			expect(screen.component.readExpanded()).toEqual([]);
 		}
 	);
 
 	it('leaves a disabled branch collapsed on Enter with branchClick toggle', async () => {
 		const screen = render(SelectionTree, { nodes: lockedFolderNodes, branchClick: 'toggle' });
-		focusControlOf('archive');
+		focusControl('archive');
 
 		await userEvent.keyboard('{Enter}');
 
-		expect(screen.component.getExpanded()).toEqual([]);
+		expect(screen.component.readExpanded()).toEqual([]);
 	});
 
 	it('expands a branch from its trigger when branchClick is select', async () => {
 		render(SelectionTree, { branchClick: 'select' });
 
-		await itemOf('Docs').getByText('>').first().click();
+		await queryItem('Docs').getByText('>').first().click();
 
-		await expect.element(itemOf('Docs')).toHaveAttribute('aria-expanded', 'true');
+		await expect.element(queryItem('Docs')).toHaveAttribute('aria-expanded', 'true');
 	});
 
 	it('collapses an open branch on a second control click when branchClick is toggle', async () => {
 		render(SelectionTree, { branchClick: 'toggle', initialExpanded: ['docs'] });
 
-		await itemOf('Docs').getByText('Docs').click();
+		await queryItem('Docs').getByText('Docs').click();
 
-		await expect.element(itemOf('Docs')).toHaveAttribute('aria-expanded', 'false');
+		await expect.element(queryItem('Docs')).toHaveAttribute('aria-expanded', 'false');
 	});
 
 	it('still selects a leaf on click when branchClick is toggle', async () => {
 		const screen = render(SelectionTree, { branchClick: 'toggle' });
 
-		await itemOf('Notes').click();
+		await queryItem('Notes').click();
 
-		await expect.poll(() => screen.component.getSelected()).toEqual(['notes']);
+		await expect.poll(() => screen.component.readSelected()).toEqual(['notes']);
 	});
 });

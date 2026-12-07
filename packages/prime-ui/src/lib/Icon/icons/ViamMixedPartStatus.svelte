@@ -2,12 +2,8 @@
 @component
 The Viam mixed part status glyph.
 -->
-<script lang="ts">
-	import type { SVGAttributes } from 'svelte/elements';
-
-	import Glyph from './Glyph.svelte';
-
-	const paths = [
+<script lang="ts" module>
+	const PATHS = [
 		{
 			d: 'M12 11c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2Zm6 2c0-3.31-2.69-6-6-6s-6 2.69-6 6c0 2.22 1.21 4.15 3 5.19l1-1.74c-1.19-.7-2-1.97-2-3.45 0-2.21 1.79-4 4-4s4 1.79 4 4c0 1.48-.81 2.75-2 3.45l1 1.74c1.79-1.04 3-2.97 3-5.19Z'
 		},
@@ -16,8 +12,14 @@ The Viam mixed part status glyph.
 			opacity: 0.5
 		}
 	];
+</script>
+
+<script lang="ts">
+	import type { SVGAttributes } from 'svelte/elements';
+
+	import Glyph from './Glyph.svelte';
 
 	const props: SVGAttributes<SVGElement> = $props();
 </script>
 
-<Glyph {...props} {paths} />
+<Glyph {...props} paths={PATHS} />

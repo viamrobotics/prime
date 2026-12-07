@@ -28,6 +28,7 @@
 			...seenIds.filter((id) => present.has(id)),
 			...node.floats.map((entry) => entry.id).filter((id) => !seenIds.includes(id))
 		];
+
 		return seenIds.map((id) => {
 			const index = node.floats.findIndex((entry) => entry.id === id);
 			return { entry: node.floats[index]!, zIndex: index + 1 };
@@ -36,10 +37,10 @@
 </script>
 
 <div
-	data-float={node.id}
 	bind:clientWidth={boxWidth}
 	bind:clientHeight={boxHeight}
 	class="relative isolate size-full min-h-0 min-w-0"
+	data-float={node.id}
 >
 	<div class="isolate size-full min-h-0 min-w-0">
 		{#if node.base}

@@ -2,7 +2,7 @@
 	import { untrack } from 'svelte';
 
 	import Notify from '../../Notify.svelte';
-	import { provideNotify } from '../../useNotify.svelte.ts';
+	import { provideNotify } from '../../useNotify.ts';
 
 	interface Props {
 		duration?: number;
@@ -15,7 +15,7 @@
 </script>
 
 {#snippet view()}
-	<a data-testid="view" href="#deployed">View</a>
+	<a href="#deployed" data-testid="view">View</a>
 {/snippet}
 
 <Notify data-testid="region" />

@@ -8,24 +8,17 @@ export interface Bounds {
 	max: number | undefined;
 }
 
-export function stepMultiplier({ shiftKey, altKey }: { shiftKey: boolean; altKey: boolean }) {
+export type Modifiers = Pick<KeyboardEvent, 'shiftKey' | 'altKey'>;
+
+export function resolveStepMultiplier({ shiftKey, altKey }: Modifiers) {
 	if (shiftKey) return SHIFT_MULTIPLIER;
 	if (altKey) return ALT_MULTIPLIER;
 	return 1;
 }
 
-// Tolerant of binary float residue, so 0.1 * 0.1 counts as two places, not seventeen.
-function decimalsOf(amount: number) {
-	for (let decimals = 0; decimals < MAX_DECIMALS; decimals++) {
-		const scaled = amount * 10 ** decimals;
-		if (Math.abs(scaled - Math.round(scaled)) < DECIMAL_TOLERANCE) return decimals;
-	}
-	return MAX_DECIMALS;
-}
-
 // The character count of the longest value a range shows: `min` or `max` at the step's decimal places.
-export function longestValueLength(min: number, max: number, step: number) {
-	const decimals = decimalsOf(step);
+export function countLongestValueCharacters(min: number, max: number, step: number) {
+	const decimals = countDecimals(step);
 	return Math.max(min.toFixed(decimals).length, max.toFixed(decimals).length);
 }
 
@@ -35,25 +28,15 @@ export function clamp(amount: number, { min, max }: Bounds) {
 
 // A Shift step on a fractional step keeps the base step's places, so 0.3 plus 1 stays 1.3.
 export function settle(amount: number, step: number, multiplier: number, bounds: Bounds) {
-	const decimals = Math.max(decimalsOf(step), decimalsOf(step * multiplier));
+	const decimals = Math.max(countDecimals(step), countDecimals(step * multiplier));
 	const factor = 10 ** decimals;
 	return clamp(Math.round(amount * factor) / factor, bounds);
-}
-
-// The step grid starts at `min`, as the browser's own `stepUp()` has it. A value already on the grid
-// moves one `unit`, and an off-grid value snaps to its neighbor in the direction of travel.
-function nextOnGrid(from: number, direction: number, unit: number, origin: number) {
-	const position = (from - origin) / unit;
-	const nearest = Math.round(position);
-	if (Math.abs(position - nearest) < DECIMAL_TOLERANCE)
-		return origin + (nearest + direction) * unit;
-	return origin + (direction > 0 ? Math.ceil(position) : Math.floor(position)) * unit;
 }
 
 // Where a key press from `from` lands before `settle` rounds it. It matches the stepper buttons, so
 // 7.5 at step 1 goes to 8 or 7. A Shift press adds the rest of its larger reach after the snap, and
 // an Alt press snaps to the finer grid it moves on.
-export function stepTarget(
+export function computeStepTarget(
 	from: number,
 	direction: number,
 	step: number,
@@ -62,9 +45,30 @@ export function stepTarget(
 ) {
 	const unit = step * Math.min(multiplier, 1);
 	const reach = step * multiplier;
-	return nextOnGrid(from, direction, unit, min ?? 0) + direction * (reach - unit);
+	return stepOnGrid(from, direction, unit, min ?? 0) + direction * (reach - unit);
 }
 
-export function startingValue(value: number | undefined, bounds: Bounds) {
+export function resolveStartingValue(value: number | undefined, bounds: Bounds) {
 	return value ?? clamp(bounds.min ?? 0, bounds);
+}
+
+// Tolerant of binary float residue, so 0.1 * 0.1 counts as two places, not seventeen.
+function countDecimals(amount: number) {
+	for (let decimals = 0; decimals < MAX_DECIMALS; decimals++) {
+		const scaled = amount * 10 ** decimals;
+		if (Math.abs(scaled - Math.round(scaled)) < DECIMAL_TOLERANCE) return decimals;
+	}
+
+	return MAX_DECIMALS;
+}
+
+// The step grid starts at `min`, as the browser's own `stepUp()` has it. A value already on the grid
+// moves one `unit`, and an off-grid value snaps to its neighbor in the direction of travel.
+function stepOnGrid(from: number, direction: number, unit: number, origin: number) {
+	const position = (from - origin) / unit;
+	const nearest = Math.round(position);
+	if (Math.abs(position - nearest) < DECIMAL_TOLERANCE)
+		return origin + (nearest + direction) * unit;
+
+	return origin + (direction > 0 ? Math.ceil(position) : Math.floor(position)) * unit;
 }

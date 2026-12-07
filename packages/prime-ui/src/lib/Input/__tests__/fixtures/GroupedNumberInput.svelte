@@ -13,9 +13,9 @@
 	let { hasStepper = true, groupClass, value = $bindable(1) }: Props = $props();
 </script>
 
-<Input.Group data-testid="group" class={groupClass}>
-	<NumberInput aria-label="Length" bind:value />
-	<span data-testid="suffix" class="shrink-0 text-subtle-2">mm</span>
+<Input.Group class={groupClass} data-testid="group">
+	<NumberInput bind:value aria-label="Length" />
+	<span class="shrink-0 text-subtle-2" data-testid="suffix">mm</span>
 	{#if hasStepper}
 		<NumberInput.Stepper />
 	{/if}

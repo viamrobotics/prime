@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-	CAM_A,
-	CAM_B,
-	CAM_C,
-	CAMERA_ROW,
-	CAMERAS,
-	SOLO,
-	STACK_B,
-	TWO_STACKS
+	camA,
+	camB,
+	camC,
+	cameraRow,
+	cameras,
+	solo,
+	stackB,
+	twoStacks
 } from '../../../../test/layouts.ts';
 import {
 	findPane,
@@ -25,15 +25,15 @@ describe('listPanes', () => {
 	});
 
 	it('returns a lone pane', () => {
-		expect(listPanes(SOLO)).toEqual([SOLO]);
+		expect(listPanes(solo)).toEqual([solo]);
 	});
 
 	it('returns a stack panes in tab order', () => {
-		expect(listPanes(CAMERAS)).toEqual([CAM_A, CAM_B, CAM_C]);
+		expect(listPanes(cameras)).toEqual([camA, camB, camC]);
 	});
 
 	it('returns the first child panes before the second', () => {
-		expect(listPanes(CAMERA_ROW).map((pane) => pane.id)).toEqual([
+		expect(listPanes(cameraRow).map((pane) => pane.id)).toEqual([
 			'cam-a',
 			'cam-b',
 			'cam-c',
@@ -42,7 +42,7 @@ describe('listPanes', () => {
 	});
 
 	it('flattens stacks on both sides of a split', () => {
-		expect(listPanes(TWO_STACKS).map((pane) => pane.id)).toEqual(['a1', 'a2', 'b1', 'b2', 'b3']);
+		expect(listPanes(twoStacks).map((pane) => pane.id)).toEqual(['a1', 'a2', 'b1', 'b2', 'b3']);
 	});
 });
 
@@ -52,35 +52,35 @@ describe('listSlots', () => {
 	});
 
 	it('keeps a stack whole as one slot, in position order', () => {
-		expect(listSlots(CAMERA_ROW)).toEqual([CAMERAS, SOLO]);
+		expect(listSlots(cameraRow)).toEqual([cameras, solo]);
 	});
 });
 
 describe('listStacks', () => {
 	it('returns only the stacks, in position order', () => {
-		expect(listStacks(TWO_STACKS).map((stack) => stack.id)).toEqual(['stack-a', 'stack-b']);
+		expect(listStacks(twoStacks).map((stack) => stack.id)).toEqual(['stack-a', 'stack-b']);
 	});
 
 	it('returns no stacks for a layout of plain panes', () => {
-		expect(listStacks(SOLO)).toEqual([]);
+		expect(listStacks(solo)).toEqual([]);
 	});
 });
 
 describe('findPane', () => {
 	it('finds a pane by id', () => {
-		expect(findPane(CAMERA_ROW, 'solo')).toBe(SOLO);
+		expect(findPane(cameraRow, 'solo')).toBe(solo);
 	});
 
 	it('finds a stacked pane by id', () => {
-		expect(findPane(CAMERA_ROW, 'cam-b')).toBe(CAM_B);
+		expect(findPane(cameraRow, 'cam-b')).toBe(camB);
 	});
 
 	it('returns undefined for an id that names no pane', () => {
-		expect(findPane(CAMERA_ROW, 'missing')).toBeUndefined();
+		expect(findPane(cameraRow, 'missing')).toBeUndefined();
 	});
 
 	it('returns undefined for a stack id', () => {
-		expect(findPane(CAMERA_ROW, 'cameras')).toBeUndefined();
+		expect(findPane(cameraRow, 'cameras')).toBeUndefined();
 	});
 
 	it('returns undefined for an undefined root', () => {
@@ -90,11 +90,11 @@ describe('findPane', () => {
 
 describe('findStack', () => {
 	it('finds a stack by id', () => {
-		expect(findStack(TWO_STACKS, 'stack-b')).toBe(STACK_B);
+		expect(findStack(twoStacks, 'stack-b')).toBe(stackB);
 	});
 
 	it('returns undefined for a pane id', () => {
-		expect(findStack(TWO_STACKS, 'b1')).toBeUndefined();
+		expect(findStack(twoStacks, 'b1')).toBeUndefined();
 	});
 
 	it('returns undefined for an undefined root', () => {
@@ -104,14 +104,14 @@ describe('findStack', () => {
 
 describe('findStackHolding', () => {
 	it('finds the stack that holds a pane', () => {
-		expect(findStackHolding(TWO_STACKS, 'b3')).toBe(STACK_B);
+		expect(findStackHolding(twoStacks, 'b3')).toBe(stackB);
 	});
 
 	it('returns undefined for a pane outside any stack', () => {
-		expect(findStackHolding(CAMERA_ROW, 'solo')).toBeUndefined();
+		expect(findStackHolding(cameraRow, 'solo')).toBeUndefined();
 	});
 
 	it('returns undefined for a stack id', () => {
-		expect(findStackHolding(TWO_STACKS, 'stack-b')).toBeUndefined();
+		expect(findStackHolding(twoStacks, 'stack-b')).toBeUndefined();
 	});
 });

@@ -11,10 +11,10 @@
 </script>
 
 <Panel title="Motor" class="w-100">
-	<NumberField label="RPM" bind:value={rpm} />
-	<TextField label="A longer label" bind:value={note} />
+	<NumberField bind:value={rpm} label="RPM" />
+	<TextField bind:value={note} label="A longer label" />
 	<Folder title="Tuning">
-		<NumberField label="Gain" bind:value={gain} />
-		<NumberField label="Zero offset" bind:value={offset} />
+		<NumberField bind:value={gain} label="Gain" />
+		<NumberField bind:value={offset} label="Zero offset" />
 	</Folder>
 </Panel>

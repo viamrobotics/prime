@@ -17,7 +17,7 @@
 			<MultiSelect.Items />
 			<MultiSelect.Group>
 				<MultiSelect.GroupHeading>Extras</MultiSelect.GroupHeading>
-				<MultiSelect.Item value="scale" label="Scale" />
+				<MultiSelect.Item label="Scale" value="scale" />
 			</MultiSelect.Group>
 		</MultiSelect.Viewport>
 		<MultiSelect.ScrollDownButton />

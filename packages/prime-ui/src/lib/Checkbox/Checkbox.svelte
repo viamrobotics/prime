@@ -24,14 +24,10 @@ Built on [bits-ui `Checkbox`](https://bits-ui.com/docs/components/checkbox).
 
 	import { warnIfUnnamed } from '../accessible-name-warning.ts';
 	import { fieldState, FieldStates, type FieldState } from '../Field/state.ts';
-	import { controlName, useField } from '../Field/useField.svelte.ts';
+	import { resolveControlName, useField } from '../Field/useField.svelte.ts';
 	import Icon from '../Icon/Icon.svelte';
 
 	interface Props extends Omit<HTMLButtonAttributes, 'children' | 'form' | 'value'> {
-		/** Checked state. @default false */
-		checked?: boolean;
-		/** Indeterminate ("mixed") state. Wins over `checked` visually. @default false */
-		indeterminate?: boolean;
 		/** Value submitted when checked and a `name` is given. */
 		value?: string;
 		/** Mark the box required. With a `name`, the form does not submit until it is checked. Defaults to the enclosing field's `required`. */
@@ -40,6 +36,10 @@ Built on [bits-ui `Checkbox`](https://bits-ui.com/docs/components/checkbox).
 		state?: FieldState;
 		/** Id of the form to submit with. bits-ui accepts a string only, so `null` is dropped. */
 		form?: string;
+		/** Checked state. @default false */
+		checked?: boolean;
+		/** Indeterminate ("mixed") state. Wins over `checked` visually. @default false */
+		indeterminate?: boolean;
 		/** Custom content instead of the default icon. Receives `{ checked, indeterminate }`. */
 		children?: Snippet<[{ checked: boolean; indeterminate: boolean }]>;
 	}
@@ -66,7 +66,7 @@ Built on [bits-ui `Checkbox`](https://bits-ui.com/docs/components/checkbox).
 	const uid = $props.id();
 	let element = $state<HTMLButtonElement | null>(null);
 
-	const name = $derived(controlName(field, { ariaLabel, ariaLabelledBy }));
+	const name = $derived(resolveControlName(field, { ariaLabel, ariaLabelledBy }));
 
 	$effect(() => {
 		if (element) warnIfUnnamed(element, 'Checkbox');
@@ -77,6 +77,7 @@ Built on [bits-ui `Checkbox`](https://bits-ui.com/docs/components/checkbox).
 	const isAriaDisabled = $derived(
 		restProps['aria-disabled'] === true || restProps['aria-disabled'] === 'true'
 	);
+
 	const isHeldBack = $derived(isDisabled || isAriaDisabled);
 	const isRequired = $derived(required ?? field?.required ?? false);
 
@@ -97,6 +98,8 @@ Built on [bits-ui `Checkbox`](https://bits-ui.com/docs/components/checkbox).
 	bind:checked={() => checked ?? false, (next) => (checked = next)}
 	bind:indeterminate={() => indeterminate ?? false, (next) => (indeterminate = next)}
 	id={id ?? field?.controlId ?? uid}
+	aria-label={name['aria-label']}
+	aria-labelledby={name['aria-labelledby']}
 	class={[
 		'rounded-sm focus-ring',
 		isHeldBack ? 'cursor-not-allowed' : 'cursor-pointer',
@@ -106,8 +109,6 @@ Built on [bits-ui `Checkbox`](https://bits-ui.com/docs/components/checkbox).
 	required={isRequired}
 	aria-invalid={isError || undefined}
 	aria-describedby={describedBy ?? field?.describedBy}
-	aria-label={name['aria-label']}
-	aria-labelledby={name['aria-labelledby']}
 	onclick={(event) => {
 		if (isAriaDisabled) event.preventDefault();
 		else onclick?.(event);
@@ -126,13 +127,13 @@ Built on [bits-ui `Checkbox`](https://bits-ui.com/docs/components/checkbox).
 		{@render children({ checked: isChecked, indeterminate: isIndeterminate })}
 	{:else}
 		<Icon
-			icon={boxIcon}
 			class={{
 				'text-disabled-dark': isHeldBack,
 				'text-danger-dark': !isHeldBack && isError,
 				'text-default': !isHeldBack && !isError && (isChecked || isIndeterminate),
 				'text-subtle-2': !isHeldBack && !isError && !isChecked && !isIndeterminate
 			}}
+			icon={boxIcon}
 		/>
 	{/if}
 </Checkbox.Root>

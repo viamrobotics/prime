@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { hintIdFor, joinDescribedBy } from '../described-by.ts';
+import { formatHintId, joinDescribedBy } from '../described-by.ts';
 
-describe('hintIdFor', () => {
+describe('formatHintId', () => {
 	it('derives the hint id from the control id', () => {
-		expect(hintIdFor('speed')).toBe('speed-hint');
+		expect(formatHintId('speed')).toBe('speed-hint');
 	});
 });
 

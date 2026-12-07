@@ -12,7 +12,7 @@
 </script>
 
 <Field aria-label="Sizes">
-	<MultiSelect {items} bind:value>
+	<MultiSelect bind:value {items}>
 		<MultiSelect.Trigger aria-disabled="true">
 			<MultiSelect.Value placeholder="Pick sizes" />
 		</MultiSelect.Trigger>

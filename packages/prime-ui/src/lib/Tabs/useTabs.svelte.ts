@@ -9,7 +9,7 @@ interface TabsOptions {
 	variant: () => TabsVariant;
 }
 
-export interface TabsContext {
+interface TabsContext {
 	// The bound value while its tab exists, otherwise the leftmost tab's.
 	readonly value: string | undefined;
 	readonly variant: TabsVariant;
@@ -24,68 +24,12 @@ interface TriggerEntry {
 	element: HTMLElement;
 }
 
-// An entry that unregisters while still present stays until the microtask after the flush. One that
-// registers with its key before then takes its place, so a read between the two never finds it missing.
-const createRegistry = <TEntry>(
-	keyOf: (entry: TEntry) => string,
-	isPresent: (entry: TEntry) => boolean = () => true
-) => {
-	let entries = $state.raw<TEntry[]>([]);
-	let leaving: TEntry[] = [];
-
-	const removeLeaving = () => {
-		if (leaving.length === 0) return;
-		entries = entries.filter((entry) => !leaving.includes(entry));
-		leaving = [];
-	};
-
-	const add = (entry: TEntry) => {
-		const key = keyOf(entry);
-		const replaced = leaving.find((existing) => keyOf(existing) === key);
-		if (replaced === undefined) {
-			entries = [...entries, entry];
-			return;
-		}
-		leaving = leaving.filter((existing) => existing !== replaced);
-		entries = entries.map((existing) => (existing === replaced ? entry : existing));
-	};
-
-	const remove = (entry: TEntry) => {
-		if (!isPresent(entry)) {
-			entries = entries.filter((existing) => existing !== entry);
-			return;
-		}
-		leaving.push(entry);
-		queueMicrotask(removeLeaving);
-	};
-
-	return {
-		get entries() {
-			return entries;
-		},
-		add: (entry: TEntry) => {
-			untrack(() => add(entry));
-			return () => remove(entry);
-		}
-	};
-};
-
-const precedes = (element: Node, other: Node) =>
-	(element.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
-
-// Mount order drifts from strip order after a move or a front insert, so the strip's DOM decides.
-const leftmostOf = (entries: readonly TriggerEntry[]) =>
-	entries.reduce<TriggerEntry | undefined>(
-		(leftmost, entry) =>
-			leftmost === undefined || precedes(entry.element, leftmost.element) ? entry : leftmost,
-		undefined
-	)?.value;
-
-export const provideTabs = (options: TabsOptions): TabsContext => {
+export function provideTabs(options: TabsOptions): TabsContext {
 	const triggers = createRegistry<TriggerEntry>(
 		(entry) => entry.value,
 		(entry) => entry.element.isConnected
 	);
+
 	const panels = createRegistry<string>((value) => value);
 
 	const triggerValues = $derived(triggers.entries.map((entry) => entry.value));
@@ -96,9 +40,10 @@ export const provideTabs = (options: TabsOptions): TabsContext => {
 		if (triggers.entries.length === 0) {
 			return bound !== undefined && panels.entries.includes(bound) ? bound : panels.entries[0];
 		}
+
 		return bound !== undefined && triggerValues.includes(bound)
 			? bound
-			: leftmostOf(triggers.entries);
+			: findLeftmost(triggers.entries);
 	});
 
 	return setContext<TabsContext>(TABS_KEY, {
@@ -114,6 +59,69 @@ export const provideTabs = (options: TabsOptions): TabsContext => {
 		register: (value, element) => triggers.add({ value, element }),
 		registerPanel: panels.add
 	});
-};
+}
 
-export const useTabs = (): TabsContext | undefined => getContext<TabsContext | undefined>(TABS_KEY);
+export function useTabs(): TabsContext | undefined {
+	return getContext<TabsContext | undefined>(TABS_KEY);
+}
+
+// An entry that unregisters while still present stays until the microtask after the flush. One that
+// registers with its key before then takes its place, so a read between the two never finds it missing.
+function createRegistry<TEntry>(
+	toKey: (entry: TEntry) => string,
+	isPresent: (entry: TEntry) => boolean = () => true
+) {
+	let entries = $state.raw<TEntry[]>([]);
+	let leaving: TEntry[] = [];
+
+	function removeLeaving() {
+		if (leaving.length === 0) return;
+		entries = entries.filter((entry) => !leaving.includes(entry));
+		leaving = [];
+	}
+
+	function add(entry: TEntry) {
+		const key = toKey(entry);
+		const replaced = leaving.find((existing) => toKey(existing) === key);
+		if (replaced === undefined) {
+			entries = [...entries, entry];
+			return;
+		}
+
+		leaving = leaving.filter((existing) => existing !== replaced);
+		entries = entries.map((existing) => (existing === replaced ? entry : existing));
+	}
+
+	function remove(entry: TEntry) {
+		if (!isPresent(entry)) {
+			entries = entries.filter((existing) => existing !== entry);
+			return;
+		}
+
+		leaving.push(entry);
+		queueMicrotask(removeLeaving);
+	}
+
+	return {
+		get entries() {
+			return entries;
+		},
+		add: (entry: TEntry) => {
+			untrack(() => add(entry));
+			return () => remove(entry);
+		}
+	};
+}
+
+function precedes(element: Node, other: Node) {
+	return (element.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+}
+
+// Mount order drifts from strip order after a move or a front insert, so the strip's DOM decides.
+function findLeftmost(entries: readonly TriggerEntry[]) {
+	return entries.reduce<TriggerEntry | undefined>(
+		(leftmost, entry) =>
+			leftmost === undefined || precedes(entry.element, leftmost.element) ? entry : leftmost,
+		undefined
+	)?.value;
+}

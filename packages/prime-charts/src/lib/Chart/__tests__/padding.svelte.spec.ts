@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 
+import { queryPlot, readReadoutLines } from '../../../../test/parts.ts';
+import { MINUTE, START } from '../../../../test/time.ts';
 import '../../../../test/tailwind.css';
 import TooltipChart from './fixtures/TooltipChart.svelte';
 
-const START = Date.parse('2026-01-01T00:00:00Z');
-const MINUTE = 60_000;
 const POINT_COUNT = 13;
 const HOVERED_INDEX = 6;
 const CLIP_OVERHANG = 1;
@@ -24,7 +24,7 @@ interface Box {
 	bottom: number;
 }
 
-const contentBoxOf = (element: Element): Box => {
+function measureContentBox(element: Element): Box {
 	const rect = element.getBoundingClientRect();
 	const style = getComputedStyle(element);
 	return {
@@ -33,9 +33,9 @@ const contentBoxOf = (element: Element): Box => {
 		right: rect.right - parseFloat(style.paddingRight),
 		bottom: rect.bottom - parseFloat(style.paddingBottom)
 	};
-};
+}
 
-const clipBoxOf = (container: Element): Box => {
+function measureClipBox(container: Element): Box {
 	const clipped = container.querySelector<SVGGElement>('g[clip-path]')!;
 	const rect = container.querySelector<SVGRectElement>('clipPath rect')!;
 	const matrix = clipped.getScreenCTM()!;
@@ -47,39 +47,41 @@ const clipBoxOf = (container: Element): Box => {
 		right: left + rect.width.baseVal.value,
 		bottom: top + rect.height.baseVal.value
 	};
-};
+}
 
-const sidesOutside = (inner: Box, outer: Box, tolerance: number) =>
-	[
+function findSidesOutside(inner: Box, outer: Box, tolerance: number) {
+	return [
 		inner.left < outer.left - tolerance && 'left',
 		inner.top < outer.top - tolerance && 'top',
 		inner.right > outer.right + tolerance && 'right',
 		inner.bottom > outer.bottom + tolerance && 'bottom'
 	].filter(Boolean);
+}
 
-const renderPadded = async () => {
+async function renderPadded() {
 	const { container } = render(TooltipChart, {
 		props: {
 			series: [{ name: 'Reading', points }],
 			hasAxes: true,
-			xFormat: () => 'time',
+			formatX: () => 'time',
 			plotClass: 'p-4'
 		}
 	});
+
 	await expect.poll(() => container.querySelector('path')).not.toBeNull();
-	const plot = container.querySelector<HTMLElement>('[data-part="plot"]')!;
+	const plot = queryPlot(container);
 	expect(getComputedStyle(plot).paddingLeft, 'plot padding from its class').toBe('16px');
 	return { container, plot };
-};
+}
 
 describe('Chart.Plot with padding', () => {
 	it('clips the line to the drawing area inside the content box', async () => {
 		const { container, plot } = await renderPadded();
 		const svg = container.querySelector('svg')!.getBoundingClientRect();
 
-		const clip = clipBoxOf(container);
+		const clip = measureClipBox(container);
 
-		expect(sidesOutside(clip, contentBoxOf(plot), CLIP_OVERHANG)).toEqual([]);
+		expect(findSidesOutside(clip, measureContentBox(plot), CLIP_OVERHANG)).toEqual([]);
 		const sizeGaps = {
 			width: Math.abs(clip.right - clip.left - (svg.width + 2 * CLIP_OVERHANG)),
 			height: Math.abs(clip.bottom - clip.top - (svg.height + 2 * CLIP_OVERHANG))
@@ -95,7 +97,7 @@ describe('Chart.Plot with padding', () => {
 		const { container, plot } = await renderPadded();
 		const line = container.querySelector('path')!.getBoundingClientRect();
 
-		expect(sidesOutside(line, contentBoxOf(plot), CLIP_OVERHANG)).toEqual([]);
+		expect(findSidesOutside(line, measureContentBox(plot), CLIP_OVERHANG)).toEqual([]);
 	});
 
 	it('shows the tooltip for the point under the pointer', async () => {
@@ -111,11 +113,7 @@ describe('Chart.Plot with padding', () => {
 		});
 
 		await expect
-			.poll(() =>
-				[...(container.querySelector('[data-part="tooltip"]')?.children ?? [])].map((line) =>
-					line.textContent?.trim()
-				)
-			)
+			.poll(() => readReadoutLines(container))
 			.toEqual(['Reading', 'time', String(HOVERED_INDEX)]);
 	});
 });

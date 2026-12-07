@@ -15,5 +15,5 @@
 	let value = $state('');
 </script>
 
-<Textarea aria-label="Notes" {...restProps} state={fieldState} bind:value />
+<Textarea aria-label="Notes" {...restProps} bind:value state={fieldState} />
 <span data-testid="owner">{value}</span>

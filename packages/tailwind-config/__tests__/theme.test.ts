@@ -64,6 +64,7 @@ const SHIPPED_CLASSES = [
   "readout",
   "readout-value",
   "readout-suffix",
+  "range",
   "status-dot",
   "status-dot-info",
   "status-dot-warning",

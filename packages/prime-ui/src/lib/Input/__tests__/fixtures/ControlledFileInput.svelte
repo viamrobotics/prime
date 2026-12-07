@@ -11,12 +11,12 @@
 </script>
 
 <FileInput
-	aria-label="Upload"
 	bind:value={
 		() => value,
 		(next) => {
 			if (accept && next) value = next;
 		}
 	}
+	aria-label="Upload"
 />
 <span data-testid="owner">{value.map((file) => file.name).join('|')}</span>

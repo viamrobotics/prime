@@ -22,13 +22,13 @@ export interface ClickOutsideOptions {
  * <div {@attach clickOutside(() => (open = false))}>…</div>
  * ```
  */
-export const clickOutside =
-	(
-		handler: (event: PointerEvent) => void,
-		options?: ClickOutsideOptions
-	): Attachment<HTMLElement> =>
-	(element) =>
+export function clickOutside(
+	handler: (event: PointerEvent) => void,
+	options?: ClickOutsideOptions
+): Attachment<HTMLElement> {
+	return (element) =>
 		trackInteractOutside(element, {
 			onPointerDownOutside: (event) => handler(event.detail.originalEvent as PointerEvent),
 			exclude: options?.exclude
 		});
+}

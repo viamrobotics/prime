@@ -2,25 +2,25 @@ import { describe, expect, it } from 'vitest';
 
 import { movePane } from '../tree.ts';
 import {
-	CAMERA,
-	CAMERA_2,
+	cameraPane,
+	camera2Pane,
 	createLayout,
 	createStackLayout,
 	deepFreeze,
 	expectSplit,
 	ids,
-	pane,
-	SENSOR,
-	SOLO_PANE,
-	split,
+	buildPane,
+	sensorPane,
+	soloPane,
+	buildSplit,
 	stackIds,
-	TAB_A1,
-	TAB_A2,
-	TAB_A3,
-	TAB_B1,
-	TAB_B2,
-	TAB_STACK_B,
-	TIME_SERIES
+	tabA1,
+	tabA2,
+	tabA3,
+	tabB1,
+	tabB2,
+	tabStackB,
+	timeSeriesPane
 } from '../../../test/layouts.ts';
 
 import type { LayoutNode, PaneNode, SplitDirection, SplitKey, StackNode } from '../layout.ts';
@@ -28,11 +28,11 @@ import type { PaneData } from '../../../test/layouts.ts';
 
 const NEW_SPLIT_ID = 'new-split';
 
-function stackA(panes: PaneNode<PaneData>[], activeId: string): StackNode<PaneData> {
+const lowerSplit = buildSplit(ids.lowerSplit, 'column', 0.5, sensorPane, camera2Pane);
+
+function buildStackA(panes: PaneNode<PaneData>[], activeId: string): StackNode<PaneData> {
 	return { type: 'stack', id: stackIds.stackA, panes, activeId };
 }
-
-const LOWER = split(ids.lowerSplit, 'column', 0.5, SENSOR, CAMERA_2);
 
 describe('movePane', () => {
 	it('returns undefined for an undefined root', () => {
@@ -65,8 +65,8 @@ describe('movePane', () => {
 		first: LayoutNode<PaneData>;
 		second: LayoutNode<PaneData>;
 	}>([
-		{ direction: 'row', key: 'first', first: TIME_SERIES, second: CAMERA },
-		{ direction: 'column', key: 'second', first: CAMERA, second: TIME_SERIES }
+		{ direction: 'row', key: 'first', first: timeSeriesPane, second: cameraPane },
+		{ direction: 'column', key: 'second', first: cameraPane, second: timeSeriesPane }
 	])(
 		'moves a pane into a new $direction split with the moved pane in $key',
 		({ direction, key, first, second }) => {
@@ -75,12 +75,12 @@ describe('movePane', () => {
 			const result = movePane(root, ids.mytimeseries, ids.mycam, direction, key, NEW_SPLIT_ID);
 
 			expect(result).toEqual(
-				split(
+				buildSplit(
 					ids.rootSplit,
 					'column',
 					0.3,
-					split(NEW_SPLIT_ID, direction, 0.5, first, second),
-					LOWER
+					buildSplit(NEW_SPLIT_ID, direction, 0.5, first, second),
+					lowerSplit
 				)
 			);
 		}
@@ -92,7 +92,13 @@ describe('movePane', () => {
 		const result = movePane(root, ids.mycam, ids.mytimeseries, 'row', 'second', NEW_SPLIT_ID);
 
 		expect(result).toEqual(
-			split(ids.innerSplit, 'row', 0.6, split(NEW_SPLIT_ID, 'row', 0.5, TIME_SERIES, CAMERA), LOWER)
+			buildSplit(
+				ids.innerSplit,
+				'row',
+				0.6,
+				buildSplit(NEW_SPLIT_ID, 'row', 0.5, timeSeriesPane, cameraPane),
+				lowerSplit
+			)
 		);
 	});
 
@@ -102,28 +108,30 @@ describe('movePane', () => {
 		const result = movePane(root, ids.mysensor, ids.mycam2, 'column', 'second', NEW_SPLIT_ID);
 
 		expect(result).toEqual(
-			split(
+			buildSplit(
 				ids.rootSplit,
 				'column',
 				0.3,
-				CAMERA,
-				split(
+				cameraPane,
+				buildSplit(
 					ids.innerSplit,
 					'row',
 					0.6,
-					TIME_SERIES,
-					split(NEW_SPLIT_ID, 'column', 0.5, CAMERA_2, SENSOR)
+					timeSeriesPane,
+					buildSplit(NEW_SPLIT_ID, 'column', 0.5, camera2Pane, sensorPane)
 				)
 			)
 		);
 	});
 
 	it('makes a two-pane tree a new split when a pane moves onto its sibling', () => {
-		const root = split('pair', 'row', 0.2, pane('a', 'a'), pane('b', 'b'));
+		const root = buildSplit('pair', 'row', 0.2, buildPane('a', 'a'), buildPane('b', 'b'));
 
 		const result = movePane(root, 'a', 'b', 'column', 'second', NEW_SPLIT_ID);
 
-		expect(result).toEqual(split(NEW_SPLIT_ID, 'column', 0.5, pane('b', 'b'), pane('a', 'a')));
+		expect(result).toEqual(
+			buildSplit(NEW_SPLIT_ID, 'column', 0.5, buildPane('b', 'b'), buildPane('a', 'a'))
+		);
 	});
 
 	it('keeps the reference of every subtree off the changed paths', () => {
@@ -170,18 +178,18 @@ describe('movePane with stacks', () => {
 		const result = movePane(root, stackIds.solo, stackIds.tabA3, 'column', 'first', NEW_SPLIT_ID);
 
 		expect(result).toEqual(
-			split(
+			buildSplit(
 				stackIds.rootSplit,
 				'row',
 				0.6,
-				split(
+				buildSplit(
 					NEW_SPLIT_ID,
 					'column',
 					0.5,
-					SOLO_PANE,
-					stackA([TAB_A1, TAB_A2, TAB_A3], stackIds.tabA2)
+					soloPane,
+					buildStackA([tabA1, tabA2, tabA3], stackIds.tabA2)
 				),
-				TAB_STACK_B
+				tabStackB
 			)
 		);
 	});
@@ -192,17 +200,17 @@ describe('movePane with stacks', () => {
 		const result = movePane(root, stackIds.tabA2, stackIds.solo, 'row', 'second', NEW_SPLIT_ID);
 
 		expect(result).toEqual(
-			split(
+			buildSplit(
 				stackIds.rootSplit,
 				'row',
 				0.6,
-				stackA([TAB_A1, TAB_A3], stackIds.tabA3),
-				split(
+				buildStackA([tabA1, tabA3], stackIds.tabA3),
+				buildSplit(
 					stackIds.sideSplit,
 					'column',
 					0.4,
-					split(NEW_SPLIT_ID, 'row', 0.5, SOLO_PANE, TAB_A2),
-					TAB_STACK_B
+					buildSplit(NEW_SPLIT_ID, 'row', 0.5, soloPane, tabA2),
+					tabStackB
 				)
 			)
 		);
@@ -214,12 +222,12 @@ describe('movePane with stacks', () => {
 		const result = movePane(root, stackIds.tabA1, stackIds.tabA3, 'row', 'first', NEW_SPLIT_ID);
 
 		expect(result).toEqual(
-			split(
+			buildSplit(
 				stackIds.rootSplit,
 				'row',
 				0.6,
-				split(NEW_SPLIT_ID, 'row', 0.5, TAB_A1, stackA([TAB_A2, TAB_A3], stackIds.tabA2)),
-				split(stackIds.sideSplit, 'column', 0.4, SOLO_PANE, TAB_STACK_B)
+				buildSplit(NEW_SPLIT_ID, 'row', 0.5, tabA1, buildStackA([tabA2, tabA3], stackIds.tabA2)),
+				buildSplit(stackIds.sideSplit, 'column', 0.4, soloPane, tabStackB)
 			)
 		);
 	});
@@ -230,17 +238,17 @@ describe('movePane with stacks', () => {
 		const result = movePane(root, stackIds.tabB2, stackIds.tabB1, 'row', 'second', NEW_SPLIT_ID);
 
 		expect(result).toEqual(
-			split(
+			buildSplit(
 				stackIds.rootSplit,
 				'row',
 				0.6,
-				stackA([TAB_A1, TAB_A2, TAB_A3], stackIds.tabA2),
-				split(
+				buildStackA([tabA1, tabA2, tabA3], stackIds.tabA2),
+				buildSplit(
 					stackIds.sideSplit,
 					'column',
 					0.4,
-					SOLO_PANE,
-					split(NEW_SPLIT_ID, 'row', 0.5, TAB_B1, TAB_B2)
+					soloPane,
+					buildSplit(NEW_SPLIT_ID, 'row', 0.5, tabB1, tabB2)
 				)
 			)
 		);

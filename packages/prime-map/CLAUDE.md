@@ -11,11 +11,11 @@ MapLibre maps for Svelte 5. `MapLibre` creates a maplibre-gl map that fills its 
 - `src/lib/LngLatInput/LngLatInput.svelte`: two prime-controls `NumberField`s in a named group. It needs no map.
 - `src/lib/controls/`: `CenterControls`, `FollowControls`, `NavigationControls`, and `SatelliteControls`, each read through `useMapLibre`. The checkboxes are prime-ui `Field`, `Checkbox`, and `Label`. `map-view-storage.ts` reads and writes the view `CenterControls` persists in `localStorage` under its `storageKey`.
 - `src/lib/projection.ts`: Mercator and Cartesian conversions over maplibre-gl's `MercatorCoordinate`.
-- `src/lib/providers/`: `MapProviders`, the OpenStreetMap and Google Maps styles, `getStyleSpecification`, which picks one and falls back to OpenStreetMap, the `google://` tile protocol, `DEFAULT_MAX_ZOOM`, and the tile size.
+- `src/lib/providers/`: `MapProviders`, the OpenStreetMap and Google Maps styles, `resolveStyleSpecification`, which picks one and falls back to OpenStreetMap, the `google://` tile protocol, `DEFAULT_MAX_ZOOM`, and the tile size.
 - `src/lib/three/`: `useMapLibreThreeRenderer`, `useMapLibreThreeRaycast`, and `lng-lat-user-data.ts`, which reads an object's `userData.lngLat`.
 - `src/lib/index.ts`: the `.` exports. `src/lib/three.ts`: the `./three` exports. These two are the only re-export modules, and every other module imports from the module that defines a symbol.
 - `src/lib/**/__tests__/`: the specs, excluded from the published package. Wrapper components sit in `__tests__/fixtures/` beside them.
-- `test/`: shared test infrastructure, never published. `tailwind.css` is the stylesheet the specs import, `map-network.ts` answers every fetch with a 404 so a map spec never loads tiles, `fixtures/MapFrame.svelte` renders a `MapLibre` in a 400 by 300 box, and `fixtures/MapReady.svelte` hands a spec the map once it loads.
+- `test/`: shared test infrastructure, never published. `tailwind.css` is the stylesheet the specs import, `map-network.ts` answers every fetch with a 404 so a map spec never loads tiles, `map-load.ts` waits for a fixture to hand over the loaded map, `fixtures/MapFrame.svelte` renders a `MapLibre` in a 400 by 300 box, and `fixtures/MapReady.svelte` hands a spec the map once it loads.
 - `styles.css`: the consumer's Tailwind entry. It imports the tokens and points Tailwind at `dist`.
 
 ## Commands

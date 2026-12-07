@@ -23,13 +23,13 @@ the map stops following. The checkbox is disabled until both `lng` and `lat` are
 		following?: boolean;
 	}
 
-	let { lng, lat, following = $bindable(false) }: Props = $props();
+	let { lng, lat, following = $bindable() }: Props = $props();
 
 	const context = useMapLibre();
 
-	const stop = () => {
+	function stop() {
 		following = false;
-	};
+	}
 
 	$effect(() => {
 		if (!following) {
@@ -37,15 +37,16 @@ the map stops following. The checkbox is disabled until both `lng` and `lat` are
 		}
 
 		const map = context.map;
-		let frame = 0;
-		const step = () => {
+		let frame = requestAnimationFrame(step);
+
+		function step() {
 			const center = map.getCenter();
 			if (lng !== undefined && lat !== undefined && (center.lng !== lng || center.lat !== lat)) {
 				map.setCenter([lng, lat]);
 			}
+
 			frame = requestAnimationFrame(step);
-		};
-		frame = requestAnimationFrame(step);
+		}
 
 		return () => {
 			cancelAnimationFrame(frame);

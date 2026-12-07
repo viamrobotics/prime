@@ -1,10 +1,3 @@
-export interface SampleNode {
-	id: string;
-	label: string;
-	children?: SampleNode[];
-	disabled?: boolean;
-}
-
 export const sampleNodes: SampleNode[] = [
 	{
 		id: 'docs',
@@ -44,3 +37,10 @@ export const lockedFolderNodes: SampleNode[] = [
 	},
 	{ id: 'notes', label: 'Notes' }
 ];
+
+export interface SampleNode {
+	id: string;
+	label: string;
+	children?: SampleNode[];
+	disabled?: boolean;
+}

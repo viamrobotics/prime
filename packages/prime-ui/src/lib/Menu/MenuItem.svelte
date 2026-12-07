@@ -15,6 +15,8 @@ The menu closes after the item is activated. A leading icon is part of the child
 
 	import { DropdownMenu } from 'bits-ui';
 
+	import { VARIANT_CLASSES } from './menu-item-variant.ts';
+
 	interface Props extends HTMLAttributes<HTMLDivElement> {
 		/** Element id. `null` is not accepted. */
 		id?: string;
@@ -25,11 +27,6 @@ The menu closes after the item is activated. A leading icon is part of the child
 		/** Prevent the item from being activated. @default false */
 		disabled?: boolean;
 	}
-
-	const VARIANT_CLASSES = {
-		default: '',
-		danger: 'text-danger-dark data-highlighted:bg-danger-light'
-	};
 
 	const { class: extraClasses, children, variant = 'default', ...restProps }: Props = $props();
 </script>

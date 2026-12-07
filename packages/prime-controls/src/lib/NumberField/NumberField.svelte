@@ -25,28 +25,32 @@ shows `value` again.
 	import { type FieldState, Icon, Input, NumberInput, Tooltip } from '@viamrobotics/prime-ui';
 
 	import ControlLabel from '../Hint/ControlLabel.svelte';
-	import { hintIdFor, joinDescribedBy } from '../Hint/described-by.ts';
+	import { formatHintId, joinDescribedBy } from '../Hint/described-by.ts';
 	import Hint from '../Hint/Hint.svelte';
 	import {
+		CARET_ROOM_PX,
+		DEFAULT_VALUE_CHARACTERS,
+		PLACEMENT_CLASSES,
+		SCRUB_THRESHOLD_PX,
+		STEP_KEYS,
+		swallowNextClick
+	} from './number-field.ts';
+
+	import {
 		type Bounds,
+		type Modifiers,
 		clamp,
-		longestValueLength,
+		countLongestValueCharacters,
 		settle,
-		startingValue,
-		stepMultiplier,
-		stepTarget
+		resolveStartingValue,
+		resolveStepMultiplier,
+		computeStepTarget
 	} from './number-step.ts';
 
 	interface Props extends Omit<
 		HTMLInputAttributes,
 		'value' | 'min' | 'max' | 'step' | 'type' | 'children' | 'class'
 	> {
-		/**
-		 * Current value. `undefined` renders an empty field. Typing writes each number, and writes
-		 * `undefined` only when `clearable` is set. The field shows `value` again on blur.
-		 */
-		value?: number;
-
 		/**
 		 * Write `undefined` when the user empties the field, so a bound `number | undefined` can mean
 		 * unset. A partial number such as a lone `-` is not empty and writes nothing. Leave it off for
@@ -108,10 +112,15 @@ shows `value` again.
 
 		/** Classes for the root element, which holds the label and the input. */
 		class?: ClassValue;
+
+		/**
+		 * Current value. `undefined` renders an empty field. Typing writes each number, and writes
+		 * `undefined` only when `clearable` is set. The field shows `value` again on blur.
+		 */
+		value?: number;
 	}
 
 	let {
-		value = $bindable(),
 		clearable = false,
 		label,
 		hint,
@@ -124,44 +133,16 @@ shows `value` again.
 		step = 1,
 		id: providedId,
 		class: extraClasses,
+		value = $bindable(),
 		disabled,
 		readonly,
-		onkeydown,
-		oninput,
-		onfocus,
-		onblur,
+		onkeydown: consumerOnkeydown,
+		oninput: consumerOninput,
+		onfocus: consumerOnfocus,
+		onblur: consumerOnblur,
 		'aria-describedby': ariaDescribedby,
 		...restProps
 	}: Props & AccessibleName = $props();
-
-	const PLACEMENT_CLASSES = {
-		outside: {
-			root: 'field-row',
-			label: '',
-			group: 'min-w-0 flex-1 input-compact'
-		},
-		inset: {
-			root: 'relative isolate flex items-center',
-			label: 'absolute top-1/2 left-px z-10 h-6 -translate-y-1/2 justify-center',
-			// `input-compact` sets its padding on a doubled class, which outranks a plain `pl-*` utility.
-			group: 'min-w-0 flex-1 input-compact pl-7!'
-		}
-	} as const;
-
-	// Zero width drops the native input's default size, so the floor alone is the field's narrowest
-	// value room. The `input` utility zeroes a grouped input's `min-width` from a child selector,
-	// which outranks a plain `min-w-*` utility.
-	const INPUT_CLASS = 'w-0 min-w-[calc(var(--number-field-value-ch)*1ch)]! flex-1';
-	const DEFAULT_VALUE_CHARACTERS = 6;
-	const ACTION_CELL_CLASS = 'button-group min-w-0 flex-1';
-	// The tooltip's trigger span is the group's child, so the button squares its own joined corners.
-	const ACTION_BUTTON_CLASS = 'icon-button button-outline h-auto w-6.5 rounded-s-none';
-
-	const SCRUB_CLASSES =
-		'cursor-ew-resize touch-none select-none in-disabled:cursor-auto in-disabled:touch-auto in-disabled:select-auto';
-
-	const SCRUB_THRESHOLD_PX = 4;
-	const STEP_KEYS: Record<string, number> = { ArrowUp: 1, ArrowDown: -1 };
 
 	const generatedId = $props.id();
 	const id = $derived(providedId ?? generatedId);
@@ -173,7 +154,8 @@ shows `value` again.
 			return max;
 		}
 	};
-	const hintId = $derived(hintIdFor(id));
+
+	const hintId = $derived(formatHintId(id));
 	const suffixId = $derived(`${id}-suffix`);
 	const describedBy = $derived(
 		joinDescribedBy([
@@ -182,11 +164,12 @@ shows `value` again.
 			Boolean(suffix) && suffixId
 		])
 	);
+
 	const isLocked = $derived(Boolean(disabled) || Boolean(readonly));
 	const placementClasses = $derived(PLACEMENT_CLASSES[labelPlacement]);
 	const valueCharacters = $derived(
 		min !== undefined && max !== undefined
-			? longestValueLength(min, max, step)
+			? countLongestValueCharacters(min, max, step)
 			: DEFAULT_VALUE_CHARACTERS
 	);
 
@@ -206,8 +189,8 @@ shows `value` again.
 		if (next !== undefined && next !== value) value = next;
 	}
 
-	function handleInput(event: Event & { currentTarget: EventTarget & HTMLInputElement }) {
-		oninput?.(event);
+	function oninput(event: Event & { currentTarget: EventTarget & HTMLInputElement }) {
+		consumerOninput?.(event);
 		const input = event.currentTarget;
 		// A lone `-` or `1e` reads as an empty value too, and the user is still typing.
 		if (clearable && input.value === '' && !input.validity.badInput && value !== undefined) {
@@ -215,27 +198,29 @@ shows `value` again.
 		}
 	}
 
-	function handleFocus(event: FocusEvent & { currentTarget: HTMLInputElement }) {
+	function onfocus(event: FocusEvent & { currentTarget: HTMLInputElement }) {
 		isFocused = true;
 		draft = undefined;
-		onfocus?.(event);
+		consumerOnfocus?.(event);
 	}
 
-	function handleBlur(event: FocusEvent & { currentTarget: HTMLInputElement }) {
+	function onblur(event: FocusEvent & { currentTarget: HTMLInputElement }) {
 		isFocused = false;
 		draft = undefined;
-		onblur?.(event);
+		consumerOnblur?.(event);
 	}
 
-	function stepBy(direction: number, modifiers: { shiftKey: boolean; altKey: boolean }) {
+	function stepBy(direction: number, modifiers: Modifiers) {
 		if (isLocked) return;
-		const multiplier = stepMultiplier(modifiers);
-		const base = startingValue(shown, bounds);
-		write(settle(stepTarget(base, direction, step, multiplier, bounds), step, multiplier, bounds));
+		const multiplier = resolveStepMultiplier(modifiers);
+		const base = resolveStartingValue(shown, bounds);
+		write(
+			settle(computeStepTarget(base, direction, step, multiplier, bounds), step, multiplier, bounds)
+		);
 	}
 
-	function handleKeydown(event: KeyboardEvent & { currentTarget: HTMLInputElement }) {
-		onkeydown?.(event);
+	function onkeydown(event: KeyboardEvent & { currentTarget: HTMLInputElement }) {
+		consumerOnkeydown?.(event);
 		const direction = STEP_KEYS[event.key];
 		if (event.defaultPrevented || direction === undefined || isLocked) return;
 
@@ -243,26 +228,12 @@ shows `value` again.
 		stepBy(direction, event);
 	}
 
-	function handleActionClick(event: MouseEvent) {
+	function onactionclick(event: MouseEvent) {
 		if (action?.disabled) return;
 		action?.onclick(event);
 	}
 
-	function swallowNextClick(label: HTMLLabelElement) {
-		const controller = new AbortController();
-		label.addEventListener(
-			'click',
-			(event) => {
-				event.preventDefault();
-				event.stopPropagation();
-			},
-			{ capture: true, once: true, signal: controller.signal }
-		);
-		// The click follows the release in the same task, so one that never comes must not swallow a later click.
-		setTimeout(() => controller.abort());
-	}
-
-	function handleLabelPointerdown(event: PointerEvent & { currentTarget: HTMLLabelElement }) {
+	function onlabelpointerdown(event: PointerEvent & { currentTarget: HTMLLabelElement }) {
 		const label = event.currentTarget;
 		if (event.button !== 0 || isLocked || label.control?.matches(':disabled')) return;
 
@@ -270,39 +241,42 @@ shows `value` again.
 		const pressX = event.clientX;
 		let lastX = pressX;
 		let isScrubbing = false;
-		let accumulated = startingValue(shown, bounds);
+		let accumulated = resolveStartingValue(shown, bounds);
 		const controller = new AbortController();
 		const options = { capture: true, signal: controller.signal };
 
-		function handlePointermove(move: PointerEvent) {
+		function onpointermove(move: PointerEvent) {
 			if (move.pointerId !== pointerId) return;
 			if (!isScrubbing && Math.abs(move.clientX - pressX) < SCRUB_THRESHOLD_PX) return;
 
 			isScrubbing = true;
-			const multiplier = stepMultiplier(move);
+			const multiplier = resolveStepMultiplier(move);
 			accumulated = clamp(accumulated + (move.clientX - lastX) * step * multiplier, bounds);
 			lastX = move.clientX;
 			write(settle(accumulated, step, multiplier, bounds));
 		}
 
-		function handlePointerend(end: PointerEvent) {
+		function onpointerend(end: PointerEvent) {
 			if (end.pointerId !== pointerId) return;
 			controller.abort();
 			if (isScrubbing) swallowNextClick(label);
 		}
 
 		// Window listeners follow the pointer off the label, and attach synchronously so the first move is not missed.
-		window.addEventListener('pointermove', handlePointermove, options);
-		window.addEventListener('pointerup', handlePointerend, options);
-		window.addEventListener('pointercancel', handlePointerend, options);
+		window.addEventListener('pointermove', onpointermove, options);
+		window.addEventListener('pointerup', onpointerend, options);
+		window.addEventListener('pointercancel', onpointerend, options);
 	}
 </script>
 
 {#snippet inputFrame()}
 	<Input.Group class={placementClasses.group}>
+		<!-- Zero width drops the native input's default size, so the floor alone is the field's narrowest value room. The `input` utility zeroes a grouped input's `min-width` from a child selector, which outranks a plain `min-w-*` utility. -->
 		<NumberInput
 			{...restProps}
+			bind:value={() => shown, writeTyped}
 			{id}
+			class="w-0 min-w-(--number-field-value-width)! flex-1"
 			{min}
 			{max}
 			{step}
@@ -310,12 +284,10 @@ shows `value` again.
 			{readonly}
 			state={fieldState}
 			aria-describedby={describedBy}
-			bind:value={() => shown, writeTyped}
-			onkeydown={handleKeydown}
-			oninput={handleInput}
-			onfocus={handleFocus}
-			onblur={handleBlur}
-			class={INPUT_CLASS}
+			{onkeydown}
+			{oninput}
+			{onfocus}
+			{onblur}
 		/>
 		{#if suffix}
 			<span id={suffixId} class="shrink-0 text-subtle-2">{suffix}</span>
@@ -324,28 +296,36 @@ shows `value` again.
 	</Input.Group>
 {/snippet}
 
-<div class={[placementClasses.root, extraClasses]} style:--number-field-value-ch={valueCharacters}>
+<div
+	class={[placementClasses.root, extraClasses]}
+	style:--number-field-value-width="calc({valueCharacters}ch + {CARET_ROOM_PX}px)"
+>
 	<ControlLabel
-		for={id}
 		{label}
+		class={[
+			placementClasses.label,
+			!isLocked &&
+				'cursor-ew-resize touch-none select-none in-disabled:cursor-auto in-disabled:touch-auto in-disabled:select-auto'
+		]}
+		for={id}
 		hint={labelPlacement === 'outside' ? hint : undefined}
 		disabled={Boolean(disabled)}
-		class={[placementClasses.label, !isLocked && SCRUB_CLASSES]}
-		onpointerdown={handleLabelPointerdown}
+		onpointerdown={onlabelpointerdown}
 	/>
 	{#if action}
 		<!-- A `field-row` gives its last child the control column, so the action shares that cell with the frame. -->
-		<div class={ACTION_CELL_CLASS}>
+		<div class="button-group min-w-0 flex-1">
 			{@render inputFrame()}
 			<Tooltip disabled={Boolean(disabled)}>
 				<Tooltip.Trigger class="flex shrink-0">
+					<!-- The tooltip's trigger span is the group's child, so the button squares its own joined corners. -->
 					<button
-						type="button"
 						aria-label={action.label}
-						aria-disabled={action.disabled || undefined}
+						class="icon-button h-auto w-6.5 rounded-s-none button-outline"
+						type="button"
 						{disabled}
-						onclick={handleActionClick}
-						class={ACTION_BUTTON_CLASS}
+						aria-disabled={action.disabled || undefined}
+						onclick={onactionclick}
 					>
 						<Icon icon={action.icon} size="sm" />
 					</button>
@@ -358,6 +338,6 @@ shows `value` again.
 	{/if}
 	<!-- An inset label sits inside the input's left edge, so its hint goes after the input. -->
 	{#if label && hint && labelPlacement === 'inset'}
-		<Hint {label} {hint} descriptionId={hintId} disabled={Boolean(disabled)} class="ml-1" />
+		<Hint {label} class="ml-1" {hint} descriptionId={hintId} disabled={Boolean(disabled)} />
 	{/if}
 </div>

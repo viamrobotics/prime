@@ -21,9 +21,6 @@ Built on [bits-ui `Tooltip`](https://bits-ui.com/docs/components/tooltip).
 	import { Tooltip } from 'bits-ui';
 
 	interface Props {
-		/** Whether the tooltip is showing. Two-way bindable. */
-		open?: boolean;
-
 		/** Milliseconds the pointer rests on the trigger before the tooltip opens. @default 300 */
 		openDelay?: number;
 
@@ -37,6 +34,9 @@ Built on [bits-ui `Tooltip`](https://bits-ui.com/docs/components/tooltip).
 		 * @default true
 		 */
 		interactive?: boolean;
+
+		/** Whether the tooltip is showing. Two-way bindable. */
+		open?: boolean;
 
 		/** The `Tooltip.*` parts. */
 		children?: Snippet;

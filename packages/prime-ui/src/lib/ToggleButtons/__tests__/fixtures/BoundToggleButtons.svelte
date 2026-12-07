@@ -29,8 +29,10 @@
 	<ToggleButtonsItem
 		value="md"
 		disabled={itemDisabled}
-		aria-disabled={itemAriaDisabled ? 'true' : undefined}>Medium</ToggleButtonsItem
+		aria-disabled={itemAriaDisabled ? 'true' : undefined}
 	>
+		Medium
+	</ToggleButtonsItem>
 	<ToggleButtonsItem value="lg">Large</ToggleButtonsItem>
 </ToggleButtonsRoot>
 <span data-testid="owner">{value}</span>

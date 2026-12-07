@@ -37,7 +37,7 @@ The provider has to sit above the consumer, so the two halves are separate files
 
 ### Listing shortcuts
 
-`useKeybindings().bindings` holds every shortcut present right now, in registration order. Group them by `group` and print each with `keybindingParts`, which returns one string per key so each renders as its own `<kbd>`. `useKeybinding` lists a shortcut without running anything, for a key that something else handles.
+`useKeybindings().bindings` holds every shortcut present right now, in registration order. Group them by `group` and print each with `splitKeybinding`, which returns one string per key so each renders as its own `<kbd>`. `useKeybinding` lists a shortcut without running anything, for a key that something else handles.
 
 <Example code={listingSource} title="Listing.svelte">
   <Listing client:visible />
@@ -47,7 +47,7 @@ The provider has to sit above the consumer, so the two halves are separate files
 
 ### Printing a shortcut
 
-`formatKeybinding` prints a shortcut as one string, `⌘⇧Z` on Apple devices and `Ctrl+Shift+Z` elsewhere. Use it where markup does not fit, such as a `title` attribute. `keybindingParts` returns the same keys as an array, for a chip each. `useHotkey` returns the shortcut, so a button's label and its key cannot drift.
+`formatKeybinding` prints a shortcut as one string, `⌘⇧Z` on Apple devices and `Ctrl+Shift+Z` elsewhere. Use it where markup does not fit, such as a `title` attribute. `splitKeybinding` returns the same keys as an array, for a chip each. `useHotkey` returns the shortcut, so a button's label and its key cannot drift.
 
 ## API
 
@@ -59,7 +59,7 @@ The provider has to sit above the consumer, so the two halves are separate files
 | `useHotkey(definition)`          | Registers a shortcut and its `run` for as long as the component is mounted. Returns the shortcut. |
 | `useKeybinding(binding)`         | Lists a shortcut without a handler. Returns the shortcut.                                    |
 | `formatKeybinding(binding)`      | The shortcut as one string.                                                                  |
-| `keybindingParts(binding)`       | The shortcut as an array of printed keys.                                                    |
+| `splitKeybinding(binding)`       | The shortcut as an array of printed keys.                                                    |
 | `formatKey(key)`                 | One key as printed, so `w` reads `W` and `arrowup` reads `↑`.                                |
 
 The registry has `bindings` (every shortcut present), `register(binding, handler?)` (returns the remover), and `matching(press)`.

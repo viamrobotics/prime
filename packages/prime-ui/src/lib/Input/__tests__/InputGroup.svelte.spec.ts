@@ -4,16 +4,22 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 
-import { borderColor, colorOf } from '../../../../test/computed-style.ts';
+import { readBorderColor, resolveBorderColor } from '../../../../test/computed-style.ts';
 import GroupedInput from './fixtures/GroupedInput.svelte';
 
-const pointerDown = (element: Element) => {
+const interactions = {
+	rest: async () => {},
+	hover: ({ group }: Parts) => userEvent.hover(group),
+	focus: ({ input }: Parts) => userEvent.click(input)
+};
+
+type Parts = ReturnType<typeof setup>;
+
+function dispatchPointerDown(element: Element) {
 	const event = new PointerEvent('pointerdown', { bubbles: true, cancelable: true });
 	element.dispatchEvent(event);
 	return event;
-};
-
-const borderOf = (utility: string) => colorOf(utility, 'borderTopColor');
+}
 
 // A base-layer ring on every focused input, as `@tailwindcss/forms` adds.
 function addFormReset() {
@@ -23,15 +29,7 @@ function addFormReset() {
 	onTestFinished(() => style.remove());
 }
 
-type Parts = ReturnType<typeof setup>;
-
-const interactions = {
-	rest: async () => {},
-	hover: ({ group }: Parts) => userEvent.hover(group),
-	focus: ({ input }: Parts) => userEvent.click(input)
-};
-
-const setup = (props: ComponentProps<typeof GroupedInput> = {}) => {
+function setup(props: ComponentProps<typeof GroupedInput> = {}) {
 	const { container } = render(GroupedInput, { props });
 	return {
 		group: container.querySelector<HTMLElement>('[data-testid="group"]')!,
@@ -41,7 +39,7 @@ const setup = (props: ComponentProps<typeof GroupedInput> = {}) => {
 		editable: container.querySelector<HTMLElement>('[data-testid="editable"]')!,
 		roleButton: container.querySelector<HTMLElement>('[data-testid="role-button"]')!
 	};
-};
+}
 
 describe('Input.Group', () => {
 	it('wears the frame itself and leaves the input inside borderless', () => {
@@ -63,7 +61,7 @@ describe('Input.Group', () => {
 		await userEvent.click(suffix);
 
 		expect(document.activeElement).toBe(input);
-		expect(pointerDown(suffix).defaultPrevented, 'pointer-down canceled').toBe(true);
+		expect(dispatchPointerDown(suffix).defaultPrevented, 'pointer-down canceled').toBe(true);
 	});
 
 	it('focuses the input when the group padding is pressed', async () => {
@@ -77,8 +75,8 @@ describe('Input.Group', () => {
 	it('leaves interactive content and the input itself alone', () => {
 		const { input, action } = setup();
 
-		expect(pointerDown(action).defaultPrevented, 'button press passes through').toBe(false);
-		expect(pointerDown(input).defaultPrevented, 'input press passes through').toBe(false);
+		expect(dispatchPointerDown(action).defaultPrevented, 'button press passes through').toBe(false);
+		expect(dispatchPointerDown(input).defaultPrevented, 'input press passes through').toBe(false);
 		expect(document.activeElement).not.toBe(input);
 	});
 
@@ -88,7 +86,7 @@ describe('Input.Group', () => {
 	] as const)('leaves a press on $child alone', ({ part }) => {
 		const parts = setup();
 
-		const event = pointerDown(parts[part]);
+		const event = dispatchPointerDown(parts[part]);
 
 		expect(event.defaultPrevented, 'pointer-down passes through').toBe(false);
 	});
@@ -97,7 +95,7 @@ describe('Input.Group', () => {
 		const onpointerdown = vi.fn((event: PointerEvent) => event.preventDefault());
 		const { input, suffix } = setup({ onpointerdown });
 
-		pointerDown(suffix);
+		dispatchPointerDown(suffix);
 
 		expect(onpointerdown).toHaveBeenCalledOnce();
 		expect(document.activeElement).not.toBe(input);
@@ -113,7 +111,7 @@ describe('Input.Group', () => {
 				'border-transparent'
 			];
 
-			expect(new Set(colors.map(borderOf)).size).toBe(colors.length);
+			expect(new Set(colors.map(resolveBorderColor)).size).toBe(colors.length);
 		});
 
 		it.each([
@@ -172,7 +170,7 @@ describe('Input.Group', () => {
 
 			await interactions[interact](parts);
 
-			expect(borderColor(parts.group)).toBe(borderOf(border));
+			expect(readBorderColor(parts.group)).toBe(resolveBorderColor(border));
 		});
 	});
 

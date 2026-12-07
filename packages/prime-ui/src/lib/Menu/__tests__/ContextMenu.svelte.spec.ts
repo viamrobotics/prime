@@ -2,43 +2,44 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 
+import { addOutsideInput } from '../../../../test/outside-input.ts';
+import { readLog, readOwner } from '../../../../test/readouts.ts';
 import BasicContextMenu from './fixtures/BasicContextMenu.svelte';
 
-const owner = (container: Element) => container.querySelector('[data-testid="owner"]')?.textContent;
-const log = (container: Element) => container.querySelector('[data-testid="log"]')?.textContent;
-const area = (container: Element) => container.querySelector('[data-testid="area"]')!;
-const menu = () => document.querySelector('[role="menu"]');
-
-const rightClick = (container: Element) => {
-	const rect = area(container).getBoundingClientRect();
-	const clientX = rect.left + rect.width / 2;
-	const clientY = rect.top + rect.height / 2;
-	area(container).dispatchEvent(
-		new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX, clientY })
-	);
-	return { clientX, clientY };
-};
-
-const itemLabeled = (label: string) =>
-	[...document.querySelectorAll('[role="menuitem"]')].find(
-		(item) => item.textContent?.trim() === label
-	)!;
-
-afterEach(async () => {
-	if (menu()) await userEvent.keyboard('{Escape}');
-});
-
 const CLOSE_SETTLE_MS = 400;
+
 const POINTER_TOLERANCE_PX = 8;
+
 const IGNORED_OPEN_WAIT_MS = 100;
 
-const addOutsideInput = () => {
-	const input = document.createElement('input');
-	input.setAttribute('aria-label', 'Outside');
-	input.style.cssText = 'position: fixed; right: 0; bottom: 0';
-	document.body.append(input);
-	return input;
-};
+function queryArea(container: Element) {
+	return container.querySelector('[data-testid="area"]')!;
+}
+
+function queryMenu() {
+	return document.querySelector('[role="menu"]');
+}
+
+function rightClick(container: Element) {
+	const rect = queryArea(container).getBoundingClientRect();
+	const clientX = rect.left + rect.width / 2;
+	const clientY = rect.top + rect.height / 2;
+	queryArea(container).dispatchEvent(
+		new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX, clientY })
+	);
+
+	return { clientX, clientY };
+}
+
+function queryLabeledItem(label: string) {
+	return [...document.querySelectorAll('[role="menuitem"]')].find(
+		(item) => item.textContent?.trim() === label
+	)!;
+}
+
+afterEach(async () => {
+	if (queryMenu()) await userEvent.keyboard('{Escape}');
+});
 
 afterEach(() => {
 	document.querySelectorAll('input[aria-label="Outside"]').forEach((input) => input.remove());
@@ -48,12 +49,12 @@ describe('ContextMenu', () => {
 	it('closes on a press outside that does not reach the input, leaving focus on body', async () => {
 		const { container } = render(BasicContextMenu);
 		rightClick(container);
-		await vi.waitFor(() => expect(menu()).not.toBeNull());
+		await vi.waitFor(() => expect(queryMenu()).not.toBeNull());
 		const input = addOutsideInput();
 
 		await userEvent.click(input, { force: true });
 
-		await vi.waitFor(() => expect(menu()).toBeNull());
+		await vi.waitFor(() => expect(queryMenu()).toBeNull());
 		await new Promise((resolve) => setTimeout(resolve, CLOSE_SETTLE_MS));
 		expect(document.activeElement).toBe(document.body);
 	});
@@ -61,17 +62,17 @@ describe('ContextMenu', () => {
 	it('is closed by default', () => {
 		const { container } = render(BasicContextMenu);
 
-		expect(menu()).toBeNull();
-		expect(owner(container)).toBe('false');
+		expect(queryMenu()).toBeNull();
+		expect(readOwner(container)).toBe('false');
 	});
 
 	it('puts one id on the panel', async () => {
 		const { container } = render(BasicContextMenu);
 
 		rightClick(container);
-		await vi.waitFor(() => expect(menu()).not.toBeNull());
+		await vi.waitFor(() => expect(queryMenu()).not.toBeNull());
 
-		const panel = menu()!;
+		const panel = queryMenu()!;
 		expect(panel.id).not.toBe('');
 		expect(document.querySelectorAll(`[id="${panel.id}"]`)).toHaveLength(1);
 	});
@@ -81,8 +82,8 @@ describe('ContextMenu', () => {
 
 		rightClick(container);
 
-		await vi.waitFor(() => expect(menu()).not.toBeNull());
-		expect(owner(container)).toBe('true');
+		await vi.waitFor(() => expect(queryMenu()).not.toBeNull());
+		expect(readOwner(container)).toBe('true');
 	});
 
 	it('opens at the pointer', async () => {
@@ -90,9 +91,9 @@ describe('ContextMenu', () => {
 
 		const { clientX, clientY } = rightClick(container);
 
-		await vi.waitFor(() => expect(menu()).not.toBeNull());
+		await vi.waitFor(() => expect(queryMenu()).not.toBeNull());
 		await vi.waitFor(() => {
-			const rect = menu()!.getBoundingClientRect();
+			const rect = queryMenu()!.getBoundingClientRect();
 			expect(rect.left).toBeGreaterThanOrEqual(clientX);
 			expect(rect.left).toBeLessThanOrEqual(clientX + POINTER_TOLERANCE_PX);
 			expect(rect.top).toBeGreaterThanOrEqual(clientY);
@@ -103,58 +104,58 @@ describe('ContextMenu', () => {
 	it('does not open on a left click', async () => {
 		const { container } = render(BasicContextMenu);
 
-		await userEvent.click(area(container));
+		await userEvent.click(queryArea(container));
 
-		expect(menu()).toBeNull();
-		expect(owner(container)).toBe('false');
+		expect(queryMenu()).toBeNull();
+		expect(readOwner(container)).toBe('false');
 	});
 
 	it('closes on Escape', async () => {
 		const { container } = render(BasicContextMenu);
 		rightClick(container);
-		await vi.waitFor(() => expect(menu()).not.toBeNull());
+		await vi.waitFor(() => expect(queryMenu()).not.toBeNull());
 
 		await userEvent.keyboard('{Escape}');
 
-		await vi.waitFor(() => expect(menu()).toBeNull());
-		expect(owner(container)).toBe('false');
+		await vi.waitFor(() => expect(queryMenu()).toBeNull());
+		expect(readOwner(container)).toBe('false');
 	});
 
 	it('closes on an outside click', async () => {
 		const { container } = render(BasicContextMenu);
 		rightClick(container);
-		await vi.waitFor(() => expect(menu()).not.toBeNull());
+		await vi.waitFor(() => expect(queryMenu()).not.toBeNull());
 
 		const outside = container.querySelector('button')!;
 		for (const type of ['pointerdown', 'pointerup', 'click']) {
 			outside.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true }));
 		}
 
-		await vi.waitFor(() => expect(menu()).toBeNull());
-		expect(owner(container)).toBe('false');
+		await vi.waitFor(() => expect(queryMenu()).toBeNull());
+		expect(readOwner(container)).toBe('false');
 	});
 
 	it('logs and closes when an item is clicked', async () => {
 		const { container } = render(BasicContextMenu);
 		rightClick(container);
-		await vi.waitFor(() => expect(itemLabeled('Copy')).toBeTruthy());
+		await vi.waitFor(() => expect(queryLabeledItem('Copy')).toBeTruthy());
 
-		await userEvent.click(itemLabeled('Copy'));
+		await userEvent.click(queryLabeledItem('Copy'));
 
-		await vi.waitFor(() => expect(menu()).toBeNull());
-		expect(log(container)).toBe('Copy');
-		expect(owner(container)).toBe('false');
+		await vi.waitFor(() => expect(queryMenu()).toBeNull());
+		expect(readLog(container)).toBe('Copy');
+		expect(readOwner(container)).toBe('false');
 	});
 
 	it('activates the first item from the keyboard', async () => {
 		const { container } = render(BasicContextMenu);
 		rightClick(container);
-		await vi.waitFor(() => expect(menu()).not.toBeNull());
+		await vi.waitFor(() => expect(queryMenu()).not.toBeNull());
 
 		await userEvent.keyboard('{ArrowDown}');
 		await userEvent.keyboard('{Enter}');
 
-		await vi.waitFor(() => expect(log(container)).toBe('Copy'));
+		await vi.waitFor(() => expect(readLog(container)).toBe('Copy'));
 	});
 
 	it('ignores right-clicks when disabled', async () => {
@@ -163,7 +164,7 @@ describe('ContextMenu', () => {
 		rightClick(container);
 		await new Promise((resolve) => setTimeout(resolve, IGNORED_OPEN_WAIT_MS));
 
-		expect(menu()).toBeNull();
-		expect(owner(container)).toBe('false');
+		expect(queryMenu()).toBeNull();
+		expect(readOwner(container)).toBe('false');
 	});
 });

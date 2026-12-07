@@ -25,20 +25,20 @@
 	let expanded = $state<string[]>([]);
 	let selected = $state<string[]>([]);
 
-	export function getExpanded() {
+	export function readExpanded() {
 		return $state.snapshot(expanded);
 	}
 
-	export function getSelected() {
+	export function readSelected() {
 		return $state.snapshot(selected);
 	}
 </script>
 
 <Tree
-	aria-label="Lockable"
-	{nodes}
 	bind:expanded
 	bind:selected
+	aria-label="Lockable"
+	{nodes}
 	{selectionMode}
 	getValue={(node) => node.key}
 	getLabel={(node) => node.name}

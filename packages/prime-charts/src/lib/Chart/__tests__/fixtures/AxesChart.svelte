@@ -9,8 +9,8 @@
 		series?: { name: string; points: ChartPoint[]; hidden?: boolean }[];
 		yMin?: number;
 		yMax?: number;
-		xFormat?: (value: Date) => string;
-		yFormat?: (value: number) => string;
+		formatX?: (value: Date) => string;
+		formatY?: (value: number) => string;
 		hasAxes?: boolean;
 		hasYAxis?: boolean;
 		yClass?: ClassValue;
@@ -22,8 +22,8 @@
 		width = 400,
 		height = 200,
 		series = [],
-		xFormat,
-		yFormat,
+		formatX,
+		formatY,
 		hasAxes = true,
 		hasYAxis = true,
 		yClass,
@@ -33,7 +33,7 @@
 	}: Props = $props();
 </script>
 
-<div data-testid="frame" {dir} style:width="{width}px" style:height="{height}px">
+<div style:width="{width}px" style:height="{height}px" {dir} data-testid="frame">
 	<Chart aria-label="Readings" {...bounds} class="flex size-full flex-col">
 		<Chart.Plot class="min-h-0 flex-1">
 			{#each series as entry (entry.name)}
@@ -41,9 +41,9 @@
 			{/each}
 			{#if hasAxes}
 				<Chart.Grid class="grid-part" />
-				<Chart.XAxis format={xFormat} class={['x-part', xClass]} />
+				<Chart.XAxis class={['x-part', xClass]} format={formatX} />
 				{#if hasYAxis}
-					<Chart.YAxis format={yFormat} class={['y-part', yClass]} />
+					<Chart.YAxis class={['y-part', yClass]} format={formatY} />
 				{/if}
 			{/if}
 		</Chart.Plot>

@@ -1,6 +1,6 @@
 import type { Attachment } from 'svelte/attachments';
 
-import { startsInsideDragIgnore } from './drag-ignore.ts';
+import { isDragIgnored } from './ignore-drag.ts';
 
 export const HOLD_TO_DRAG_MS = 250;
 
@@ -10,6 +10,9 @@ const TABS = '[data-tab-pane-id]';
 
 const claimingElements = new WeakSet<Element>();
 const gripElements = new WeakSet<Element>();
+
+// `grip` drags like `immediate` and, like `held`, swallows the click after a press lasting `HOLD_TO_DRAG_MS`.
+export type PressKind = 'ignored' | 'held' | 'immediate' | 'grip';
 
 export const claimPresses: Attachment<Element> = (element) => {
 	claimingElements.add(element);
@@ -21,11 +24,8 @@ export function markAsGrip(element: Element): () => void {
 	return () => gripElements.delete(element);
 }
 
-// `grip` drags like `immediate` and, like `held`, swallows the click after a press lasting `HOLD_TO_DRAG_MS`.
-export type PressKind = 'ignored' | 'held' | 'immediate' | 'grip';
-
 export function classifyPress(event: Event, boundary: Element): PressKind {
-	if (startsInsideDragIgnore(event)) return 'ignored';
+	if (isDragIgnored(event)) return 'ignored';
 
 	const path = event.composedPath();
 	const insideBoundary = path

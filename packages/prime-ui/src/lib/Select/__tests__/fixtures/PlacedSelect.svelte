@@ -18,7 +18,7 @@
 			<Select.Content {...placement}>
 				<Select.Viewport>
 					{#each items as item (item.value)}
-						<Select.Item value={item.value} label={item.label} />
+						<Select.Item label={item.label} value={item.value} />
 					{/each}
 				</Select.Viewport>
 			</Select.Content>

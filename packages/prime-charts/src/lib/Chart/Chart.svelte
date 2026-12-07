@@ -7,8 +7,8 @@ The root is a native `figure` and has no layout of its own. It requires an `aria
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
-	import { provideChart } from './context.svelte.ts';
-	import { defaultTimeFormat, defaultValueFormat } from './formats.ts';
+	import { provideChart } from './useChart.svelte.ts';
+	import { formatTimeByDefault, formatValueByDefault } from './formats.ts';
 	import { summarizeFigure } from './summary.ts';
 	import type { ChartScale } from './scale.ts';
 
@@ -72,20 +72,20 @@ The root is a native `figure` and has no layout of its own. It requires an `aria
 			xMax,
 			yMin,
 			yMax,
-			formatTime: chart.axisFormats.x ?? defaultTimeFormat,
-			formatValue: chart.axisFormats.y ?? defaultValueFormat
+			formatTime: chart.axisFormatters.x ?? formatTimeByDefault,
+			formatValue: chart.axisFormatters.y ?? formatValueByDefault
 		})
 	);
 </script>
 
 <figure
 	{...rest}
+	class={className}
 	aria-describedby={hasOwnDescription ? rest['aria-describedby'] : summaryId}
 	aria-busy={loading || undefined}
-	class={className}
 >
 	{#if !hasOwnDescription}
-		<p id={summaryId} data-part="summary" class="sr-only">{summary}</p>
+		<p id={summaryId} class="sr-only" data-part="summary">{summary}</p>
 	{/if}
 	{@render children?.()}
 </figure>

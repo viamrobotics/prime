@@ -17,7 +17,7 @@
 			<Select.Items />
 			<Select.Group>
 				<Select.GroupHeading>Extras</Select.GroupHeading>
-				<Select.Item value="scale" label="Scale" />
+				<Select.Item label="Scale" value="scale" />
 			</Select.Group>
 		</Select.Viewport>
 		<Select.ScrollDownButton />

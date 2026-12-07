@@ -10,11 +10,10 @@ A read-only block of highlighted code with a copy button.
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 
-	import { mdiCheck, mdiContentCopy } from '@mdi/js';
-
 	import type { CodeSnippetLanguage } from './language.ts';
 
 	import Icon from '../Icon/Icon.svelte';
+	import { COPIED_MS, COPY_STATES } from './code-snippet.ts';
 	import { highlight } from './highlight.ts';
 
 	interface Props extends HTMLAttributes<HTMLElement> {
@@ -31,8 +30,6 @@ A read-only block of highlighted code with a copy button.
 		caption?: Snippet;
 	}
 
-	const COPIED_MS = 2000;
-
 	const {
 		code,
 		language,
@@ -44,29 +41,24 @@ A read-only block of highlighted code with a copy button.
 
 	const captionId = $props.id();
 
-	const COPY_STATES = {
-		idle: { label: 'Copy code', icon: mdiContentCopy, status: '' },
-		copied: { label: 'Copied', icon: mdiCheck, status: 'Copied' },
-		failed: { label: 'Copy failed', icon: mdiContentCopy, status: 'Copy failed' }
-	} as const;
-
 	let copyState = $state<keyof typeof COPY_STATES>('idle');
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let pre = $state<HTMLPreElement>();
 	let isOverflowing = $state(false);
 
-	const copy = async () => {
+	async function copy() {
 		try {
 			await navigator.clipboard.writeText(code);
 			copyState = 'copied';
 		} catch {
 			copyState = 'failed';
 		}
+
 		clearTimeout(timer);
 		timer = setTimeout(() => {
 			copyState = 'idle';
 		}, COPIED_MS);
-	};
+	}
 
 	$effect(() => () => clearTimeout(timer));
 
@@ -77,9 +69,10 @@ A read-only block of highlighted code with a copy button.
 		void html;
 		if (!pre || wrapLines) return;
 		const element = pre;
-		const measure = () => {
+		function measure() {
 			isOverflowing = element.scrollWidth > element.clientWidth;
-		};
+		}
+
 		measure();
 		const observer = new ResizeObserver(measure);
 		observer.observe(element);
@@ -110,14 +103,14 @@ A read-only block of highlighted code with a copy button.
 				scrollRegion.tabindex === 0 && 'focus-ring'
 			]}><code>{@html html}</code></pre>
 		<button
-			type="button"
-			class="absolute top-1 right-1 icon-button"
 			aria-label={COPY_STATES[copyState].label}
+			class="absolute top-1 right-1 icon-button"
+			type="button"
 			onclick={copy}
 		>
 			<Icon icon={COPY_STATES[copyState].icon} />
 		</button>
-		<span role="status" class="sr-only">{COPY_STATES[copyState].status}</span>
+		<span class="sr-only" role="status">{COPY_STATES[copyState].status}</span>
 	</div>
 	{#if caption}
 		<figcaption id={captionId}>{@render caption()}</figcaption>

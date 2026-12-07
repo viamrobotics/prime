@@ -52,13 +52,13 @@ A dense container for a tool panel's controls, with an optional visible `title`.
 
 <div
 	{...restProps}
-	role="group"
-	aria-labelledby={title ? titleId : ariaLabelledby}
 	aria-label={title ? undefined : ariaLabel}
+	aria-labelledby={title ? titleId : ariaLabelledby}
 	class={[
 		'field-grid gap-y-1 rounded-sm border border-light bg-light p-2 text-default',
 		extraClasses
 	]}
+	role="group"
 >
 	{#if title}
 		<span id={titleId} class="min-h-6 text-xs font-semibold">{title}</span>

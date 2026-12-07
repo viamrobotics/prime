@@ -8,7 +8,9 @@ Headless tree view for Svelte 5. The package owns behavior and accessibility: ke
 - `src/lib/Tree/tree-node-state.ts`: `TreeNodeState`, the `node` snippet's second argument. Type only.
 - `src/lib/Tree/branch-click.ts`: `TreeBranchClick`, what a click or Enter on a branch row does. Type only.
 - `src/lib/Tree/Tree.svelte`: the root. It renders the `role="tree"` element and takes `nodes`, the accessors, `bind:expanded`, `bind:selected`, `selectionMode`, `branchClick`, the `node` snippet, and an optional `children` snippet that renders the root rows itself. It drops a disabled node from each selection and expansion change before the change reaches the binding, unless the binding already held it.
-- `src/lib/Tree/useTree.svelte.ts`: the two contexts. `provideTree` carries the machine api, the `node` snippet, and `branchClick` from the root to the parts, and `provideTreeNode` carries one node, its index path, its sibling count, and its state from `TreeNodeRow` to the parts inside its snippet.
+- `src/lib/Tree/tree-collection.ts`: `buildTreeCollection`, which turns `nodes` and the accessors into the zag collection under one shared root node.
+- `src/lib/Tree/accessible-name.ts`: `AccessibleName`, the union that makes `Tree` require `aria-label` or `aria-labelledby`.
+- `src/lib/Tree/useTree.svelte.ts`: the two contexts. `provideTree` carries the machine api, the `node` snippet, and `branchClick` from the root to the parts, and `provideTreeNode` carries one node, its index path, its sibling count, and its state from `TreeNodeRow` to the parts inside its snippet. Both take a thunk per value and build the getters themselves.
 - `src/lib/Tree/disabled-node.ts`: marks a row disabled and drops its click and activation keys. zag reads `disabled` off the node object, so a node disabled only through `isDisabled` gets its state, `aria-disabled`, and guards here.
 - `src/lib/Tree/select-all.ts`: recognizes Ctrl+A and Meta+A outside an editable element. `Tree` selects every node on it in multiple mode, collapsed ones included, as the WAI-ARIA tree pattern specifies.
 - `src/lib/Tree/omit-keys.ts`: copies a props object without the named keys. `Tree` drops zag's tree name and `Item` drops zag's `aria-current` with it before the consumer's attributes merge, because zag's `mergeProps` skips a later `undefined`.
@@ -18,7 +20,7 @@ Headless tree view for Svelte 5. The package owns behavior and accessibility: ke
 - `src/lib/Tree/tree.ts`: builds the compound `Tree` export from the root and its parts.
 - `src/lib/index.ts`: the public exports.
 - `src/lib/**/__tests__/`: the specs, excluded from the published package.
-- `test/`: shared test infrastructure, never published. `tailwind.css` is the stylesheet the fixtures import, `nodes.ts` holds the shared node data, and `fixtures/` holds the wrapper components specs render.
+- `test/`: shared test infrastructure, never published. `tailwind.css` is the stylesheet the fixtures import, `nodes.ts` holds the shared node data, `locators.ts` holds the row queries several specs share, and `fixtures/` holds the wrapper components specs render.
 - The demos live on the package's page in [docs](../../docs/), under `src/content/docs/packages/prime-tree/`. Run `pnpm --filter @viamrobotics/prime-docs dev` to see them against this package's source.
 - `styles.css`: the consumer's Tailwind entry. It imports the tokens and points Tailwind at `dist`.
 

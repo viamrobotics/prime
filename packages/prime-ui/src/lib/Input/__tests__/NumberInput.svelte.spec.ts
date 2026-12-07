@@ -3,13 +3,12 @@ import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 
 import '../../../../test/tailwind.css';
+import { queryInput } from '../../../../test/locators.ts';
+import { readOwner } from '../../../../test/readouts.ts';
 import NumberInput from '../NumberInput.svelte';
 import BoundNumberInput from './fixtures/BoundNumberInput.svelte';
 import ControlledNumberInput from './fixtures/ControlledNumberInput.svelte';
 import UndefinedNumberInput from './fixtures/UndefinedNumberInput.svelte';
-
-const input = (container: Element) => container.querySelector('input')!;
-const owner = (container: Element) => container.querySelector('[data-testid="owner"]')?.textContent;
 
 describe('NumberInput', () => {
 	it('renders one frame holding one number input carrying its value', () => {
@@ -17,8 +16,8 @@ describe('NumberInput', () => {
 
 		expect(container.children).toHaveLength(1);
 		expect(container.querySelectorAll('input')).toHaveLength(1);
-		expect(input(container).type).toBe('number');
-		expect(input(container).value).toBe('5');
+		expect(queryInput(container).type).toBe('number');
+		expect(queryInput(container).value).toBe('5');
 	});
 
 	it('takes its width on the frame from a consumer class', () => {
@@ -37,8 +36,8 @@ describe('NumberInput', () => {
 		({ state, dataState, invalid }) => {
 			const { container } = render(NumberInput, { props: { 'aria-label': 'Quantity', state } });
 
-			expect(input(container).getAttribute('data-field-state')).toBe(dataState);
-			expect(input(container).getAttribute('aria-invalid')).toBe(invalid);
+			expect(queryInput(container).getAttribute('data-field-state')).toBe(dataState);
+			expect(queryInput(container).getAttribute('aria-invalid')).toBe(invalid);
 		}
 	);
 
@@ -47,7 +46,7 @@ describe('NumberInput', () => {
 			props: { 'aria-label': 'Quantity', disabled: true }
 		});
 
-		expect(input(container).disabled, 'native disabled attribute').toBe(true);
+		expect(queryInput(container).disabled, 'native disabled attribute').toBe(true);
 	});
 
 	it('forwards min, max, and a numeric step', () => {
@@ -55,9 +54,9 @@ describe('NumberInput', () => {
 			props: { 'aria-label': 'Quantity', min: 0, max: 10, step: 2 }
 		});
 
-		expect(input(container).min).toBe('0');
-		expect(input(container).max).toBe('10');
-		expect(input(container).step).toBe('2');
+		expect(queryInput(container).min).toBe('0');
+		expect(queryInput(container).max).toBe('10');
+		expect(queryInput(container).step).toBe('2');
 	});
 
 	it('forwards step="any" so a decimal passes constraint validation', () => {
@@ -65,34 +64,34 @@ describe('NumberInput', () => {
 			props: { 'aria-label': 'Quantity', step: 'any', value: 0.125 }
 		});
 
-		expect(input(container).step).toBe('any');
-		expect(input(container).validity.stepMismatch, 'no step mismatch').toBe(false);
+		expect(queryInput(container).step).toBe('any');
+		expect(queryInput(container).validity.stepMismatch, 'no step mismatch').toBe(false);
 	});
 
 	it("two-way: the input shows the owner's number", () => {
 		const { container } = render(BoundNumberInput);
 
-		expect(input(container).value).toBe('3');
+		expect(queryInput(container).value).toBe('3');
 	});
 
 	it('two-way: typing writes a number, not a string, to the owner', async () => {
 		const { container } = render(BoundNumberInput);
 
-		await userEvent.fill(input(container), '42');
+		await userEvent.fill(queryInput(container), '42');
 
-		expect(owner(container)).toBe('42');
+		expect(readOwner(container)).toBe('42');
 	});
 
 	it('two-way: typing updates an owner that starts undefined, and clearing binds undefined, not NaN or an empty string', async () => {
 		const { container } = render(UndefinedNumberInput);
 
-		await userEvent.click(input(container));
+		await userEvent.click(queryInput(container));
 		await userEvent.keyboard('42');
-		expect(owner(container), 'after typing').toBe('42');
+		expect(readOwner(container), 'after typing').toBe('42');
 
 		await userEvent.keyboard('{Backspace}{Backspace}');
-		await vi.waitFor(() => expect(input(container).value).toBe(''));
-		expect(owner(container), 'after clearing').toBe('undefined');
+		await vi.waitFor(() => expect(queryInput(container).value).toBe(''));
+		expect(readOwner(container), 'after clearing').toBe('undefined');
 	});
 
 	it.each([
@@ -101,10 +100,10 @@ describe('NumberInput', () => {
 	])('controlled: a function-binding setter $mode typing', async ({ accept, shown }) => {
 		const { container } = render(ControlledNumberInput, { props: { accept } });
 
-		await userEvent.click(input(container));
+		await userEvent.click(queryInput(container));
 		await userEvent.keyboard('7');
 
-		expect(input(container).value).toBe(shown);
-		expect(owner(container)).toBe(shown);
+		expect(queryInput(container).value).toBe(shown);
+		expect(readOwner(container)).toBe(shown);
 	});
 });

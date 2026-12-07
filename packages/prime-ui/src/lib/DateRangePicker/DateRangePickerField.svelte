@@ -26,8 +26,8 @@ The border darkens while the calendar is open.
 
 	import { accessibleNameWarning } from '../accessible-name-warning.ts';
 	import { FieldStates, type FieldState } from '../Field/state.ts';
-	import { controlName, useField } from '../Field/useField.svelte.ts';
-	import { useDateRangePicker, useDateRangePickerFrame } from './useDateRangePicker.svelte.ts';
+	import { resolveControlName, useField } from '../Field/useField.svelte.ts';
+	import { useDateRangePicker, useDateRangePickerFrame } from './useDateRangePicker.ts';
 
 	interface Props extends HTMLAttributes<HTMLDivElement> {
 		/** Element id. `null` is not accepted. */
@@ -49,7 +49,7 @@ The border darkens while the calendar is open.
 	}: Props = $props();
 
 	const field = useField();
-	const name = $derived(controlName(field, { ariaLabel, ariaLabelledBy }));
+	const name = $derived(resolveControlName(field, { ariaLabel, ariaLabelledBy }));
 	const picker = useDateRangePicker();
 	const frame = useDateRangePickerFrame();
 	const frameProps = $derived(frame?.() ?? {});
@@ -60,13 +60,13 @@ The border darkens while the calendar is open.
 	});
 
 	// bits-ui marks a segment invalid only for a date outside the bounds, and never required.
-	const segmentState = (part: string) => {
+	function resolveSegmentState(part: string) {
 		if (part === 'literal') return {};
 		return {
 			'aria-invalid': currentState === FieldStates.Error || undefined,
 			'aria-required': picker?.required || undefined
 		};
-	};
+	}
 </script>
 
 {#snippet dateSegments(type: 'start' | 'end')}
@@ -74,7 +74,7 @@ The border darkens while the calendar is open.
 		{#snippet child({ props, segments })}
 			<span {...props} class="flex items-center">
 				{#each segments as { part, value }, index (index)}
-					<DateRangePicker.Segment {part} class="date-segment" {...segmentState(part)}>
+					<DateRangePicker.Segment class="date-segment" {part} {...resolveSegmentState(part)}>
 						{value}
 					</DateRangePicker.Segment>
 				{/each}
@@ -89,16 +89,16 @@ The border darkens while the calendar is open.
 	id={id ?? field?.controlId ?? (frameProps.id as string | undefined)}
 	aria-label={name['aria-label']}
 	aria-labelledby={name['aria-labelledby']}
+	class={['date-field input', extraClasses]}
 	aria-describedby={describedBy ?? field?.describedBy}
 	aria-invalid={currentState === FieldStates.Error ||
 		frameProps['data-invalid'] !== undefined ||
 		undefined}
-	data-field-state={currentState === FieldStates.None ? undefined : currentState}
 	aria-disabled={picker?.disabled || undefined}
+	data-field-state={currentState === FieldStates.None ? undefined : currentState}
 	data-disabled={picker?.disabled ? '' : undefined}
 	data-readonly={picker?.readonly ? '' : undefined}
 	data-state={openState}
-	class={['date-field input', extraClasses]}
 	{@attach accessibleNameWarning('DateRangePicker.Field')}
 >
 	{@render dateSegments('start')}
