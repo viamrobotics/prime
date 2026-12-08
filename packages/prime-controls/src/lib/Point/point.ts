@@ -8,6 +8,13 @@ export const REQUIRED_AXES = new Set<PointAxis>(['x', 'y']);
 export type PointAxis = 'x' | 'y' | 'z' | 'w';
 
 /**
+ * How a `Point` decides where its axes stack. `'content'` measures the axes and stacks them where
+ * they stop fitting one row. `'manual'` measures nothing, and the classes in `axesClass` lay the
+ * row out.
+ */
+export type PointStacking = 'content' | 'manual';
+
+/**
  * A 2D, 3D, or 4D vector. `Point` renders one field for `x` and `y`, plus one for each of `z` and
  * `w` that is defined.
  */

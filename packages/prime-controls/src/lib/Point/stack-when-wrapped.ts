@@ -1,7 +1,7 @@
 /**
  * Sets `data-stacked` on the element after `sentinel` while that row's children wrap onto more
  * than one line, so any wrap stacks them all. The sentinel must have no height, so stacking never
- * resizes what the observer watches. Returns the cleanup.
+ * resizes what the observer watches. Returns the cleanup, which also clears `data-stacked`.
  */
 export function stackWhenWrapped(sentinel: HTMLElement) {
 	const row = sentinel.nextElementSibling as HTMLElement;
@@ -22,5 +22,6 @@ export function stackWhenWrapped(sentinel: HTMLElement) {
 		resizes.disconnect();
 		contents.disconnect();
 		document.fonts.removeEventListener('loadingdone', restack);
+		row.removeAttribute('data-stacked');
 	};
 }
