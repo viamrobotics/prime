@@ -26,7 +26,7 @@ import themeToggleSource from "./ThemeToggleDemo.svelte?raw";
 
 <Steps>
 
-1. Install the package alongside Tailwind:
+1. Install the package alongside its `tailwindcss` peer (`>=4 <5`):
 
    <Tabs syncKey="pkg">
      <TabItem label="pnpm">
@@ -53,18 +53,24 @@ import themeToggleSource from "./ThemeToggleDemo.svelte?raw";
 
    <Code code="@import '@viamrobotics/tailwind-config';" lang="css" />
 
-3. (Optional) Load the variable fonts by adding a side-effect import in your app's entry point:
-
-   <Code code="import '@viamrobotics/tailwind-config/fonts';" lang="ts" />
-
-4. (Optional) Enable the dark theme by importing it _after_ the base config:
-
-   <Code
-     code={`@import '@viamrobotics/tailwind-config';\n@import '@viamrobotics/tailwind-config/dark';`}
-     lang="css"
-   />
-
 </Steps>
+
+## Usage
+
+Token utilities work in any markup once the stylesheet is imported. Colors, borders, and dark mode all come from the theme.
+
+<Code
+  code={`<div class="rounded-sm border border-light bg-white p-4 text-gray-9">
+  <span class="rounded-sm bg-info-light px-2 text-info-dark">Info</span>
+</div>`}
+  lang="html"
+/>
+
+## Fonts
+
+Load the variable fonts by adding a side-effect import in your app's entry point:
+
+<Code code="import '@viamrobotics/tailwind-config/fonts';" lang="ts" />
 
 ## What it ships
 
@@ -86,6 +92,13 @@ Every color, text, and font token the `@theme {}` block defines, rendered with t
 <TokenGallery />
 
 ## Dark theme scoping
+
+The optional dark theme is a second import, placed _after_ the base config:
+
+<Code
+  code={`@import '@viamrobotics/tailwind-config';\n@import '@viamrobotics/tailwind-config/dark';`}
+  lang="css"
+/>
 
 The optional dark theme reassigns the `--color-*` tokens under a `.dark` ancestor, so utilities adapt with no markup changes. The four `--color-pixel-*` illustration colors keep their light values. A `.light` ancestor forces light mode, and the class wins over `prefers-color-scheme`. The button flips the `dark` class on the box itself, not on the page.
 

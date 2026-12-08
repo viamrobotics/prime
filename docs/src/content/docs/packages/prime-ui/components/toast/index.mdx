@@ -3,7 +3,7 @@ title: Toast
 description: A brief confirmation of an action the user just took, stacked at the edge of the viewport.
 ---
 
-import { Code } from "@astrojs/starlight/components";
+import { Aside, Code } from "@astrojs/starlight/components";
 import ComponentIntro from "@docs/doc/ComponentIntro.astro";
 import Example from "@docs/doc/Example.astro";
 import KeyboardTable from "@docs/doc/KeyboardTable.astro";
@@ -28,9 +28,9 @@ import placementSource from "./Placement.svelte?raw";
 - Hovering the region or focusing a toast holds every timer.
 - <kbd>Escape</kbd> dismisses the focused toast.
 
-## Toast or notification?
-
+<Aside type="tip">
 A toast confirms an action the user just took, such as `Saved` or `Copied`. It is one short line and it goes away on its own. Something that happened to the user, such as a failure, a lost connection, or long-running work, belongs in a [notification](../notify/), which carries a title and may persist.
+</Aside>
 
 ## Anatomy
 

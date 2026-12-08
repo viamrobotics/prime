@@ -3,7 +3,7 @@ title: Notify
 description: Notifications for something that happened to the user, stacked as banners that may persist.
 ---
 
-import { Code } from "@astrojs/starlight/components";
+import { Aside, Code } from "@astrojs/starlight/components";
 import ComponentIntro from "@docs/doc/ComponentIntro.astro";
 import Example from "@docs/doc/Example.astro";
 import KeyboardTable from "@docs/doc/KeyboardTable.astro";
@@ -34,9 +34,9 @@ import withActionsSource from "./WithActions.svelte?raw";
 - `persist: true` keeps a notification until the user dismisses it.
 - `update` turns a pending notification into its result.
 
-## Toast or notification?
-
+<Aside type="tip">
 A notification reports something that happened to the user, such as a failure, a lost connection, or long-running work. It carries a title and may persist. A [toast](../toast/) confirms an action the user just took, such as `Saved` or `Copied`, and goes away on its own.
+</Aside>
 
 ## Anatomy
 
