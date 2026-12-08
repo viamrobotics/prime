@@ -956,17 +956,14 @@ describe('Point manual stacking', () => {
 			props: { value: three, min: -99_999_999_999, max: 99_999_999_999 }
 		},
 		{ name: 'four axes', axes: 4, props: { value: four } }
-	])(
-		"stacks $name below the consumer's width and rows them above it",
-		async ({ axes, props }) => {
-			const { measureLayoutAt } = await renderManual(props);
+	])("stacks $name below the consumer's width and rows them above it", async ({ axes, props }) => {
+		const { measureLayoutAt } = await renderManual(props);
 
-			const below = (await measureLayoutAt(BELOW_STACK_PX)).rows;
-			const above = (await measureLayoutAt(ABOVE_STACK_PX)).rows;
+		const below = (await measureLayoutAt(BELOW_STACK_PX)).rows;
+		const above = (await measureLayoutAt(ABOVE_STACK_PX)).rows;
 
-			expect({ below, above }).toStrictEqual({ below: axes, above: 1 });
-		}
-	);
+		expect({ below, above }).toStrictEqual({ below: axes, above: 1 });
+	});
 
 	it('keeps one row that overflows when the content is wider than the box', async () => {
 		const { container, measureLayoutAt } = await renderManual({
