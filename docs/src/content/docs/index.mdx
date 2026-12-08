@@ -1,68 +1,22 @@
 ---
 title: Viam Prime
-description: Component libraries and design system documentation for Viam apps.
+description: Viam's design system as npm packages, from design tokens to Svelte 5 components.
 template: splash
 hero:
   title: Viam Prime
-  tagline: Component libraries and design system documentation for Viam apps.
+  tagline: Viam's design system as npm packages, from design tokens to Svelte 5 components.
   actions:
-    - text: Explore prime-ui
-      link: ./packages/prime-ui/
+    - text: Get started
+      link: ./packages/prime-ui/#installation
       icon: right-arrow
       variant: primary
-    - text: Browse the components
-      link: ./packages/prime-ui/components/field/
-      icon: right-arrow
 ---
 
-import { Card } from "@astrojs/starlight/components";
-import CardStack from "@docs/CardStack.astro";
+import MigrationCallout from "@docs/landing/MigrationCallout.astro";
+import PackageGrid from "@docs/landing/PackageGrid.astro";
 
-Prime is Viam's design-system implementation: a set of npm packages that share design tokens (`@viamrobotics/tailwind-config`) and ship Svelte 5 components on top of them (`@viamrobotics/prime-ui`). This site documents what's available, with live demos and usage recipes for each package.
+`@viamrobotics/tailwind-config` holds the design tokens and fonts. `@viamrobotics/prime-ui` builds the atomic components on them. Each remaining package is one larger component with a specific job, such as split panes, a tree view, or a map.
 
-## Packages
+<PackageGrid />
 
-<CardStack>
-  <Card title="@viamrobotics/prime-ui" icon="seti:svelte">
-    Viam's Svelte 5 component library. See the [package
-    docs](./packages/prime-ui/) for installation, or the [component
-    pages](./packages/prime-ui/components/field/) for live demos and usage.
-  </Card>
-  <Card title="@viamrobotics/prime-panes" icon="seti:svelte">
-    Resizable, rearrangeable split-pane layouts for Svelte 5. See the [package
-    docs](./packages/prime-panes/) for usage and a migration guide.
-  </Card>
-  <Card title="@viamrobotics/prime-tree" icon="seti:svelte">
-    Headless tree view for Svelte 5. The package owns behavior and
-    accessibility, and you own every row. See the [package
-    docs](./packages/prime-tree/) for usage and the snippet contract.
-  </Card>
-  <Card title="@viamrobotics/prime-controls" icon="seti:svelte">
-    Compact realtime controls for Svelte 5 tool panels: number fields, vectors,
-    and sliders, grouped by panels, folders, and tabs. See the [package
-    docs](./packages/prime-controls/) for usage and live demos.
-  </Card>
-  <Card title="@viamrobotics/prime-editor" icon="seti:svelte">
-    A CodeMirror 6 code editor for Svelte 5, themed with Viam's code tokens,
-    with a diff view. See the [package docs](./packages/prime-editor/) for usage
-    and live demos.
-  </Card>
-  <Card title="@viamrobotics/prime-charts" icon="seti:svelte">
-    Svelte 5 charts built on LayerCake, themed with Viam's tokens. See the
-    [package docs](./packages/prime-charts/) for usage and a live demo.
-  </Card>
-  <Card title="@viamrobotics/prime-map" icon="seti:svelte">
-    MapLibre maps for Svelte 5, with markers, map controls, and an optional
-    Three.js bridge. See the [package docs](./packages/prime-map/) for usage and
-    a live demo.
-  </Card>
-  <Card title="@viamrobotics/tailwind-config" icon="seti:css">
-    Shared Tailwind CSS v4 design tokens and fonts. See the [package
-    docs](./packages/tailwind-config/) for usage and token references.
-  </Card>
-  <Card title="@viamrobotics/tweakpane-config" icon="seti:json">
-    Viam-themed preset for
-    [`svelte-tweakpane-ui`](https://kitschpatrol.com/svelte-tweakpane-ui). See
-    the [package docs](./packages/tweakpane-config/) for usage.
-  </Card>
-</CardStack>
+<MigrationCallout />

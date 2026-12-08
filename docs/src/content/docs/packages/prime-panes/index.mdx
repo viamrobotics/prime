@@ -32,7 +32,7 @@ import floatsSource from "./Floats.svelte?raw";
 import Nested from "./Nested.svelte";
 import nestedSource from "./Nested.svelte?raw";
 
-<ComponentIntro name="panes" collection="prime-panes" />
+`@viamrobotics/prime-panes` renders a layout of resizable, rearrangeable panes for Svelte 5, as a tree that the package owns, and leaves the markup of every pane to you.
 
 <Aside type="caution">
   The public API is unstable until 1.0. Expect breaking changes in minor
@@ -52,7 +52,7 @@ import nestedSource from "./Nested.svelte?raw";
 
 <Steps>
 
-1. Install the package and its peers. The `svelte` peer is `^5.29.0` because the pane controls are attachments. `@viamrobotics/tailwind-config` comes with the package as a dependency, and installing it directly as well gives your own classes the same tokens.
+1. Install the package and its peers. The `svelte` peer is `^5.29.0` because the pane controls are attachments, and `@zag-js/splitter`, `@zag-js/floating-panel`, and `@zag-js/svelte` are each `^1.46.0`. `@viamrobotics/tailwind-config` comes with the package as a dependency, and installing it directly as well gives your own classes the same tokens.
 
    <Tabs syncKey="pkg">
      <TabItem label="pnpm">
@@ -692,11 +692,84 @@ A `Panes` can render inside a pane of another `Panes`. A component that owns its
 
 The inner view does not stop events from propagating. Your own listeners on the outer view, including its `onkeydown`, `onfocusout`, and `onpointerdown`, still receive every event. Pane ids need to be unique only within one view. A pane cannot move from one view to the other.
 
+### Persisting a layout
+
+The setter of a function binding is the place to save. This recipe stores the layout through a `save` callback you supply, such as a request to a server or a write to local storage.
+
+- A structural change (swap, move, add, or remove) saves immediately.
+- A resize saves after a short pause, because a drag produces many changes.
+- A user without write permission never saves.
+
+To tell the two apart, compare the previous and next trees while ignoring `ratio`. A resize changes nothing else.
+
+```svelte
+<script lang="ts">
+  import { Panes } from "@viamrobotics/prime-panes";
+  import type { LayoutNode } from "@viamrobotics/prime-panes";
+
+  interface PaneData {
+    title: string;
+  }
+
+  type Layout = LayoutNode<PaneData> | undefined;
+
+  interface Props {
+    initial: Layout;
+    canWrite: boolean;
+    save: (layout: Layout) => void;
+  }
+
+  const { initial, canWrite, save }: Props = $props();
+
+  let layout = $state<Layout>(initial);
+
+  let resizeTimer: ReturnType<typeof setTimeout> | undefined;
+
+  function saveAfterResize(next: Layout) {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => save(next), 200);
+  }
+
+  const withoutRatios = (tree: Layout) =>
+    JSON.stringify(tree, (key, value) => (key === "ratio" ? undefined : value));
+
+  function propose(next: Layout) {
+    const resized = withoutRatios(layout) === withoutRatios(next);
+    layout = next;
+
+    if (!canWrite) return;
+
+    if (resized) {
+      saveAfterResize(next);
+    } else {
+      clearTimeout(resizeTimer);
+      save(next);
+    }
+  }
+</script>
+
+<Panes bind:layout={() => layout, propose} class="h-screen">
+  {#snippet pane(node)}...{/snippet}
+</Panes>
+```
+
+The structural save cancels a pending resize save first, because the structural tree already holds the latest ratios. The check serializes both trees without any `ratio` field, so pane `data` has to be JSON-serializable, as it is when you store the layout. A change to pane `data`, such as through `updatePaneData`, therefore counts as structural and saves at once.
+
 ### States
 
 Each frame is a live view. The empty view renders its `empty` snippet. The stacked view shows its active pane under a tab strip. The floated view draws a window over its base pane. In the move-mode view, activate a grip to start move mode, which turns every other pane into a destination.
 
 <PanesShowcase client:visible />
+
+## Limitations
+
+- A stack holds panes only. It cannot hold a split or another stack.
+- A swipe that starts on a drag trigger, tab, or grip drags instead of scrolling while `reorderable` is true.
+- Resizing needs a pointer drag on the divider or the separator's arrow keys. It has no click-only path.
+- Escape cancels move mode only while focus is inside the view.
+- Edge buttons crowd in panes narrower than about 72px.
+- Switching browser windows during move mode cancels it.
+- While a divider is dragged, the cursor for the whole page is set by a stylesheet that the splitter injects. That stylesheet takes no `nonce`. Under a strict Content Security Policy it is blocked, so the global resize cursor does not change during a drag. The divider itself still resizes.
 
 ## Styling
 
@@ -794,11 +867,13 @@ With focus on a window itself, not on a control inside it:
 
 ## API
 
+<ComponentIntro name="panes" collection="prime-panes" />
+
 <PropsTable name="panes" collection="prime-panes" />
 
 <PartsDoc name="panes" collection="prime-panes" />
 
-## Layout types
+### Layout types
 
 The layout types are exported from the package root. They are types only, so they carry no runtime code.
 
@@ -816,7 +891,7 @@ The layout types are exported from the package root. They are types only, so the
 | `PaneState`          | The `pane` snippet's second argument. See [The pane snippet](#the-pane-snippet).        |
 | `DragPreview<TData>` | The argument of the `dragPreview` snippet. See [The drag preview](#the-drag-preview).   |
 
-## Tree operations
+### Tree operations
 
 The operations behind the drops are exported, so your own controls can change the layout the same way. Each one is a pure function that takes the root and returns a new root. None of them mutates its input.
 
@@ -861,76 +936,3 @@ The other operations are stack-aware too.
 - `updatePaneData` and `addPaneToUpperRight` treat a stack as one slot or find a pane inside it.
 
 Every operation except `addPaneToUpperRight` returns `undefined` for an `undefined` root.
-
-## Persisting a layout
-
-The setter of a function binding is the place to save. This recipe stores the layout through a `save` callback you supply, such as a request to a server or a write to local storage.
-
-- A structural change (swap, move, add, or remove) saves immediately.
-- A resize saves after a short pause, because a drag produces many changes.
-- A user without write permission never saves.
-
-To tell the two apart, compare the previous and next trees while ignoring `ratio`. A resize changes nothing else.
-
-```svelte
-<script lang="ts">
-  import { Panes } from "@viamrobotics/prime-panes";
-  import type { LayoutNode } from "@viamrobotics/prime-panes";
-
-  interface PaneData {
-    title: string;
-  }
-
-  type Layout = LayoutNode<PaneData> | undefined;
-
-  interface Props {
-    initial: Layout;
-    canWrite: boolean;
-    save: (layout: Layout) => void;
-  }
-
-  const { initial, canWrite, save }: Props = $props();
-
-  let layout = $state<Layout>(initial);
-
-  let resizeTimer: ReturnType<typeof setTimeout> | undefined;
-
-  function saveAfterResize(next: Layout) {
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => save(next), 200);
-  }
-
-  const withoutRatios = (tree: Layout) =>
-    JSON.stringify(tree, (key, value) => (key === "ratio" ? undefined : value));
-
-  function propose(next: Layout) {
-    const resized = withoutRatios(layout) === withoutRatios(next);
-    layout = next;
-
-    if (!canWrite) return;
-
-    if (resized) {
-      saveAfterResize(next);
-    } else {
-      clearTimeout(resizeTimer);
-      save(next);
-    }
-  }
-</script>
-
-<Panes bind:layout={() => layout, propose} class="h-screen">
-  {#snippet pane(node)}...{/snippet}
-</Panes>
-```
-
-The structural save cancels a pending resize save first, because the structural tree already holds the latest ratios. The check serializes both trees without any `ratio` field, so pane `data` has to be JSON-serializable, as it is when you store the layout. A change to pane `data`, such as through `updatePaneData`, therefore counts as structural and saves at once.
-
-## Limitations
-
-- A stack holds panes only. It cannot hold a split or another stack.
-- A swipe that starts on a drag trigger, tab, or grip drags instead of scrolling while `reorderable` is true.
-- Resizing needs a pointer drag on the divider or the separator's arrow keys. It has no click-only path.
-- Escape cancels move mode only while focus is inside the view.
-- Edge buttons crowd in panes narrower than about 72px.
-- Switching browser windows during move mode cancels it.
-- While a divider is dragged, the cursor for the whole page is set by a stylesheet that the splitter injects. That stylesheet takes no `nonce`. Under a strict Content Security Policy it is blocked, so the global resize cursor does not change during a drag. The divider itself still resizes.

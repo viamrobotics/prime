@@ -1,0 +1,68 @@
+---
+title: Tabs
+description: Tabs at tool panel scale, switching between groups of controls.
+sidebar:
+  order: 12
+---
+
+import ComponentIntro from "@docs/doc/ComponentIntro.astro"
+import Example from "@docs/doc/Example.astro"
+import KeyboardTable from "@docs/doc/KeyboardTable.astro"
+import PartsDoc from "@docs/doc/PartsDoc.astro"
+import PropsTable from "@docs/doc/PropsTable.astro"
+
+import TabsModes from "./TabsModes.svelte"
+import tabsModesSource from "./TabsModes.svelte?raw"
+
+<ComponentIntro name="tabs" collection="prime-controls" />
+
+<TabsModes client:visible />
+
+- Wraps the prime-ui parts, so the props and the keyboard behavior are prime-ui's.
+- `bind:value` holds the selected tab.
+- Each `Tabs.Content` shows while its `value` is selected.
+
+## Anatomy
+
+```svelte
+<Tabs>
+  <Tabs.List>
+    <Tabs.Trigger />
+  </Tabs.List>
+  <Tabs.Content />
+</Tabs>
+```
+
+## Usage
+
+### Switching groups of controls
+
+Give `Tabs.List` a visible `label`, an `aria-label`, or an `aria-labelledby`.
+
+<Example code={tabsModesSource} title="TabsModes.svelte">
+  <TabsModes client:visible />
+</Example>
+
+## Styling
+
+`class` lands on the root, `Tabs.List`, `Tabs.Trigger`, or `Tabs.Content` that takes it. The root is a flex column, and `Tabs.Content` is one too, each with a small gap. bits-ui sets `data-orientation` on the root, the list, and each trigger, `data-state` and `data-value` on each trigger and content, and `data-disabled` on a disabled trigger.
+
+## Keyboard
+
+Focus moves with the arrow keys and selects the tab, since the activation mode is automatic.
+
+<KeyboardTable
+  bindings={[
+    { keys: "ArrowLeft / ArrowRight", action: "Moves focus to the previous or next tab and selects it, wrapping around." },
+    { keys: "Home / End", action: "Moves focus to the first or last tab and selects it." },
+    { keys: "Enter / Space", action: "Selects the focused tab." },
+    { keys: "Alt + Shift + ArrowLeft / ArrowRight", action: "Moves the focused tab one place left or right, when the list is `reorderable`." },
+    { keys: "Delete", action: "Closes the focused tab, when the list is `closable`." },
+  ]}
+/>
+
+## API
+
+<PropsTable name="tabs" collection="prime-controls" />
+
+<PartsDoc name="tabs" collection="prime-controls" />

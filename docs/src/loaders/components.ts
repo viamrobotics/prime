@@ -41,7 +41,8 @@ interface Root {
 
 /**
  * How a doc-block link to a sibling `.svelte` file is rewritten. `pages` targets one
- * docs page per root, as prime-ui's component pages are laid out. `anchors` targets
+ * docs page per root, as the component pages of prime-ui and prime-controls are laid
+ * out, each a sibling folder of the page that links. `anchors` targets
  * headings on one page, for a package documented on a single page: the root's `## API`
  * heading and each part's `PartsDoc` heading.
  */

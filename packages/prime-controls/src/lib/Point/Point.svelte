@@ -1,7 +1,7 @@
 <!--
 @component
 A 2D, 3D, or 4D vector as one [`NumberField`](../NumberField/NumberField.svelte) per axis. It binds
-a [`PointValue`](./point.ts) and renders `x` and `y`, plus `z` and `w` when they are defined. The
+a `PointValue` and renders `x` and `y`, plus `z` and `w` when they are defined. The
 axes share one row while each has room for its value, suffix, and action, and stack one a row in a
 narrower box. Where that happens follows the content's width, which varies by platform and by font.
 Set `stacking="manual"` to turn the measuring off and lay the row out with `axesClass`, such as a

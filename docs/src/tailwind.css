@@ -54,15 +54,6 @@
   --sl-color-accent-high: #c2dcff;
 }
 
-/* Hero action buttons: smaller padding, sharper corners, smaller text, closer to
-   Viam's prime button sizing than nova's default rounded-xl px-6 py-3. */
-.hero .actions a {
-  padding: 0.5rem 1rem;
-  border-radius: 0.125rem;
-  font-size: 0.875rem;
-  font-weight: 500;
-}
-
 /* Sidebar group labels keep their weight but take the link size, so a package with
    sub-pages does not read as a heading over the pages beside it. */
 #starlight__sidebar .group-label .large {

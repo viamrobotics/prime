@@ -41,22 +41,6 @@ import statesSource from "./States.svelte?raw";
 - Bounds you set on either axis, or leave to the data.
 - Keyboard navigation of the points and a live region that announces the active point.
 
-## Anatomy
-
-```svelte
-<Chart>
-  <Chart.Plot>
-    <Chart.Grid />
-    <Chart.XAxis />
-    <Chart.YAxis />
-    <Chart.Line />
-    <Chart.Tooltip />
-  </Chart.Plot>
-  <Chart.Legend />
-  <Chart.Table />
-</Chart>
-```
-
 ## Installation
 
 <Steps>
@@ -92,6 +76,22 @@ import statesSource from "./States.svelte?raw";
    ```
 
 </Steps>
+
+## Anatomy
+
+```svelte
+<Chart>
+  <Chart.Plot>
+    <Chart.Grid />
+    <Chart.XAxis />
+    <Chart.YAxis />
+    <Chart.Line />
+    <Chart.Tooltip />
+  </Chart.Plot>
+  <Chart.Legend />
+  <Chart.Table />
+</Chart>
+```
 
 ## Usage
 
@@ -147,14 +147,6 @@ Each axis sizes its gutter to its labels, so two charts with different y labels 
   <Stacked client:visible />
 </Example>
 
-### States
-
-`empty` replaces the plot when no series has a point, and defaults to the text "No data". `loading` lays an overlay on the plot and keeps the last lines underneath. Loading wins over the empty state. A `loading` prop on a line shows its loading mark in the legend.
-
-<Example code={statesSource} title="States.svelte">
-  <States client:visible />
-</Example>
-
 ### Screen readers
 
 The figure carries a visually hidden summary, linked through `aria-describedby`. It lists the visible series and the ranges of time and values, such as `Series: cell-01 (°), cell-02 (°). Time: Jan 1, 2026, 12:00:00 AM to Jan 1, 2026, 6:00:00 AM. Values: 12 to 48.`, with the series labeled as the legend labels them and each end formatted with the axis formats, then the tooltip defaults. An empty chart reads `No data.` and a chart with every series hidden reads `Every series is hidden.` Pass your own `aria-describedby` to `Chart` and it replaces the summary, which then does not render.
@@ -163,6 +155,14 @@ The figure carries a visually hidden summary, linked through `aria-describedby`.
 
 <Example code={dataTableSource} title="DataTable.svelte">
   <DataTable client:visible />
+</Example>
+
+### States
+
+`empty` replaces the plot when no series has a point, and defaults to the text "No data". `loading` lays an overlay on the plot and keeps the last lines underneath. Loading wins over the empty state. A `loading` prop on a line shows its loading mark in the legend.
+
+<Example code={statesSource} title="States.svelte">
+  <States client:visible />
 </Example>
 
 ## Styling

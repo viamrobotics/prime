@@ -77,6 +77,16 @@ Pass `description` to show a line of text under an item's label. The radio's acc
 
 <RadioGroupShowcase client:visible />
 
+## Events
+
+Each `RadioGroup.Item` is a real `<button>`, so `onfocus`, `onblur`, `onclick`, and `onkeydown` on an item land on it. For the whole group, use `onfocusin` and `onfocusout` on `RadioGroup`, as on a native `<fieldset>`. The reason is in [State & binding](../state/).
+
+```svelte
+<RadioGroup bind:value onfocusout={() => (touched = true)}>
+```
+
+No `change` event fires, since no native control changes. React to the value with `$effect` or a function binding, as described in [State & binding](../state/).
+
 ## Styling
 
 `class` on `RadioGroup` lands on the group `<div>`, which is `flex` with `flex-col` or `flex-row` by orientation, so add the gap you want. `class` on `RadioGroup.Item` lands on the item button, or on the wrapper `<div>` when the item has a `description` or `details`. bits-ui sets these data attributes for Tailwind variants.
@@ -104,16 +114,6 @@ Focus moves between items, and moving focus with the arrow keys also selects the
     { keys: "Space", action: "Selects the focused item." },
   ]}
 />
-
-## Events
-
-Each `RadioGroup.Item` is a real `<button>`, so `onfocus`, `onblur`, `onclick`, and `onkeydown` on an item land on it. For the whole group, use `onfocusin` and `onfocusout` on `RadioGroup`, as on a native `<fieldset>`. The reason is in [State & binding](../state/).
-
-```svelte
-<RadioGroup bind:value onfocusout={() => (touched = true)}>
-```
-
-No `change` event fires, since no native control changes. React to the value with `$effect` or a function binding, as described in [State & binding](../state/).
 
 ## API
 
