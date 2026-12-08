@@ -44,6 +44,16 @@ const three = { x: SIX_CHARACTERS, y: SIX_CHARACTERS, z: SIX_CHARACTERS };
 
 const four = { ...three, w: SIX_CHARACTERS };
 
+const MANUAL_STACK_PX = 400;
+
+const MANUAL_AXES_CLASS = 'flex-col @min-[400px]:flex-row';
+
+const MARGIN_PX = 32;
+
+const BELOW_STACK_PX = MANUAL_STACK_PX - MARGIN_PX;
+
+const ABOVE_STACK_PX = MANUAL_STACK_PX + MARGIN_PX;
+
 type ControlledOptions = Pick<ComponentProps<typeof Point>, 'labels' | 'axes'> & {
 	initial?: PointValue;
 	shouldAccept?: boolean;
@@ -172,6 +182,15 @@ async function renderRow(props: LayoutProps) {
 	const width = await measureNarrowestRowWidth(rendered.measureLayoutAt);
 	await rendered.measureLayoutAt(width);
 	return { ...rendered, width };
+}
+
+function renderManual(props: LayoutProps) {
+	return renderPoint({
+		class: '@container',
+		stacking: 'manual',
+		axesClass: MANUAL_AXES_CLASS,
+		...props
+	});
 }
 
 function renderOrientation() {
@@ -917,5 +936,116 @@ describe('Point row layout', () => {
 		await waitForLayout();
 
 		expect(measureLayout()).toStrictEqual({ rows: 3, clipped: 0 });
+	});
+});
+
+describe('Point manual stacking', () => {
+	it.each<{ name: string; axes: number; props: LayoutProps }>([
+		{ name: 'three bare axes', axes: 3, props: { value: three } },
+		{ name: 'a short suffix', axes: 3, props: { value: three, suffix: 'mm' } },
+		{ name: 'a long suffix', axes: 3, props: { value: three, suffix: 'millimeters/s' } },
+		{ name: 'actions', axes: 3, props: { value: three, resolveAction: resetAction } },
+		{
+			name: 'a long suffix and actions',
+			axes: 3,
+			props: { value: three, suffix: 'millimeters/s', resolveAction: resetAction }
+		},
+		{
+			name: 'twelve characters of value room',
+			axes: 3,
+			props: { value: three, min: -99_999_999_999, max: 99_999_999_999 }
+		},
+		{ name: 'four axes', axes: 4, props: { value: four } }
+	])("stacks $name below the consumer's width and rows them above it", async ({ axes, props }) => {
+		const { measureLayoutAt } = await renderManual(props);
+
+		const below = (await measureLayoutAt(BELOW_STACK_PX)).rows;
+		const above = (await measureLayoutAt(ABOVE_STACK_PX)).rows;
+
+		expect({ below, above }).toStrictEqual({ below: axes, above: 1 });
+	});
+
+	it('keeps one row that overflows when the content is wider than the box', async () => {
+		const { container, measureLayoutAt } = await renderManual({
+			value: three,
+			suffix: 'millimeters/s',
+			resolveAction: resetAction
+		});
+		const axes = container.querySelector('[data-point-axes]')!;
+
+		const { rows } = await measureLayoutAt(ABOVE_STACK_PX);
+
+		expect({ rows, overflows: axes.scrollWidth > axes.clientWidth }).toStrictEqual({
+			rows: 1,
+			overflows: true
+		});
+	});
+
+	it('never sets data-stacked or wraps the row', async () => {
+		const { container, measureLayoutAt } = await renderManual({ value: three });
+		const axes = container.querySelector('[data-point-axes]')!;
+
+		await measureLayoutAt(BELOW_STACK_PX);
+
+		expect({
+			stacked: axes.hasAttribute('data-stacked'),
+			wrap: getComputedStyle(axes).flexWrap
+		}).toStrictEqual({ stacked: false, wrap: 'nowrap' });
+	});
+
+	it('keeps one row at any width without axesClass', async () => {
+		const { measureLayoutAt } = await renderPoint({ value: four, stacking: 'manual' });
+
+		expect((await measureLayoutAt(100)).rows).toBe(1);
+	});
+
+	it.each([
+		{ name: 'stacked', width: BELOW_STACK_PX, rows: 4 },
+		{ name: 'in one row', width: ABOVE_STACK_PX, rows: 1 }
+	])('keeps the axes $name when w becomes defined', async ({ width, rows }) => {
+		const { rerender, measureLayout, measureLayoutAt } = await renderManual({ value: three });
+		await measureLayoutAt(width);
+
+		await rerender({ value: four });
+		await waitForLayout();
+
+		expect(measureLayout().rows).toBe(rows);
+	});
+
+	it.each([
+		{ name: 'stacked', width: BELOW_STACK_PX, rows: 3 },
+		{ name: 'in one row', width: ABOVE_STACK_PX, rows: 1 }
+	])('keeps the axes $name with details under them', async ({ width, rows }) => {
+		await usePublicSans();
+		const { container } = render(PointWithDetails, {
+			props: {
+				label: 'Position',
+				value: three,
+				messageAxis: 'y',
+				class: '@container',
+				stacking: 'manual',
+				axesClass: MANUAL_AXES_CLASS
+			}
+		});
+		const axes = container.querySelector('[data-point-axes]')!;
+		container.querySelector<HTMLElement>('[role="group"]')!.style.width = `${width}px`;
+		await waitForLayout();
+
+		const tops = new Set([...axes.children].map((column) => column.getBoundingClientRect().top));
+
+		expect(tops.size).toBe(rows);
+	});
+
+	it('returns to measuring when stacking goes back to content', async () => {
+		const { rerender, measureLayout, measureLayoutAt } = await renderPoint({
+			value: three,
+			stacking: 'manual'
+		});
+		await measureLayoutAt(100);
+
+		await rerender({ stacking: 'content' });
+		await waitForLayout();
+
+		expect(measureLayout().rows).toBe(3);
 	});
 });

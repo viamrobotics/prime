@@ -3,8 +3,10 @@
 A 2D, 3D, or 4D vector as one [`NumberField`](../NumberField/NumberField.svelte) per axis. It binds
 a [`PointValue`](./point.ts) and renders `x` and `y`, plus `z` and `w` when they are defined. The
 axes share one row while each has room for its value, suffix, and action, and stack one a row in a
-narrower box. Each axis reserves six characters of value, or the longest value of its `min` and `max`
-when both are set. Editing one axis writes a new object with that axis changed and every other axis
+narrower box. Where that happens follows the content's width, which varies by platform and by font.
+Set `stacking="manual"` to turn the measuring off and lay the row out with `axesClass`, such as a
+container query at a width the consumer names. Each axis reserves six characters of value, or the
+longest value of its `min` and `max` when both are set. Editing one axis writes a new object with that axis changed and every other axis
 as it was. Clearing an axis writes nothing, unless `axes` sets `clearable` for it, which writes that
 axis as `undefined`. Its field stays empty while it is being typed in and shows the axis's number
 again on blur. An `undefined` axis listed in `axes` renders empty with that axis's `placeholder`,
@@ -30,6 +32,7 @@ which shows a value that differs across a selection.
 		AXES,
 		type PointAxis,
 		type PointAxisOptions,
+		type PointStacking,
 		type PointValue,
 		REQUIRED_AXES
 	} from './point.ts';
@@ -84,8 +87,23 @@ which shows a value that differs across a selection.
 		/** Disable every axis. */
 		disabled?: boolean;
 
+		/**
+		 * How the axes decide where to stack. `'content'` measures them and stacks them one a row
+		 * where they stop fitting one row, a width that varies by platform and by font. `'manual'`
+		 * measures nothing: the axes are one row that never wraps, and `axesClass` lays it out.
+		 * @default 'content'
+		 */
+		stacking?: PointStacking;
+
 		/** Classes for the root `role="group"` element. */
 		class?: ClassValue;
+
+		/**
+		 * Classes for the row that holds the axes, a `flex` box with a gap. With
+		 * `stacking="manual"` they decide where the axes stack, such as `flex-col @md:flex-row`
+		 * inside a container the consumer declares. `Point` declares no container of its own.
+		 */
+		axesClass?: ClassValue;
 
 		/**
 		 * The vector. `x` and `y` always render, and `z` and `w` render when defined or listed in
@@ -122,6 +140,8 @@ which shows a value that differs across a selection.
 		axes,
 		disabled,
 		class: extraClasses,
+		stacking = 'content',
+		axesClass,
 		value = $bindable(),
 		details,
 		resolveAction,
@@ -164,8 +184,17 @@ which shows a value that differs across a selection.
 			</span>
 		{/if}
 	{/if}
-	<div class="pointer-events-none absolute inset-x-0 top-0 h-0" {@attach stackWhenWrapped}></div>
-	<div class="flex flex-wrap gap-1 data-stacked:flex-col data-stacked:flex-nowrap" data-point-axes>
+	{#if stacking === 'content'}
+		<div class="pointer-events-none absolute inset-x-0 top-0 h-0" {@attach stackWhenWrapped}></div>
+	{/if}
+	<div
+		class={[
+			'flex gap-1',
+			stacking === 'content' && 'flex-wrap data-stacked:flex-col data-stacked:flex-nowrap',
+			axesClass
+		]}
+		data-point-axes
+	>
 		{#each shownAxes as axis (axis)}
 			<div class="flex flex-1 flex-col gap-1">
 				<NumberField

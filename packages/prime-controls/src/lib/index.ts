@@ -6,7 +6,7 @@ export { default as NumberField } from './NumberField/NumberField.svelte';
 export type { NumberFieldAction } from './NumberField/number-field-action.ts';
 export { default as Panel } from './Panel/Panel.svelte';
 export { default as Point } from './Point/Point.svelte';
-export type { PointAxis, PointAxisOptions, PointValue } from './Point/point.ts';
+export type { PointAxis, PointAxisOptions, PointStacking, PointValue } from './Point/point.ts';
 export { Select } from './Select/select.ts';
 export { default as Slider } from './Slider/Slider.svelte';
 export { Tabs } from './Tabs/tabs.ts';
