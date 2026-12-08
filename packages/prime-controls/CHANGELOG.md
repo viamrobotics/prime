@@ -1,5 +1,10 @@
 # @viamrobotics/prime-controls
 
+## 0.13.0
+### Minor Changes
+
+- 5e1999e: `Point` takes `stacking="manual"` and `axesClass`, so a consumer sets the width where its axes stack.
+
 ## 0.12.0
 ### Minor Changes
 
