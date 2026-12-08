@@ -10,6 +10,7 @@
 
 	interface Props {
 		unmountsHidden?: boolean;
+		unmountWhenHidden?: (pane: PaneNode<PaneData>) => boolean;
 		isAccepting?: boolean;
 		hasCustomTab?: boolean;
 		hasTriggers?: boolean;
@@ -29,6 +30,7 @@
 
 	const {
 		unmountsHidden = false,
+		unmountWhenHidden = () => unmountsHidden,
 		isAccepting = true,
 		hasCustomTab = false,
 		hasTriggers = false,
@@ -98,7 +100,7 @@
 			}
 		}
 		class="size-full"
-		unmountWhenHidden={() => unmountsHidden}
+		{unmountWhenHidden}
 		{reorderable}
 		paneLabel={(node) => node.data.label}
 	>

@@ -19,6 +19,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+	vi.restoreAllMocks();
 	if (hydrated) unmount(hydrated);
 	hydrated = undefined;
 	container.remove();

@@ -11,7 +11,7 @@ import { createMoveMode } from './move-mode.svelte.ts';
 import type { PanesMoveMode } from './move-mode.svelte.ts';
 import { createPaneHosts } from './pane-hosts.ts';
 import type { PaneHosts } from './pane-hosts.ts';
-import { isPaneShown, locatePanes } from './pane-location.ts';
+import { keepUnchangedLocations, listMountedIds, locatePanes } from './pane-location.ts';
 import type { PaneLocation } from './pane-location.ts';
 import type { PaneState } from './pane-state.ts';
 import { createRegistry } from './registry.ts';
@@ -30,8 +30,8 @@ interface PanesContext<TData> {
 	readonly hosts: PaneHosts;
 	/** Every pane in the layout, by id. */
 	readonly locations: ReadonlyMap<string, PaneLocation<TData>>;
-	/** Whether the pane at `location` renders: shown, or hidden in a stack and kept mounted. */
-	isMounted: (location: PaneLocation<TData>) => boolean;
+	/** The ids of the panes that render: shown, or hidden in a stack and kept mounted. */
+	readonly mountedIds: ReadonlySet<string>;
 	readonly drag: PanesDrag<TData>;
 	readonly move: PanesMoveMode<TData>;
 	update: (transform: (root: LayoutNode<TData>) => LayoutNode<TData> | undefined) => boolean;
@@ -66,7 +66,11 @@ export function providePanes<TData>({
 }: PanesOptions<TData>): PanesContext<TData> {
 	const registry = createRegistry();
 	const hosts = createPaneHosts();
-	const locations = $derived(locatePanes(layout.get()));
+	let previousLocations: ReadonlyMap<string, PaneLocation<TData>> = locatePanes(undefined);
+	const locations = $derived.by(
+		() => (previousLocations = keepUnchangedLocations(previousLocations, locatePanes(layout.get())))
+	);
+	const mountedIds = $derived(listMountedIds(locations, unmountWhenHidden()));
 	const shared = { registry, layout: layout.get, reorderable, paneLabel, update };
 	const move = createMoveMode(shared);
 	const drag = createDrag({
@@ -110,7 +114,9 @@ export function providePanes<TData>({
 		get locations() {
 			return locations;
 		},
-		isMounted: (location) => isPaneShown(location) || !unmountWhenHidden()(location.node),
+		get mountedIds() {
+			return mountedIds;
+		},
 		drag,
 		move,
 		update,

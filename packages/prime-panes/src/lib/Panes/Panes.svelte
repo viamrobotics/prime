@@ -124,7 +124,9 @@ The root has no default size, display, or styling. Size it with a `class`, or it
 
 	// A frame's element only holds its pane while the pane is parked, and an each block moving it then would take the pane out of the page.
 	const mountedPanes = $derived.by(() => {
-		const mounted = [...context.locations.values()].filter(context.isMounted);
+		const mounted = [...context.locations.values()].filter(({ node }) =>
+			context.mountedIds.has(node.id)
+		);
 		const byId = new Map(mounted.map(({ node }) => [node.id, node]));
 		seenPaneIds = orderByFirstSeen(
 			seenPaneIds,
@@ -165,7 +167,10 @@ The root has no default size, display, or styling. Size it with a `class`, or it
 
 		// Removing the focused element, such as a menu item that starts the move, also reports focus going nowhere. Whether the element is still in the page tells the two apart.
 		const lost = event.target;
+		const root = event.currentTarget;
 		queueMicrotask(() => {
+			// A pane that moved without `moveBefore` loses focus for a moment and gets it back.
+			if (isInSameRoot(document.activeElement, root)) return;
 			if (lost.isConnected) {
 				context.move.abandon();
 			} else {

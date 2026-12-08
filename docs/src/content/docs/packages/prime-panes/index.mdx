@@ -181,7 +181,7 @@ The values of `PaneState` are reactive, so markup that reads them updates in pla
 
 Each value also appears as an attribute on the pane's wrapper. Use the attribute to restyle, and the argument when markup or logic depends on the state. In a stack, the tabs can stand in for the pane's title.
 
-A pane's content mounts once and stays mounted while the pane is in the layout. Moving, swapping, stacking, floating, docking, and reordering move its elements instead of rendering it again, so its state survives: a canvas keeps its rendering context, a tree keeps its expanded nodes, and a scroll container keeps its offset. Where the browser supports `moveBefore`, focus and an iframe's document survive too. Elsewhere a move reloads an iframe and drops focus.
+A pane's content mounts once and stays mounted while the pane is in the layout. Moving, swapping, stacking, floating, docking, and reordering move its elements instead of rendering it again, so its state survives: a canvas keeps its rendering context, a tree keeps its expanded nodes, and a scroll container keeps its offset. Focus survives too. Where the browser supports `moveBefore`, so do an iframe's document and running animations. Elsewhere a move reloads an iframe.
 
 ```svelte
 {#snippet pane(node, state)}

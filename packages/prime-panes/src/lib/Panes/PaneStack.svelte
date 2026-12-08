@@ -19,12 +19,7 @@
 	// Reordering tabs leaves the slots in place, since moving one would take its pane out of the page.
 	const mountedPanes = $derived.by(() => {
 		const byId = new Map(node.panes.map((pane) => [pane.id, pane]));
-		const mountedIds = node.panes
-			.filter((pane) => {
-				const location = context.locations.get(pane.id);
-				return location !== undefined && context.isMounted(location);
-			})
-			.map((pane) => pane.id);
+		const mountedIds = node.panes.map((pane) => pane.id).filter((id) => context.mountedIds.has(id));
 
 		seenIds = orderByFirstSeen(seenIds, mountedIds);
 		return seenIds.map((id) => byId.get(id)!);
@@ -36,6 +31,6 @@
 <div class="relative size-full min-h-0 min-w-0">
 	{#each mountedPanes as pane (pane.id)}
 		{@const isActive = pane.id === shownId}
-		<PaneSlot node={pane} hidden={!isActive} inert={!isActive} data-stack-pane={pane.id} />
+		<PaneSlot node={pane} isHidden={!isActive} data-stack-pane={pane.id} />
 	{/each}
 </div>

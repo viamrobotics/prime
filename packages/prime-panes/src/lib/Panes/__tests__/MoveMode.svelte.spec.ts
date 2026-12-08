@@ -29,6 +29,7 @@ import {
 import BoundPanes from '../../../../test/fixtures/BoundPanes.svelte';
 import ControlledPanes from '../../../../test/fixtures/ControlledPanes.svelte';
 import ExternalChangePanes from '../../../../test/fixtures/ExternalChangePanes.svelte';
+import { withoutMoveBefore } from '../../../../test/without-move-before.ts';
 import PanePartsPanes from '../../../../test/fixtures/PanePartsPanes.svelte';
 import SinglePanePanes from '../../../../test/fixtures/SinglePanePanes.svelte';
 import type { LayoutNode } from '../../layout.ts';
@@ -458,6 +459,17 @@ describe('Panes move mode: the moving pane changes underneath the move', () => {
 
 		await expect.poll(() => queryDestinations('Camera').elements()).toHaveLength(DESTINATION_COUNT);
 		expect(queryMoveTrigger('Camera').element(), 'the trigger remounted').toBe(original);
+		await expect.element(page.getByMovingPane()).toHaveFocus();
+	});
+
+	it('keeps the move and focus on the moving pane when it relocates in a browser without moveBefore', async () => {
+		withoutMoveBefore();
+		const { component } = render(ExternalChangePanes);
+		await startMoveWithKeyboard('Camera');
+
+		component.relocateCamera();
+
+		await expect.poll(() => queryDestinations('Camera').elements()).toHaveLength(DESTINATION_COUNT);
 		await expect.element(page.getByMovingPane()).toHaveFocus();
 	});
 

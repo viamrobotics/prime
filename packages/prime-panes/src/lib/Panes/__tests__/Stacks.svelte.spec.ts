@@ -1,9 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 import type { Locator } from 'vitest/browser';
 
-import { camA, camB, camC, cameraRow, cameras } from '../../../../test/layouts.ts';
+import { camA, camB, camC, cameraRow, cameras, expectSplit } from '../../../../test/layouts.ts';
 import { queryTab } from '../../../../test/locators.ts';
 import type { PaneData } from '../../../../test/layouts.ts';
 import type { LayoutNode } from '../../layout.ts';
@@ -63,6 +63,19 @@ describe('stack rendering', () => {
 
 		await expect.element(queryNote('Camera B')).toBeVisible();
 		await expect.element(queryNote('Camera B')).toHaveValue('kept');
+	});
+
+	it('asks unmountWhenHidden nothing again when a split resizes', async () => {
+		const unmountWhenHidden = vi.fn(() => false);
+		const { component } = render(StackPanes, { unmountWhenHidden });
+		await expect.element(queryNote('Camera A')).toBeVisible();
+		page.getByRole('separator').first().element().focus();
+		unmountWhenHidden.mockClear();
+
+		await userEvent.keyboard('{ArrowRight}');
+
+		await expect.poll(() => expectSplit(component.readLayout()).ratio).not.toBe(cameraRow.ratio);
+		expect(unmountWhenHidden).not.toHaveBeenCalled();
 	});
 
 	it('mounts the newly active pane and unmounts the old one on selection with unmountWhenHidden', async () => {

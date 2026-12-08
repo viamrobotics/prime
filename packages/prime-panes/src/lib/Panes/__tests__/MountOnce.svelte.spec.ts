@@ -5,9 +5,10 @@ import { page } from 'vitest/browser';
 import { ids } from '../../../../test/layouts.ts';
 import type { PaneData } from '../../../../test/layouts.ts';
 import MountCountPanes from '../../../../test/fixtures/MountCountPanes.svelte';
+import { withoutMoveBefore } from '../../../../test/without-move-before.ts';
 import { floatPane } from '../../FloatPanes/float-tree.ts';
 import type { LayoutNode } from '../../layout.ts';
-import { movePane, reorderPane, selectPane, stackPanes, swapPanes } from '../../tree.ts';
+import { movePane, moveStack, reorderPane, selectPane, stackPanes, swapPanes } from '../../tree.ts';
 
 type Transform = (root: LayoutNode<PaneData> | undefined) => LayoutNode<PaneData> | undefined;
 
@@ -78,6 +79,52 @@ describe('Panes: pane content across rearrangements', () => {
 		component.apply(floatCamera);
 
 		await expect.element(queryNote('Camera')).toBeVisible();
+		expect(scroller.element().scrollTop).toBe(120);
+	});
+
+	it('keeps the scroll position of a hidden tab when its stack moves', async () => {
+		const { component } = render(MountCountPanes);
+		component.apply(stackCamera);
+		component.apply((root) => selectPane(root, ids.mycam));
+		const scroller = page.getByScroller(ids.mycam);
+		await expect.element(scroller).toBeVisible();
+		scroller.element().scrollTop = 120;
+		component.apply((root) => selectPane(root, ids.mytimeseries));
+
+		component.apply((root) => moveStack(root, 'stacked', ids.mycam2, 'row', 'second', 'moved'));
+
+		component.apply((root) => selectPane(root, ids.mycam));
+		await expect.element(scroller).toBeVisible();
+		expect(scroller.element().scrollTop).toBe(120);
+	});
+
+	it('keeps the scroll position of a pane that floats in a browser without moveBefore', async () => {
+		withoutMoveBefore();
+		const { component } = render(MountCountPanes);
+		const scroller = page.getByScroller(ids.mycam);
+		await expect.element(scroller).toBeVisible();
+		scroller.element().scrollTop = 120;
+
+		component.apply(floatCamera);
+
+		await expect.element(queryNote('Camera')).toBeVisible();
+		expect(scroller.element().scrollTop).toBe(120);
+	});
+
+	it('keeps the scroll position of a hidden tab when its stack moves in a browser without moveBefore', async () => {
+		withoutMoveBefore();
+		const { component } = render(MountCountPanes);
+		component.apply(stackCamera);
+		component.apply((root) => selectPane(root, ids.mycam));
+		const scroller = page.getByScroller(ids.mycam);
+		await expect.element(scroller).toBeVisible();
+		scroller.element().scrollTop = 120;
+		component.apply((root) => selectPane(root, ids.mytimeseries));
+
+		component.apply((root) => moveStack(root, 'stacked', ids.mycam2, 'row', 'second', 'moved'));
+
+		component.apply((root) => selectPane(root, ids.mycam));
+		await expect.element(scroller).toBeVisible();
 		expect(scroller.element().scrollTop).toBe(120);
 	});
 });

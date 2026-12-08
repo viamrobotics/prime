@@ -51,7 +51,44 @@ export function locatePanes<TData>(
 	return locations;
 }
 
-export function isPaneShown<TData>({ node, stack }: PaneLocation<TData>): boolean {
+/**
+ * Returns `previous` when `next` places every pane where `previous` did, such as after a resize, so
+ * nothing that reads the locations runs again.
+ */
+export function keepUnchangedLocations<TData>(
+	previous: ReadonlyMap<string, PaneLocation<TData>>,
+	next: ReadonlyMap<string, PaneLocation<TData>>
+): ReadonlyMap<string, PaneLocation<TData>> {
+	if (previous.size !== next.size) return next;
+	for (const [paneId, location] of next) {
+		const before = previous.get(paneId);
+		if (!before || !isSameLocation(before, location)) return next;
+	}
+	return previous;
+}
+
+function isSameLocation<TData>(before: PaneLocation<TData>, after: PaneLocation<TData>) {
+	return (
+		before.node === after.node &&
+		before.slotKey === after.slotKey &&
+		before.floatEntryId === after.floatEntryId &&
+		before.stack?.activeId === after.stack?.activeId &&
+		before.stack?.panes === after.stack?.panes
+	);
+}
+
+/** The ids of the panes that render: shown, or hidden in a stack and kept mounted. */
+export function listMountedIds<TData>(
+	locations: ReadonlyMap<string, PaneLocation<TData>>,
+	unmountWhenHidden: (pane: PaneNode<TData>) => boolean
+): ReadonlySet<string> {
+	const mounted = [...locations.values()].filter(
+		(location) => isPaneShown(location) || !unmountWhenHidden(location.node)
+	);
+	return new Set(mounted.map(({ node }) => node.id));
+}
+
+function isPaneShown<TData>({ node, stack }: PaneLocation<TData>): boolean {
 	return stack === undefined || stack.activeId === node.id;
 }
 
