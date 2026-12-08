@@ -1,5 +1,16 @@
 # @viamrobotics/prime-ui
 
+## 0.10.0
+### Minor Changes
+
+- a72c5b4: Rename the notify option `onDismiss` to `ondismiss`.
+- d4a14cf: Rename `codeSnippetLanguages`, `keybindingParts`, and `KeybindingsContext.matching` to `CODE_SNIPPET_LANGUAGES`, `splitKeybinding`, and `collectMatches`.
+
+### Patch Changes
+
+- Updated dependencies [d4a14cf]
+  - @viamrobotics/tailwind-config@1.16.0
+
 ## 0.9.0
 ### Minor Changes
 

@@ -1,5 +1,23 @@
 # @viamrobotics/prime-map
 
+## 0.3.0
+### Minor Changes
+
+- d4a14cf: Rename `getStyleSpecification`, `getGoogleMapsStyle`, and `getOpenStreetMapStyle` to `resolveStyleSpecification`, `buildGoogleMapsStyle`, and `buildOpenStreetMapStyle`.
+
+### Patch Changes
+
+- d4a14cf: Bindable props no longer throw when a consumer binds state that starts undefined.
+- Updated dependencies [d4a14cf]
+- Updated dependencies [a72c5b4]
+- Updated dependencies [d4a14cf]
+- Updated dependencies [d4a14cf]
+- Updated dependencies [d4a14cf]
+- Updated dependencies [d4a14cf]
+  - @viamrobotics/prime-controls@0.12.0
+  - @viamrobotics/prime-ui@0.10.0
+  - @viamrobotics/tailwind-config@1.16.0
+
 ## 0.2.2
 ### Patch Changes
 
