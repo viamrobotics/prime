@@ -1,0 +1,32 @@
+---
+/**
+ * The landing page hero, in place of Starlight's. It reads the same `hero` frontmatter:
+ * the title and tagline sit on the left, and the actions sit on the right as prime
+ * buttons, the `primary` variant filled.
+ */
+import { Icon } from "@astrojs/starlight/components";
+
+const PAGE_TITLE_ID = "_top";
+
+const { data } = Astro.locals.starlightRoute.entry;
+const { title = data.title, tagline, actions = [] } = data.hero ?? {};
+---
+
+<div class="not-content flex flex-wrap items-end justify-between gap-x-6 gap-y-6 pt-8 sm:flex-nowrap">
+  <div class="flex min-w-0 flex-col gap-4">
+    <h1 id={PAGE_TITLE_ID} data-page-title class="font-space-grotesk text-5xl font-semibold text-heading" set:html={title} />
+    {tagline && <p class="text-lg text-subtle-1" set:html={tagline} />}
+  </div>
+  {
+    actions.length > 0 && (
+      <div class="flex shrink-0 flex-wrap gap-3">
+        {actions.map(({ text, link, icon, variant, attrs }) => (
+          <a href={link} {...attrs} class:list={["button min-h-11 px-4 font-medium no-underline", variant === "primary" && "button-dark"]}>
+            {text}
+            {icon?.name && <Icon name={icon.name} />}
+          </a>
+        ))}
+      </div>
+    )
+  }
+</div>

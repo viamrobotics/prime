@@ -1,0 +1,154 @@
+---
+import PackageTile from "./PackageTile.astro";
+
+const sliders = [
+  { axis: "x", fill: "w-3/5", value: "0.62" },
+  { axis: "y", fill: "w-1/4", value: "0.28" },
+  { axis: "z", fill: "w-5/6", value: "1.70" },
+];
+const treeRows = [
+  { indent: "pl-2", width: "w-20", selected: false },
+  { indent: "pl-6", width: "w-24", selected: false },
+  { indent: "pl-10", width: "w-16", selected: true },
+  { indent: "pl-10", width: "w-20", selected: false },
+  { indent: "pl-2", width: "w-14", selected: false },
+];
+const swatches = ["bg-gray-9", "bg-gray-6", "bg-gray-4", "bg-info-dark", "bg-success-dark", "bg-warning-bright", "bg-danger-dark"];
+---
+
+<div class="not-content grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+  <a
+    href="./packages/prime-ui/"
+    class="flex flex-col overflow-hidden rounded-sm border border-light bg-white text-default no-underline transition-hover-colors focus-ring hover:border-gray-6 sm:col-span-2 lg:row-span-2"
+  >
+    <span aria-hidden="true" class="grid min-h-48 flex-1 grid-cols-2 content-center gap-4 border-b border-light bg-gray-1 p-6">
+      <span class="flex flex-col gap-1.5">
+        <span class="text-xs text-subtle-1">Machine name</span>
+        <span class="block input">arm-left-01</span>
+      </span>
+      <span class="flex flex-col gap-1.5">
+        <span class="text-xs text-subtle-1">Model</span>
+        <span class="block input">ur5e</span>
+      </span>
+      <span class="flex items-center gap-2 text-sm">
+        <span class="status-dot status-dot-success"></span>
+        Online
+        <span class="badge badge-success">3 parts</span>
+      </span>
+      <span class="flex justify-end gap-2">
+        <span class="button">Cancel</span>
+        <span class="button button-dark">Save</span>
+      </span>
+    </span>
+    <span class="flex flex-col gap-1 p-5">
+      <span class="font-roboto-mono text-sm font-medium text-heading">prime-ui</span>
+      <span class="font-space-grotesk text-xl font-semibold text-heading">Forms, dialogs, menus, and feedback</span>
+      <span class="text-sm text-subtle-1">Viam's Svelte 5 component library. Start here for almost every screen.</span>
+    </span>
+  </a>
+
+  <PackageTile name="prime-panes" href="./packages/prime-panes/" caption="For a resizable or rearrangeable workspace">
+    <span class="flex h-full gap-1.5 p-4">
+      <span class="flex-2 rounded-sm border border-medium bg-white"></span>
+      <span class="flex flex-3 flex-col gap-1.5">
+        <span class="flex-3 rounded-sm border border-medium bg-white"></span>
+        <span class="flex-2 rounded-sm border border-info-dark bg-info-light"></span>
+      </span>
+    </span>
+  </PackageTile>
+
+  <PackageTile name="prime-tree" href="./packages/prime-tree/" caption="For a hierarchy of nodes">
+    <span class="flex flex-col gap-0.5 p-4">
+      {
+        treeRows.map((row) => (
+          <span class:list={["flex items-center rounded-sm py-1 pr-2", row.indent, row.selected && "bg-info-light"]}>
+            <span class:list={["h-2 rounded-sm bg-gray-6", row.width]} />
+          </span>
+        ))
+      }
+    </span>
+  </PackageTile>
+
+  <PackageTile name="prime-controls" href="./packages/prime-controls/" caption="For live values in a tool panel">
+    <span class="flex h-full flex-col justify-center gap-2.5 p-4">
+      {
+        sliders.map((slider) => (
+          <span class="flex items-center gap-2.5 font-roboto-mono text-xs">
+            <span class="w-3 text-subtle-1">{slider.axis}</span>
+            <span class="flex h-1 flex-1 rounded-full bg-gray-3">
+              <span class:list={["rounded-full bg-gray-9", slider.fill]} />
+            </span>
+            <span class="w-12 rounded-sm border border-medium bg-white px-1.5 py-0.5 text-right">{slider.value}</span>
+          </span>
+        ))
+      }
+    </span>
+  </PackageTile>
+
+  <PackageTile name="prime-editor" href="./packages/prime-editor/" caption="For editing or diffing code">
+    <span class="flex h-full flex-col justify-center bg-white px-4 font-roboto-mono text-xs/5 whitespace-nowrap">
+      <span><span class="text-code-keyword">const</span> arm = <span class="text-code-function">connect</span>();</span>
+      <span class="text-code-comment">// move to the pose</span>
+      <span class="bg-danger-light">- speed: <span class="text-code-number">20</span>,</span>
+      <span class="bg-success-light">+ speed: <span class="text-code-number">45</span>,</span>
+      <span><span class="text-code-function">move</span>(<span class="text-code-string">"home"</span>);</span>
+    </span>
+  </PackageTile>
+
+  <PackageTile name="prime-charts" href="./packages/prime-charts/" caption="For a time-series chart">
+    <svg viewBox="0 0 240 108" preserveAspectRatio="none" fill="none" class="block size-full bg-white p-3">
+      <path d="M0 27H240M0 54H240M0 81H240" class="stroke-chart-grid" stroke-width="1" vector-effect="non-scaling-stroke"></path>
+      <polyline
+        points="0,78 30,70 60,74 90,48 120,56 150,30 180,38 210,18 240,24"
+        class="stroke-chart-series-1"
+        stroke-width="2"
+        vector-effect="non-scaling-stroke"></polyline>
+      <polyline
+        points="0,92 30,88 60,66 90,72 120,80 150,62 180,68 210,52 240,58"
+        class="stroke-chart-series-2"
+        stroke-width="2"
+        vector-effect="non-scaling-stroke"></polyline>
+    </svg>
+  </PackageTile>
+
+  <PackageTile name="prime-map" href="./packages/prime-map/" caption="For positions on a map">
+    <span class="relative block h-full bg-gray-2">
+      <span class="absolute inset-x-0 top-1/2 h-2 -rotate-6 bg-white"></span>
+      <span class="absolute inset-y-0 left-1/3 w-2 rotate-12 bg-white"></span>
+      <span class="absolute top-1/4 left-1/4 size-3 rounded-full border-2 border-white bg-gray-9"></span>
+      <span class="absolute top-1/2 left-3/5 size-3 rounded-full border-2 border-white bg-info-dark"></span>
+      <span class="absolute top-1/5 left-3/4 size-3 rounded-full border-2 border-white bg-gray-9"></span>
+    </span>
+  </PackageTile>
+
+  <PackageTile name="tailwind-config" href="./packages/tailwind-config/" caption="For tokens, fonts, and component classes">
+    <span class="flex h-full flex-col justify-center gap-3 p-4">
+      <span class="flex gap-1.5">
+        {swatches.map((swatch) => <span class:list={["h-7 flex-1 rounded-sm", swatch]} />)}
+      </span>
+      <span class="flex items-baseline gap-4 text-2xl text-heading">
+        <span class="font-space-grotesk font-semibold">Aa</span>
+        <span class="font-public-sans">Aa</span>
+        <span class="font-roboto-mono">Aa</span>
+      </span>
+    </span>
+  </PackageTile>
+
+  <PackageTile name="tweakpane-config" href="./packages/tweakpane-config/" caption="For a themed Tweakpane debug panel">
+    <span class="flex h-full items-center justify-center p-4">
+      <span class="flex w-44 flex-col gap-1.5 rounded-sm border border-medium bg-white p-2 font-roboto-mono text-xs">
+        <span class="text-subtle-2">Camera</span>
+        <span class="flex items-center justify-between gap-2">
+          <span class="text-subtle-1">fov</span>
+          <span class="h-1 flex-1 rounded-full bg-gray-3"></span>
+          <span>55</span>
+        </span>
+        <span class="flex items-center justify-between gap-2">
+          <span class="text-subtle-1">far</span>
+          <span class="h-1 flex-1 rounded-full bg-gray-3"></span>
+          <span>300</span>
+        </span>
+      </span>
+    </span>
+  </PackageTile>
+</div>
