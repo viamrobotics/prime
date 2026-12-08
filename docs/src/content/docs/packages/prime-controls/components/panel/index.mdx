@@ -1,0 +1,45 @@
+---
+title: Panel
+description: The dense container for a tool panel's controls.
+sidebar:
+  order: 10
+---
+
+import ComponentIntro from "@docs/doc/ComponentIntro.astro"
+import Example from "@docs/doc/Example.astro"
+import PropsTable from "@docs/doc/PropsTable.astro"
+
+import PanelTitle from "./PanelTitle.svelte"
+import panelTitleSource from "./PanelTitle.svelte?raw"
+
+<ComponentIntro name="panel" collection="prime-controls" />
+
+<PanelTitle client:visible />
+
+- A `role="group"` with a `rounded-sm` border and tight spacing.
+- A visible `title` names the group.
+- A tailwind-config `field-grid`, so the labeled fields it stacks share one label column.
+
+## Usage
+
+### A titled group
+
+A visible `title` names the group. Without one, pass `aria-label` or `aria-labelledby`.
+
+A panel is a tailwind-config [`field-grid`](../../../tailwind-config/component-classes/#field-grid-and-field-row). The labeled fields it stacks share one label column, as wide as the widest label up to 40% of the panel, so their controls start at one edge. Anything else, such as a `Point`, a `Checkbox`, or a `Folder`, spans the panel. A `Folder` lines up its own fields the same way.
+
+<Example code={panelTitleSource} title="PanelTitle.svelte">
+  <PanelTitle client:visible />
+</Example>
+
+## Styling
+
+`class` lands on the root, which carries the `field-grid` class. `Panel` spreads its remaining props onto that root, so an `id`, a `data-*`, or an `aria-*` attribute reaches it. It sets no `data-*` attributes of its own. See the [root attributes](../../#root-attributes) of the package.
+
+## Keyboard
+
+`Panel` adds no key bindings of its own. Its controls handle their own keys.
+
+## API
+
+<PropsTable name="panel" collection="prime-controls" />

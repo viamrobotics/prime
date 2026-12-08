@@ -5,52 +5,9 @@ description: "Compact realtime controls for Svelte 5 tool panels: number fields,
 
 import { Aside, Code, Steps, Tabs, TabItem } from "@astrojs/starlight/components"
 import Example from "@docs/doc/Example.astro"
-import PropsTable from "@docs/doc/PropsTable.astro"
-import PartsDoc from "@docs/doc/PartsDoc.astro"
+import PageIndex from "@docs/doc/PageIndex.astro"
 
-import TwoWay from "./TwoWay.svelte"
-import twoWaySource from "./TwoWay.svelte?raw"
-import Clearable from "./Clearable.svelte"
-import clearableSource from "./Clearable.svelte?raw"
-import Controlled from "./Controlled.svelte"
-import controlledSource from "./Controlled.svelte?raw"
-import Bounds from "./Bounds.svelte"
-import boundsSource from "./Bounds.svelte?raw"
-import Point2D from "./Point2D.svelte"
-import point2DSource from "./Point2D.svelte?raw"
-import Point3D from "./Point3D.svelte"
-import point3DSource from "./Point3D.svelte?raw"
-import Point4D from "./Point4D.svelte"
-import point4DSource from "./Point4D.svelte?raw"
-import PointVeto from "./PointVeto.svelte"
-import pointVetoSource from "./PointVeto.svelte?raw"
 import LivePanel from "./LivePanel.svelte"
-import PanelTitle from "./PanelTitle.svelte"
-import panelTitleSource from "./PanelTitle.svelte?raw"
-import FolderIndicator from "./FolderIndicator.svelte"
-import folderIndicatorSource from "./FolderIndicator.svelte?raw"
-import FieldGrid from "./FieldGrid.svelte"
-import fieldGridSource from "./FieldGrid.svelte?raw"
-import FolderOpen from "./FolderOpen.svelte"
-import folderOpenSource from "./FolderOpen.svelte?raw"
-import TabsModes from "./TabsModes.svelte"
-import tabsModesSource from "./TabsModes.svelte?raw"
-import SliderBounds from "./SliderBounds.svelte"
-import sliderBoundsSource from "./SliderBounds.svelte?raw"
-import SliderControlled from "./SliderControlled.svelte"
-import sliderControlledSource from "./SliderControlled.svelte?raw"
-import SelectBasic from "./SelectBasic.svelte"
-import selectBasicSource from "./SelectBasic.svelte?raw"
-import SelectParts from "./SelectParts.svelte"
-import selectPartsSource from "./SelectParts.svelte?raw"
-import MultiSelectBasic from "./MultiSelectBasic.svelte"
-import multiSelectBasicSource from "./MultiSelectBasic.svelte?raw"
-import ToggleButtonsBasic from "./ToggleButtonsBasic.svelte"
-import toggleButtonsBasicSource from "./ToggleButtonsBasic.svelte?raw"
-import PointLabels from "./PointLabels.svelte"
-import pointLabelsSource from "./PointLabels.svelte?raw"
-import PointStacking from "./PointStacking.svelte"
-import pointStackingSource from "./PointStacking.svelte?raw"
 import Hints from "./Hints.svelte"
 import hintsSource from "./Hints.svelte?raw"
 import Suffix from "./Suffix.svelte"
@@ -59,20 +16,10 @@ import Action from "./Action.svelte"
 import actionSource from "./Action.svelte?raw"
 import PointAction from "./PointAction.svelte"
 import pointActionSource from "./PointAction.svelte?raw"
-import PointAxes from "./PointAxes.svelte"
-import pointAxesSource from "./PointAxes.svelte?raw"
-import PointDetails from "./PointDetails.svelte"
-import pointDetailsSource from "./PointDetails.svelte?raw"
-import PointMixed from "./PointMixed.svelte"
-import pointMixedSource from "./PointMixed.svelte?raw"
 import States from "./States.svelte"
 import statesSource from "./States.svelte?raw"
-import TextFieldBasic from "./TextFieldBasic.svelte"
-import textFieldBasicSource from "./TextFieldBasic.svelte?raw"
-import CheckboxBasic from "./CheckboxBasic.svelte"
-import checkboxBasicSource from "./CheckboxBasic.svelte?raw"
-import FileFieldBasic from "./FileFieldBasic.svelte"
-import fileFieldBasicSource from "./FileFieldBasic.svelte?raw"
+import FieldGrid from "./FieldGrid.svelte"
+import fieldGridSource from "./FieldGrid.svelte?raw"
 
 `@viamrobotics/prime-controls` is a set of compact realtime controls for tool panels. Each number control steps by keyboard and scrubs by dragging its label sideways, so a value can be tuned live without typing. Containers group the controls into panels, folders, and tabs.
 
@@ -83,16 +30,9 @@ import fileFieldBasicSource from "./FileFieldBasic.svelte?raw"
 
 <LivePanel client:visible />
 
-- `NumberField`, one number with a label that doubles as the scrub handle.
-- `TextField`, one string with a plain label and no scrub.
-- `Checkbox`, a compact box with its label after it.
-- `FileField`, a native file input that shows the chosen file names and clears them.
-- `Point`, a 2D, 3D, or 4D vector as one `NumberField` per axis.
-- `Slider`, a range input with a `NumberField` readout beside it.
-- `Select`, a compact dropdown for choosing one of a list of items.
-- `MultiSelect`, the same dropdown for choosing several.
-- `ToggleButtons`, a compact row of mutually exclusive buttons.
-- `Panel`, `Folder`, and `Tabs`, the containers that group controls at tool panel scale.
+- Realtime value controls such as [`NumberField`](./components/number-field/), [`Point`](./components/point/), and [`Slider`](./components/slider/), which step by keyboard and scrub by pointer.
+- Text, choice, and file controls in the same compact row layout, such as [`TextField`](./components/text-field/) and [`Select`](./components/select/).
+- Containers that group controls at tool panel scale: [`Panel`](./components/panel/), [`Folder`](./components/folder/), and [`Tabs`](./components/tabs/).
 - A scrub or a drag writes the bound value on every pointer move, so a function binding sees each intermediate value.
 
 ## Installation
@@ -132,138 +72,23 @@ import fileFieldBasicSource from "./FileFieldBasic.svelte?raw"
 
 </Steps>
 
-## NumberField
+## Usage
 
-`NumberField` wraps a native `<input type="number">` with an optional visible `label`. The input sits in a prime-ui `Input.Group` that wears the frame, with prime-ui's `NumberInput.Stepper` at its right edge, whose up and down buttons step by `step` on a pointer press and repeat while held. They show while the field is hovered or focused, take no focus, and are hidden from assistive technology. Without a `label`, pass `aria-label` or `aria-labelledby`, and the field does not scrub. `labelPlacement` is `'outside'` by default, and `'inset'` draws the label inside the input's left edge as a prefix, which fits a short label such as one axis letter.
+A `Panel` names a group of controls, and each control binds its value.
 
-### Two-way binding
+```svelte
+<script lang="ts">
+  import { Checkbox, NumberField, Panel } from '@viamrobotics/prime-controls';
 
-`bind:value` holds the number. An `undefined` value renders an empty field. While the input has focus it shows what was typed: each typed number is written, so a function binding may clamp or reject it without rewriting the field mid-entry, and an empty field writes nothing unless the field is `clearable`. On blur the field shows the bound value again. Drag the label sideways to scrub, or focus the input and press the arrow keys.
+  let fov = $state(60);
+  let enabled = $state(true);
+</script>
 
-<Example code={twoWaySource} title="TwoWay.svelte">
-  <TwoWay client:visible />
-</Example>
-
-### Clearable
-
-A bound `number` has no empty value, so an emptied field writes nothing and the field shows the bound number again on blur. Set `clearable` when `undefined` means unset, such as an optional setting, and bind a `number | undefined`. Emptying the field then writes `undefined`, and typing a number writes it again. A partial number such as a lone `-` is not empty, so it writes nothing until it becomes a number. The field stays empty while it has focus, and a function binding can still veto the `undefined` by not assigning it.
-
-<Example code={clearableSource} title="Clearable.svelte">
-  <Clearable client:visible />
-</Example>
-
-### Function binding
-
-A scrub writes on every pointer move, so a function binding receives each intermediate value. Use one to throttle, to veto by not assigning, or to count writes as this recipe does.
-
-<Example code={controlledSource} title="Controlled.svelte">
-  <Controlled client:visible />
-</Example>
-
-### Range and step
-
-`min` and `max` clamp scrubs and key presses, while typing stays unclamped. `step` is the amount one key press or one pixel of scrub moves the value. A value off the step grid, such as 7.5 at a step of 1, snaps to the next point on the grid in that direction, so a key press and the stepper buttons both take it to 8 or 7. The grid starts at `min`, or 0 without one. A fractional step keeps its decimal places, so 0.05 steps never show float residue.
-
-<Example code={boundsSource} title="Bounds.svelte">
-  <Bounds client:visible />
-</Example>
-
-### Keyboard and pointer
-
-| Input                          | Action                                                   |
-| ------------------------------ | -------------------------------------------------------- |
-| Arrow Up / Arrow Down          | Raise or lower the value by `step`                       |
-| Shift + Arrow Up / Arrow Down  | Step by 10 times `step`                                  |
-| Alt + Arrow Up / Arrow Down    | Step by a tenth of `step`                                |
-| Drag the label sideways        | Scrub, moving the value by `step` for each pixel         |
-| Shift or Alt while scrubbing   | Scale each pixel by 10 or by a tenth                     |
-| Click the label                | Focus the input                                          |
-| Press the up or down button    | Step once by `step`, and repeat while held               |
-| Slider: Arrow Left / Right / Up / Down | The range moves by `step`, natively              |
-| Slider: Home / End             | The range jumps to `min` or `max`, natively              |
-| Slider: readout                | Steps like a `NumberField`, without scrubbing            |
-
-A drag begins once the pointer moves 4 pixels from where it was pressed, and only the primary button scrubs. A `disabled` or `readonly` field neither steps nor scrubs, and neither does one inside a disabled `fieldset`, whose label then loses the scrub cursor and dims. An empty field starts from `min`, or 0 without one.
-
-## Point
-
-`Point` binds a `PointValue`, an object with `x` and `y` and optionally `z` and `w`. `x` and `y` always render, and `z` and `w` render when defined or listed in `axes`. Each axis letter sits inside its field as a prefix and is the scrub handle. Editing one axis writes a new object with that axis changed and the others as they were. `min`, `max`, `step`, and `disabled` apply to every axis.
-
-### 2D
-
-<Example code={point2DSource} title="Point2D.svelte">
-  <Point2D client:visible />
-</Example>
-
-### 3D
-
-Define `z` and a third field appears.
-
-<Example code={point3DSource} title="Point3D.svelte">
-  <Point3D client:visible />
-</Example>
-
-### 4D
-
-Define `w` as well for a fourth.
-
-<Example code={point4DSource} title="Point4D.svelte">
-  <Point4D client:visible />
-</Example>
-
-### Function binding
-
-The setter receives the whole new `PointValue`. This one refuses any value farther than 10 from the origin by not assigning, so the point stops at that circle while the drag continues.
-
-<Example code={pointVetoSource} title="PointVeto.svelte">
-  <PointVeto client:visible />
-</Example>
-
-### Custom labels
-
-`labels` renames any axis letter, and an axis left out keeps its uppercase name.
-
-<Example code={pointLabelsSource} title="PointLabels.svelte">
-  <PointLabels client:visible />
-</Example>
-
-### In a narrow box
-
-`Point` keeps its axes in one row while each has room for its value, its suffix, and its action, and stacks them one a row in a narrower box. Each axis reserves six characters of value, or the longest value of its `min` and `max` when both are set, so no value is clipped at the width where the axes join one row. A wider suffix on one axis widens that axis alone. Before the page hydrates, a box too narrow for one row wraps the axes that do not fit.
-
-The default stacks where the content stops fitting, and that width varies by platform and by font, because glyph widths do. A layout that must hold at a known width sets the rule itself, as the next recipe does.
-
-### Stacking at a set width
-
-`stacking="manual"` turns the measuring off. The axes are then one row that never wraps, and `axesClass` lays that row out. Write the stacking width as a container query against a container you declare, since `Point` declares none. This row stacks below the `md` container size, 28rem, whatever its suffix, its actions, or its value room. Content wider than the box overflows it and does not stack. Drag the box's corner to cross the width.
-
-<Example code={pointStackingSource} title="PointStacking.svelte">
-  <PointStacking client:visible />
-</Example>
-
-### Per axis
-
-`axes` lets single axes set `min`, `max`, `step`, `suffix`, `state`, `describedBy`, `placeholder`, and `clearable` for themselves, and an axis listed there uses its own value in place of the control's. A `clearable` axis writes `undefined` when its field is emptied, and an axis listed in `axes` keeps rendering while it is `undefined`, so a cleared `z` or `w` stays on screen. So a vector whose last axis has its own unit and range is still one `Point`. This orientation is four axes, and the last is an angle with its own step, range, and unit.
-
-<Example code={pointAxesSource} title="PointAxes.svelte">
-  <PointAxes client:visible />
-</Example>
-
-### Details under an axis
-
-The `details` snippet draws content under one axis field, at that field's width, and receives the axis. Here each axis has a button that restores its live value. Y has been edited, so that one field warns through `axes`, and `describedBy` points it at the message under it. Pair a warn or error on one axis with such a message, because a color is never the only signal.
-
-<Example code={pointDetailsSource} title="PointDetails.svelte">
-  <PointDetails client:visible />
-</Example>
-
-### Mixed values
-
-An axis whose value is `undefined` renders empty with its `placeholder` and stays `undefined` in every write. An undefined `z` or `w` renders only when it is listed in `axes`. That fits an editor for several objects at once: an axis that differs across them shows a dash, and a write carries numbers only for the axes that have one, so applying those numbers leaves each object's own value on the others. Here Z differs, and editing X or Y keeps both Z values.
-
-<Example code={pointMixedSource} title="PointMixed.svelte">
-  <PointMixed client:visible />
-</Example>
+<Panel title="Camera">
+  <NumberField label="FOV" min={10} max={120} step={1} bind:value={fov} />
+  <Checkbox label="Enabled" bind:checked={enabled} />
+</Panel>
+```
 
 ## Hints
 
@@ -305,62 +130,6 @@ Every control takes `disabled`. `NumberField` and `TextField` also take `readonl
   <States client:visible />
 </Example>
 
-## TextField
-
-`TextField` is a native text input with the `NumberField` row layout and no scrub. The label is a plain `<label>` that focuses the input. Without a `label`, pass `aria-label` or `aria-labelledby`. It takes `placeholder`, the native input attributes, `hint`, and `state`, which work as they do on `NumberField`. It has no `suffix` and no `labelPlacement`.
-
-`bind:value` holds a string. It starts `undefined` when the bound state does, and a cleared field binds the empty string, so a bound `$state('')` stays a string.
-
-<Example code={textFieldBasicSource} title="TextFieldBasic.svelte">
-  <TextFieldBasic client:visible />
-</Example>
-
-## Checkbox
-
-`Checkbox` is prime-ui's [`Checkbox`](../prime-ui/components/checkbox/) as a 14 px box with its `label` after it, at the `control-label` scale of the other fields. Pressing the box or the label toggles it, and the keyboard is the same as prime-ui's. Without a `label`, pass `aria-label` or `aria-labelledby`. `hint` and `state` work as they do on `TextField`.
-
-`bind:checked` holds a boolean. `bind:indeterminate` shows the mixed state, which wins over `checked` until a press clears it. A disabled `fieldset` dims the box as `disabled` does.
-
-<Example code={checkboxBasicSource} title="CheckboxBasic.svelte">
-  <CheckboxBasic client:visible />
-</Example>
-
-## FileField
-
-`FileField` is prime-ui's [`FileInput`](../prime-ui/components/file-input/) in the `TextField` row layout. A native `<input type="file">` covers the control, so the picker, a dropped file, and the keyboard are the browser's, and `accept`, `multiple`, and the other native attributes pass through. The label is a plain `<label>`. Without a `label`, pass `aria-label` or `aria-labelledby`. `hint` and `state` work as they do on `NumberField`.
-
-`bind:value` holds a `File[]`. Without `multiple` it holds at most one file, and a cleared field is an empty array. The chosen names truncate to the row, so the control never grows past a narrow pane, and a clear button appears beside them, named by `clearLabel`, which defaults to `Clear selection`. `accept` only filters the picker, so check the files yourself and set `state="error"` on one you refuse.
-
-<Example code={fileFieldBasicSource} title="FileFieldBasic.svelte">
-  <FileFieldBasic client:visible />
-</Example>
-
-## Panel
-
-`Panel` is the dense container for a tool panel's controls, a `role="group"` with a `rounded-sm` border and tight spacing. A visible `title` names the group. Without one, pass `aria-label` or `aria-labelledby`.
-
-A panel is a tailwind-config [`field-grid`](../tailwind-config/component-classes/#field-grid-and-field-row). The labeled fields it stacks share one label column, as wide as the widest label up to 40% of the panel, so their controls start at one edge. Anything else, such as a `Point`, a `Checkbox`, or a `Folder`, spans the panel. A `Folder` lines up its own fields the same way.
-
-<Example code={panelTitleSource} title="PanelTitle.svelte">
-  <PanelTitle client:visible />
-</Example>
-
-## Folder
-
-`Folder` is a collapsible group inside a panel. Its `title` is the text of the button that opens and closes it, after a chevron that points right while the folder is closed and down while it is open. The title row fills on hover. `bind:open` reads and sets the state. It renders open while the bound value is `undefined`, so a folder with no initial value starts open.
-
-<Example code={folderOpenSource} title="FolderOpen.svelte">
-  <FolderOpen client:visible />
-</Example>
-
-### Indicator
-
-`indicator` is a snippet that replaces the chevron before the title. It receives `{ open }`. A `summary` stays at the end of the title row.
-
-<Example code={folderIndicatorSource} title="FolderIndicator.svelte">
-  <FolderIndicator client:visible />
-</Example>
-
 ## Lining up fields outside a panel
 
 Every labeled `NumberField`, `TextField`, `FileField`, `Slider`, `ToggleButtons`, and childless `Select` or `MultiSelect` renders a tailwind-config `field-row`. Stack them as direct children of an element with the `field-grid` class to line up their controls without a `Panel`. A native `field-row`, such as a label beside a `readout`, joins the same columns.
@@ -377,116 +146,8 @@ Every labeled `NumberField`, `TextField`, `FileField`, `Slider`, `ToggleButtons`
 <Slider label="Opacity" id="opacity-slider" data-testid="opacity" bind:value={opacity} />
 ```
 
-## Tabs
+## Components
 
-`Tabs` is a compound of `Tabs.List`, `Tabs.Trigger`, and `Tabs.Content`. It wraps the prime-ui parts at panel scale, so the props and the keyboard behavior are prime-ui's. `bind:value` holds the selected tab, and each `Tabs.Content` shows while its `value` is selected. Give `Tabs.List` a visible `label`, an `aria-label`, or an `aria-labelledby`.
+Every component has its own page with live examples and its props.
 
-<Example code={tabsModesSource} title="TabsModes.svelte">
-  <TabsModes client:visible />
-</Example>
-
-## Select
-
-`Select` is prime-ui's `Select` at panel scale, with the same parts and keyboard. `bind:value` holds the selected item's value. A `Select` with no children renders the trigger, the value, and the list from `items`. It takes `placeholder` and needs a visible `label`, an `aria-label`, or an `aria-labelledby`. A `label` sits before the trigger in the row `NumberField` uses, so stacked fields keep their inputs aligned. Its trigger fills its container's width, and `class` lands on the trigger, so `flex-1` or `min-w-0` fits it into a row.
-
-<Example code={selectBasicSource} title="SelectBasic.svelte">
-  <SelectBasic client:visible />
-</Example>
-
-### Parts
-
-Write the parts when you need a class, handlers, or a custom item. `Select.Items` renders one compact item per entry of `items`.
-
-<Example code={selectPartsSource} title="SelectParts.svelte">
-  <SelectParts client:visible />
-</Example>
-
-## MultiSelect
-
-`MultiSelect` is prime-ui's `MultiSelect` at the same panel scale as `Select`, with the same parts and keyboard. `bind:value` holds the selected values in the order they were picked. Picking an item toggles it and keeps the list open, and the closed trigger shows the selected labels joined by commas. A `MultiSelect` with no children renders the trigger, the value, and the list from `items`, and takes `label`, `placeholder`, `hint`, and `class` the way `Select` does. Write `MultiSelect.Trigger`, `MultiSelect.Value`, `MultiSelect.Content`, `MultiSelect.Viewport`, and `MultiSelect.Items` when you need the parts.
-
-<Example code={multiSelectBasicSource} title="MultiSelectBasic.svelte">
-  <MultiSelectBasic client:visible />
-</Example>
-
-## ToggleButtons
-
-`ToggleButtons` is prime-ui's `ToggleButtons` at panel scale, with the same keyboard. `bind:value` holds the selected option's value, and one option is always selected. Give it `items`, or write `ToggleButtons.Item` parts when an option needs an icon or a class. The visible `label` names the group. Without it, pass `aria-label` or `aria-labelledby`.
-
-<Example code={toggleButtonsBasicSource} title="ToggleButtonsBasic.svelte">
-  <ToggleButtonsBasic client:visible />
-</Example>
-
-## Slider
-
-`Slider` pairs a native `<input type="range">` with a `NumberField` readout. The visible `label` names both. Without it, pass `aria-label` or `aria-labelledby`. `min`, `max`, and `step` apply to both, and the readout steps like a `NumberField` without scrubbing. A disabled range paints a `disabled-light` track and a `disabled-dark` thumb, and the readout is disabled with it. The readout is 64 px wide and grows to fit the longest value in the range, `min` or `max` at the step's decimal places, so a value such as `-179.9` is never clipped.
-
-<Example code={sliderBoundsSource} title="SliderBounds.svelte">
-  <SliderBounds client:visible />
-</Example>
-
-### Function binding
-
-A drag writes on every pointer move, so a function binding receives each intermediate value, as it does for `NumberField`. This one counts the writes.
-
-<Example code={sliderControlledSource} title="SliderControlled.svelte">
-  <SliderControlled client:visible />
-</Example>
-
-## API
-
-### NumberField
-
-<PropsTable name="number-field" collection="prime-controls" />
-
-### TextField
-
-<PropsTable name="text-field" collection="prime-controls" />
-
-### Checkbox
-
-<PropsTable name="checkbox" collection="prime-controls" />
-
-### FileField
-
-<PropsTable name="file-field" collection="prime-controls" />
-
-### Point
-
-<PropsTable name="point" collection="prime-controls" />
-
-### Panel
-
-<PropsTable name="panel" collection="prime-controls" />
-
-### Folder
-
-<PropsTable name="folder" collection="prime-controls" />
-
-### Slider
-
-<PropsTable name="slider" collection="prime-controls" />
-
-### Tabs
-
-<PropsTable name="tabs" collection="prime-controls" />
-
-<PartsDoc name="tabs" collection="prime-controls" />
-
-### Select
-
-<PropsTable name="select" collection="prime-controls" />
-
-<PartsDoc name="select" collection="prime-controls" />
-
-### MultiSelect
-
-<PropsTable name="multi-select" collection="prime-controls" />
-
-<PartsDoc name="multi-select" collection="prime-controls" />
-
-### ToggleButtons
-
-<PropsTable name="toggle-buttons" collection="prime-controls" />
-
-<PartsDoc name="toggle-buttons" collection="prime-controls" />
+<PageIndex directory="packages/prime-controls/components" />

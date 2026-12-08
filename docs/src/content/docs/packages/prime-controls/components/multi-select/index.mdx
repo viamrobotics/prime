@@ -1,0 +1,76 @@
+---
+title: MultiSelect
+description: A compact dropdown for choosing several items from a list, at tool panel scale.
+sidebar:
+  order: 8
+---
+
+import ComponentIntro from "@docs/doc/ComponentIntro.astro"
+import Example from "@docs/doc/Example.astro"
+import KeyboardTable from "@docs/doc/KeyboardTable.astro"
+import PartsDoc from "@docs/doc/PartsDoc.astro"
+import PropsTable from "@docs/doc/PropsTable.astro"
+
+import MultiSelectBasic from "./MultiSelectBasic.svelte"
+import multiSelectBasicSource from "./MultiSelectBasic.svelte?raw"
+
+<ComponentIntro name="multi-select" collection="prime-controls" />
+
+<MultiSelectBasic client:visible />
+
+- The same dropdown as [`Select`](../select/), holding several values.
+- `bind:value` holds the selected values in the order they were picked.
+- Picking an item toggles it and keeps the list open.
+- The closed trigger shows the selected labels joined by commas.
+
+## Anatomy
+
+The parts are the ones [`Select`](../select/) has, on `MultiSelect`.
+
+```svelte
+<MultiSelect>
+  <MultiSelect.Trigger>
+    <MultiSelect.Value />
+  </MultiSelect.Trigger>
+  <MultiSelect.Content>
+    <MultiSelect.ScrollUpButton />
+    <MultiSelect.Viewport>
+      <MultiSelect.Items />
+    </MultiSelect.Viewport>
+    <MultiSelect.ScrollDownButton />
+  </MultiSelect.Content>
+</MultiSelect>
+```
+
+## Usage
+
+### Choosing several
+
+A `MultiSelect` with no children renders the trigger, the value, and the list from `items`. It takes `label`, `placeholder`, `hint`, and `class` the way `Select` does. Write the parts when you need them.
+
+<Example code={multiSelectBasicSource} title="MultiSelectBasic.svelte">
+  <MultiSelectBasic client:visible />
+</Example>
+
+## Styling
+
+Without children, `class` lands on the trigger, which fills its container's width. With parts, every part takes `class` on its own element. The data attributes are those of [`Select`](../select/#styling), with `data-selected` on each picked item. See also the [root attributes](../../#root-attributes) of the package.
+
+## Keyboard
+
+The [Select keyboard table](../select/#keyboard) applies, with three differences:
+
+<KeyboardTable
+  bindings={[
+    { text: "Printable characters, panel closed", action: "Do nothing. Typeahead runs only while the panel is open." },
+    { keys: "Enter", action: "Toggles the highlighted item. The panel stays open." },
+    { keys: "Space", action: "Toggles the highlighted item and keeps the panel open. During a typeahead search it extends the search instead, and toggles only when nothing matches." },
+    { keys: "Escape", action: "Closes the panel. The values picked so far are kept." },
+  ]}
+/>
+
+## API
+
+<PropsTable name="multi-select" collection="prime-controls" />
+
+<PartsDoc name="multi-select" collection="prime-controls" />

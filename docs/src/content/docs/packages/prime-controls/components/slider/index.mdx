@@ -1,0 +1,63 @@
+---
+title: Slider
+description: A range input with a NumberField readout beside it.
+sidebar:
+  order: 6
+---
+
+import ComponentIntro from "@docs/doc/ComponentIntro.astro"
+import Example from "@docs/doc/Example.astro"
+import KeyboardTable from "@docs/doc/KeyboardTable.astro"
+import PropsTable from "@docs/doc/PropsTable.astro"
+
+import SliderBounds from "./SliderBounds.svelte"
+import sliderBoundsSource from "./SliderBounds.svelte?raw"
+import SliderControlled from "./SliderControlled.svelte"
+import sliderControlledSource from "./SliderControlled.svelte?raw"
+
+<ComponentIntro name="slider" collection="prime-controls" />
+
+<SliderBounds client:visible />
+
+- A native `<input type="range">` paired with a [`NumberField`](../number-field/) readout.
+- One visible `label` names both, and `min`, `max`, and `step` apply to both.
+- The readout grows to fit the longest value in the range, so no value is clipped.
+- A drag writes the bound value on every pointer move, so a function binding sees each intermediate value.
+
+## Usage
+
+`Slider` pairs a native `<input type="range">` with a `NumberField` readout. The visible `label` names both. Without it, pass `aria-label` or `aria-labelledby`. `min`, `max`, and `step` apply to both, and the readout steps like a `NumberField` without scrubbing. A disabled range paints a `disabled-light` track and a `disabled-dark` thumb, and the readout is disabled with it. The readout is 64 px wide and grows to fit the longest value in the range, `min` or `max` at the step's decimal places, so a value such as `-179.9` is never clipped.
+
+<Example code={sliderBoundsSource} title="SliderBounds.svelte">
+  <SliderBounds client:visible />
+</Example>
+
+### Function binding
+
+A drag writes on every pointer move, so a function binding receives each intermediate value, as it does for `NumberField`. This one counts the writes.
+
+<Example code={sliderControlledSource} title="SliderControlled.svelte">
+  <SliderControlled client:visible />
+</Example>
+
+## Styling
+
+`class` lands on the root element, the row that holds the label, the range, and the readout. Remaining props spread onto the root, so an `id`, a `data-*`, or an `aria-*` attribute reaches it, while the naming props still name the range and the readout. See [Root attributes](../../#root-attributes).
+
+```svelte
+<Slider label="Opacity" id="opacity-slider" data-testid="opacity" bind:value={opacity} />
+```
+
+## Keyboard
+
+<KeyboardTable
+  bindings={[
+    { keys: "Arrow Left / Arrow Right / Arrow Up / Arrow Down", action: "The range moves by `step`, natively." },
+    { keys: "Home / End", action: "The range jumps to `min` or `max`, natively." },
+    { text: "Readout", action: "Steps like a `NumberField`, without scrubbing." },
+  ]}
+/>
+
+## API
+
+<PropsTable name="slider" collection="prime-controls" />

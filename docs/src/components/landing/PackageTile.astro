@@ -1,0 +1,25 @@
+---
+interface Props {
+  /** The package name without its scope, such as `prime-panes`. */
+  name: string;
+  /** The package page, relative to the landing page. */
+  href: string;
+  /** The task the package serves, as one line under the name. */
+  caption: string;
+}
+
+const { name, href, caption } = Astro.props;
+---
+
+<a
+  {href}
+  class="flex flex-col overflow-hidden rounded-sm border border-light bg-white text-default no-underline transition-hover-colors focus-ring hover:border-gray-6"
+>
+  <span aria-hidden="true" class="block h-32 overflow-hidden border-b border-light bg-gray-1">
+    <slot />
+  </span>
+  <span class="flex flex-col gap-1 p-4">
+    <span class="font-roboto-mono text-sm font-medium text-heading">{name}</span>
+    <span class="text-sm text-subtle-1">{caption}</span>
+  </span>
+</a>

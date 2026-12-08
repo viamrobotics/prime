@@ -6,11 +6,11 @@ description: Viam's Svelte 5 component library.
 import {
   Aside,
   Code,
-  LinkButton,
   Steps,
   Tabs,
   TabItem,
 } from "@astrojs/starlight/components";
+import PageIndex from "@docs/doc/PageIndex.astro";
 
 `@viamrobotics/prime-ui` is Viam's Svelte 5 component library. Components are built on top of design tokens from [`@viamrobotics/tailwind-config`](../tailwind-config/) and styled with Tailwind CSS v4.
 
@@ -18,6 +18,11 @@ import {
   The v2 of prime is under active development. The public API is unstable.
   Expect breaking changes until 1.0.
 </Aside>
+
+- Form controls such as `Input`, `Select`, and `Checkbox`, each named through a `Field` and bound with `bind:`.
+- One focus indicator on every control, shared with your own elements through the `focus-ring` classes.
+- An `Icon` component that takes an SVG path string or a Svelte icon component, plus the Viam glyphs.
+- Utilities for outside presses and keyboard shortcuts: the `clickOutside` attachment and the keybindings registry.
 
 ## Installation
 
@@ -95,10 +100,10 @@ Buttons show the ring for keyboard focus only. Text inputs match `:focus-visible
 
 Every component has a page with a live sandbox, usage snippets, and its states, rendered from source in dev and from the built package on deploy.
 
-<LinkButton href="./components/field/" icon="right-arrow">
-  Browse the components
-</LinkButton>
+<PageIndex directory="packages/prime-ui/components" />
 
 ## Utilities
 
-The [`clickOutside`](./utilities/click-outside/) attachment and the [keybindings](./utilities/keybindings/) registry cover outside presses and keyboard shortcuts. Coming from `@viamrobotics/prime-core`? See [Migrating from prime-core](./migrating/).
+The [`clickOutside`](./utilities/click-outside/) attachment and the [keybindings](./utilities/keybindings/) registry cover outside presses and keyboard shortcuts. Coming from `@viamrobotics/prime-core`? See [Migrating from prime-core](../../migrating/).
+
+<PageIndex directory="packages/prime-ui/utilities" />

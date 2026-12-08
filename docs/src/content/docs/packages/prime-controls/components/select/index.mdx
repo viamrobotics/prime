@@ -1,0 +1,104 @@
+---
+title: Select
+description: A compact dropdown for choosing one of a list of items, at tool panel scale.
+sidebar:
+  order: 7
+---
+
+import ComponentIntro from "@docs/doc/ComponentIntro.astro"
+import Example from "@docs/doc/Example.astro"
+import KeyboardTable from "@docs/doc/KeyboardTable.astro"
+import PartsDoc from "@docs/doc/PartsDoc.astro"
+import PropsTable from "@docs/doc/PropsTable.astro"
+
+import SelectBasic from "./SelectBasic.svelte"
+import selectBasicSource from "./SelectBasic.svelte?raw"
+import SelectParts from "./SelectParts.svelte"
+import selectPartsSource from "./SelectParts.svelte?raw"
+
+<ComponentIntro name="select" collection="prime-controls" />
+
+<SelectBasic client:visible />
+
+- The same parts and keyboard as prime-ui's `Select`, at panel scale.
+- One bindable `value`, with the options given as `items`.
+- With no children it renders the trigger, the value, and the list itself.
+- A `label` sits before the trigger in the row `NumberField` uses, so stacked fields keep their inputs aligned.
+
+## Anatomy
+
+Every part is a property on `Select`. `Select.Items` renders one compact item per entry of `items`.
+
+```svelte
+<Select>
+  <Select.Trigger>
+    <Select.Value />
+  </Select.Trigger>
+  <Select.Content>
+    <Select.ScrollUpButton />
+    <Select.Viewport>
+      <Select.Items />
+    </Select.Viewport>
+    <Select.ScrollDownButton />
+  </Select.Content>
+</Select>
+```
+
+To arrange items by hand, compose `Select.Item`, optionally inside `Select.Group` with a `Select.GroupHeading`.
+
+## Usage
+
+### Choosing from a list
+
+`bind:value` holds the selected item's value. A `Select` with no children renders the trigger, the value, and the list from `items`. It takes `placeholder` and needs a visible `label`, an `aria-label`, or an `aria-labelledby`.
+
+<Example code={selectBasicSource} title="SelectBasic.svelte">
+  <SelectBasic client:visible />
+</Example>
+
+### Parts
+
+Write the parts when you need a class, handlers, or a custom item. `Select.Items` renders one compact item per entry of `items`.
+
+<Example code={selectPartsSource} title="SelectParts.svelte">
+  <SelectParts client:visible />
+</Example>
+
+## Styling
+
+Without children, `class` lands on the trigger, which fills its container's width, so `flex-1` or `min-w-0` fits it into a row. With parts, every part takes `class` on its own element, and `Select.Trigger` carries the compact input style at a `min-h-6`. The data attributes bits-ui sets on each part are listed in the [prime-ui Select styling](../../../prime-ui/components/select/#styling) table. See also the [root attributes](../../#root-attributes) of the package.
+
+## Keyboard
+
+With focus on the trigger:
+
+<KeyboardTable
+  label="Keyboard bindings on the trigger"
+  bindings={[
+    { keys: "Enter / Space / ArrowDown / ArrowUp", action: "Opens the panel." },
+    { text: "Printable characters", action: "Selects the next item from `items` matching the text, without opening." },
+  ]}
+/>
+
+With the panel open:
+
+<KeyboardTable
+  label="Keyboard bindings with the panel open"
+  bindings={[
+    { keys: "ArrowDown / ArrowUp", action: "Highlights the next or previous item." },
+    { keys: "Home / End", action: "Highlights the first or last item." },
+    { keys: "PageDown / PageUp", action: "Highlights the item a page away." },
+    { keys: "Enter", action: "Selects the highlighted item and closes." },
+    { keys: "Space", action: "Selects the highlighted item and closes. During a typeahead search it extends the search instead, and selects only when nothing matches." },
+    { keys: "Alt + ArrowUp", action: "Closes without changing the value." },
+    { text: "Printable characters", action: "Typeahead: highlights the next item matching the text." },
+    { keys: "Escape", action: "Closes without changing the value." },
+    { keys: "Tab", action: "Closes and moves focus on." },
+  ]}
+/>
+
+## API
+
+<PropsTable name="select" collection="prime-controls" />
+
+<PartsDoc name="select" collection="prime-controls" />

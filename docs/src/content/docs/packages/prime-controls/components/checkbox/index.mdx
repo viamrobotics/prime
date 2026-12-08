@@ -1,0 +1,44 @@
+---
+title: Checkbox
+description: A compact checkbox with its label after the box.
+sidebar:
+  order: 3
+---
+
+import ComponentIntro from "@docs/doc/ComponentIntro.astro"
+import Example from "@docs/doc/Example.astro"
+import PropsTable from "@docs/doc/PropsTable.astro"
+
+import CheckboxBasic from "./CheckboxBasic.svelte"
+import checkboxBasicSource from "./CheckboxBasic.svelte?raw"
+
+<ComponentIntro name="checkbox" collection="prime-controls" />
+
+<CheckboxBasic client:visible />
+
+- A 14 px box with its `label` after it, at the `control-label` scale of the other fields.
+- Pressing the box or the label toggles it.
+- `bind:checked` holds a boolean, and `bind:indeterminate` shows the mixed state.
+- `hint` and `state` work as they do on `TextField`.
+
+## Usage
+
+`Checkbox` is prime-ui's [`Checkbox`](../../../prime-ui/components/checkbox/) as a 14 px box with its `label` after it, at the `control-label` scale of the other fields. Pressing the box or the label toggles it. Without a `label`, pass `aria-label` or `aria-labelledby`. `hint` and `state` work as they do on [`TextField`](../text-field/).
+
+`bind:checked` holds a boolean. `bind:indeterminate` shows the mixed state, which wins over `checked` until a press clears it. A disabled `fieldset` dims the box as `disabled` does.
+
+<Example code={checkboxBasicSource} title="CheckboxBasic.svelte">
+  <CheckboxBasic client:visible />
+</Example>
+
+## Styling
+
+`class` lands on the root element, the row that holds the box and its label. Remaining props spread onto prime-ui's `Checkbox`, so an `id`, a `data-*`, or an `aria-*` attribute reaches the box and not the root. See [Root attributes](../../#root-attributes) for the controls that spread onto their root instead.
+
+## Keyboard
+
+The keyboard is prime-ui's, which renders a button rather than a native input. See its [keyboard table](../../../prime-ui/components/checkbox/#keyboard).
+
+## API
+
+<PropsTable name="checkbox" collection="prime-controls" />

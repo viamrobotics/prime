@@ -1,0 +1,130 @@
+---
+title: Point
+description: A 2D, 3D, or 4D vector as one NumberField per axis.
+sidebar:
+  order: 5
+---
+
+import ComponentIntro from "@docs/doc/ComponentIntro.astro"
+import Example from "@docs/doc/Example.astro"
+import PropsTable from "@docs/doc/PropsTable.astro"
+
+import Point2D from "./Point2D.svelte"
+import point2DSource from "./Point2D.svelte?raw"
+import Point3D from "./Point3D.svelte"
+import point3DSource from "./Point3D.svelte?raw"
+import Point4D from "./Point4D.svelte"
+import point4DSource from "./Point4D.svelte?raw"
+import PointVeto from "./PointVeto.svelte"
+import pointVetoSource from "./PointVeto.svelte?raw"
+import PointLabels from "./PointLabels.svelte"
+import pointLabelsSource from "./PointLabels.svelte?raw"
+import PointStacking from "./PointStacking.svelte"
+import pointStackingSource from "./PointStacking.svelte?raw"
+import PointAxes from "./PointAxes.svelte"
+import pointAxesSource from "./PointAxes.svelte?raw"
+import PointDetails from "./PointDetails.svelte"
+import pointDetailsSource from "./PointDetails.svelte?raw"
+import PointMixed from "./PointMixed.svelte"
+import pointMixedSource from "./PointMixed.svelte?raw"
+
+<ComponentIntro name="point" collection="prime-controls" />
+
+<Point2D client:visible />
+
+- A 2D, 3D, or 4D vector as one [`NumberField`](../number-field/) per axis, bound as one `PointValue`.
+- Each axis letter sits inside its field as the scrub handle.
+- Keeps its axes in one row while each has room, and stacks them in a narrower box.
+- Per-axis `min`, `max`, `step`, `suffix`, `state`, and more through `axes`, and mixed values across several objects.
+
+## Usage
+
+`Point` binds a `PointValue`, an object with `x` and `y` and optionally `z` and `w`. `x` and `y` always render, and `z` and `w` render when defined or listed in `axes`. Each axis letter sits inside its field as a prefix and is the scrub handle. Editing one axis writes a new object with that axis changed and the others as they were. `min`, `max`, `step`, and `disabled` apply to every axis.
+
+### 2D
+
+<Example code={point2DSource} title="Point2D.svelte">
+  <Point2D client:visible />
+</Example>
+
+### 3D
+
+Define `z` and a third field appears.
+
+<Example code={point3DSource} title="Point3D.svelte">
+  <Point3D client:visible />
+</Example>
+
+### 4D
+
+Define `w` as well for a fourth.
+
+<Example code={point4DSource} title="Point4D.svelte">
+  <Point4D client:visible />
+</Example>
+
+### Function binding
+
+The setter receives the whole new `PointValue`. This one refuses any value farther than 10 from the origin by not assigning, so the point stops at that circle while the drag continues.
+
+<Example code={pointVetoSource} title="PointVeto.svelte">
+  <PointVeto client:visible />
+</Example>
+
+### Custom labels
+
+`labels` renames any axis letter, and an axis left out keeps its uppercase name.
+
+<Example code={pointLabelsSource} title="PointLabels.svelte">
+  <PointLabels client:visible />
+</Example>
+
+### In a narrow box
+
+`Point` keeps its axes in one row while each has room for its value, its suffix, and its action, and stacks them one a row in a narrower box. Each axis reserves six characters of value, or the longest value of its `min` and `max` when both are set, so no value is clipped at the width where the axes join one row. A wider suffix on one axis widens that axis alone. Before the page hydrates, a box too narrow for one row wraps the axes that do not fit.
+
+The default stacks where the content stops fitting, and that width varies by platform and by font, because glyph widths do. A layout that must hold at a known width sets the rule itself, as the next recipe does.
+
+### Stacking at a set width
+
+`stacking="manual"` turns the measuring off. The axes are then one row that never wraps, and `axesClass` lays that row out. Write the stacking width as a container query against a container you declare, since `Point` declares none. This row stacks below the `md` container size, 28rem, whatever its suffix, its actions, or its value room. Content wider than the box overflows it and does not stack. Drag the box's corner to cross the width.
+
+<Example code={pointStackingSource} title="PointStacking.svelte">
+  <PointStacking client:visible />
+</Example>
+
+### Per axis
+
+`axes` lets single axes set `min`, `max`, `step`, `suffix`, `state`, `describedBy`, `placeholder`, and `clearable` for themselves, and an axis listed there uses its own value in place of the control's. A `clearable` axis writes `undefined` when its field is emptied, and an axis listed in `axes` keeps rendering while it is `undefined`, so a cleared `z` or `w` stays on screen. So a vector whose last axis has its own unit and range is still one `Point`. This orientation is four axes, and the last is an angle with its own step, range, and unit.
+
+<Example code={pointAxesSource} title="PointAxes.svelte">
+  <PointAxes client:visible />
+</Example>
+
+### Details under an axis
+
+The `details` snippet draws content under one axis field, at that field's width, and receives the axis. Here each axis has a button that restores its live value. Y has been edited, so that one field warns through `axes`, and `describedBy` points it at the message under it. Pair a warn or error on one axis with such a message, because a color is never the only signal.
+
+<Example code={pointDetailsSource} title="PointDetails.svelte">
+  <PointDetails client:visible />
+</Example>
+
+### Mixed values
+
+An axis whose value is `undefined` renders empty with its `placeholder` and stays `undefined` in every write. An undefined `z` or `w` renders only when it is listed in `axes`. That fits an editor for several objects at once: an axis that differs across them shows a dash, and a write carries numbers only for the axes that have one, so applying those numbers leaves each object's own value on the others. Here Z differs, and editing X or Y keeps both Z values.
+
+<Example code={pointMixedSource} title="PointMixed.svelte">
+  <PointMixed client:visible />
+</Example>
+
+## Styling
+
+`class` lands on the root element, a `role="group"` column that holds the label and the axes row. `axesClass` lays out the axes row. Remaining props spread onto the root, so an `id`, a `data-*`, or an `aria-*` attribute reaches it. See [Root attributes](../../#root-attributes).
+
+## Keyboard
+
+Each axis steps and scrubs as a `NumberField` does, see its [keyboard bindings](../number-field/#keyboard).
+
+## API
+
+<PropsTable name="point" collection="prime-controls" />

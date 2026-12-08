@@ -1,0 +1,89 @@
+---
+title: NumberField
+description: A compact number field whose label scrubs the value.
+sidebar:
+  order: 1
+---
+
+import ComponentIntro from "@docs/doc/ComponentIntro.astro"
+import Example from "@docs/doc/Example.astro"
+import KeyboardTable from "@docs/doc/KeyboardTable.astro"
+import PropsTable from "@docs/doc/PropsTable.astro"
+
+import TwoWay from "./TwoWay.svelte"
+import twoWaySource from "./TwoWay.svelte?raw"
+import Clearable from "./Clearable.svelte"
+import clearableSource from "./Clearable.svelte?raw"
+import Controlled from "./Controlled.svelte"
+import controlledSource from "./Controlled.svelte?raw"
+import Bounds from "./Bounds.svelte"
+import boundsSource from "./Bounds.svelte?raw"
+
+<ComponentIntro name="number-field" collection="prime-controls" />
+
+<TwoWay client:visible />
+
+- A native `<input type="number">` with an optional visible `label` that doubles as the scrub handle.
+- Steps by keyboard and by the stepper buttons at its right edge, and scrubs by dragging the label sideways.
+- `min`, `max`, and `step` clamp and snap steps and scrubs, while typing stays unclamped.
+- A scrub writes the bound value on every pointer move, so a function binding sees each intermediate value.
+
+## Usage
+
+`NumberField` wraps a native `<input type="number">` with an optional visible `label`. The input sits in a prime-ui `Input.Group` that wears the frame, with prime-ui's `NumberInput.Stepper` at its right edge, whose up and down buttons step by `step` on a pointer press and repeat while held. They show while the field is hovered or focused, take no focus, and are hidden from assistive technology. Without a `label`, pass `aria-label` or `aria-labelledby`, and the field does not scrub. `labelPlacement` is `'outside'` by default, and `'inset'` draws the label inside the input's left edge as a prefix, which fits a short label such as one axis letter.
+
+### Two-way binding
+
+`bind:value` holds the number. An `undefined` value renders an empty field. While the input has focus it shows what was typed: each typed number is written, so a function binding may clamp or reject it without rewriting the field mid-entry, and an empty field writes nothing unless the field is `clearable`. On blur the field shows the bound value again. Drag the label sideways to scrub, or focus the input and press the arrow keys.
+
+<Example code={twoWaySource} title="TwoWay.svelte">
+  <TwoWay client:visible />
+</Example>
+
+### Clearable
+
+A bound `number` has no empty value, so an emptied field writes nothing and the field shows the bound number again on blur. Set `clearable` when `undefined` means unset, such as an optional setting, and bind a `number | undefined`. Emptying the field then writes `undefined`, and typing a number writes it again. A partial number such as a lone `-` is not empty, so it writes nothing until it becomes a number. The field stays empty while it has focus, and a function binding can still veto the `undefined` by not assigning it.
+
+<Example code={clearableSource} title="Clearable.svelte">
+  <Clearable client:visible />
+</Example>
+
+### Function binding
+
+A scrub writes on every pointer move, so a function binding receives each intermediate value. Use one to throttle, to veto by not assigning, or to count writes as this recipe does.
+
+<Example code={controlledSource} title="Controlled.svelte">
+  <Controlled client:visible />
+</Example>
+
+### Range and step
+
+`min` and `max` clamp scrubs and key presses, while typing stays unclamped. `step` is the amount one key press or one pixel of scrub moves the value. A value off the step grid, such as 7.5 at a step of 1, snaps to the next point on the grid in that direction, so a key press and the stepper buttons both take it to 8 or 7. The grid starts at `min`, or 0 without one. A fractional step keeps its decimal places, so 0.05 steps never show float residue.
+
+<Example code={boundsSource} title="Bounds.svelte">
+  <Bounds client:visible />
+</Example>
+
+## Styling
+
+`class` lands on the root element, the row that holds the label and the input frame. Remaining props spread onto the native `<input>`, so an `id`, a `data-*`, or an `aria-*` attribute reaches the input and not the root. See [Root attributes](../../#root-attributes) for the controls that spread onto their root instead.
+
+## Keyboard
+
+<KeyboardTable
+  bindings={[
+    { keys: "Arrow Up / Arrow Down", action: "Raise or lower the value by `step`." },
+    { keys: "Shift + Arrow Up / Arrow Down", action: "Step by 10 times `step`." },
+    { keys: "Alt + Arrow Up / Arrow Down", action: "Step by a tenth of `step`." },
+    { text: "Drag the label sideways", action: "Scrub, moving the value by `step` for each pixel." },
+    { text: "Shift or Alt while scrubbing", action: "Scale each pixel by 10 or by a tenth." },
+    { text: "Click the label", action: "Focus the input." },
+    { text: "Press the up or down button", action: "Step once by `step`, and repeat while held." },
+  ]}
+/>
+
+A drag begins once the pointer moves 4 pixels from where it was pressed, and only the primary button scrubs. A `disabled` or `readonly` field neither steps nor scrubs, and neither does one inside a disabled `fieldset`, whose label then loses the scrub cursor and dims. An empty field starts from `min`, or 0 without one.
+
+## API
+
+<PropsTable name="number-field" collection="prime-controls" />

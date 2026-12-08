@@ -1,0 +1,44 @@
+---
+title: TextField
+description: A compact text field with a plain label and no scrub.
+sidebar:
+  order: 2
+---
+
+import ComponentIntro from "@docs/doc/ComponentIntro.astro"
+import Example from "@docs/doc/Example.astro"
+import PropsTable from "@docs/doc/PropsTable.astro"
+
+import TextFieldBasic from "./TextFieldBasic.svelte"
+import textFieldBasicSource from "./TextFieldBasic.svelte?raw"
+
+<ComponentIntro name="text-field" collection="prime-controls" />
+
+<TextFieldBasic client:visible />
+
+- One string in a native text input, in the same row layout as `NumberField`.
+- A plain `<label>` that focuses the input, with no scrub.
+- Takes `placeholder`, the native input attributes, `hint`, and `state`.
+- A cleared field binds the empty string, so a bound `$state('')` stays a string.
+
+## Usage
+
+`TextField` is a native text input with the [`NumberField`](../number-field/) row layout and no scrub. The label is a plain `<label>` that focuses the input. Without a `label`, pass `aria-label` or `aria-labelledby`. It takes `placeholder`, the native input attributes, `hint`, and `state`, which work as they do on `NumberField`. It has no `suffix` and no `labelPlacement`.
+
+`bind:value` holds a string. It starts `undefined` when the bound state does, and a cleared field binds the empty string, so a bound `$state('')` stays a string.
+
+<Example code={textFieldBasicSource} title="TextFieldBasic.svelte">
+  <TextFieldBasic client:visible />
+</Example>
+
+## Styling
+
+`class` lands on the root element, the row that holds the label and the input. Remaining props spread onto the native `<input>`, so an `id`, a `data-*`, or an `aria-*` attribute reaches the input and not the root. See [Root attributes](../../#root-attributes) for the controls that spread onto their root instead.
+
+## Keyboard
+
+`TextField` is a native `<input type="text">`, so its keyboard behavior is the browser's.
+
+## API
+
+<PropsTable name="text-field" collection="prime-controls" />

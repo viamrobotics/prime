@@ -43,6 +43,7 @@ export default defineConfig({
       ],
       components: {
         Head: "./src/components/Head.astro",
+        Hero: "./src/components/Hero.astro",
       },
       customCss: [
         "@fontsource-variable/public-sans",
@@ -51,6 +52,7 @@ export default defineConfig({
       ],
       sidebar: [
         { label: "Introduction", link: "/" },
+        { label: "Migrating from prime-core", link: "/migrating/" },
         {
           label: "Packages",
           items: [
@@ -58,10 +60,6 @@ export default defineConfig({
               label: "@viamrobotics/prime-ui",
               items: [
                 { label: "Overview", link: "/packages/prime-ui/" },
-                {
-                  label: "Migrating from prime-core",
-                  link: "/packages/prime-ui/migrating/",
-                },
                 {
                   label: "Components",
                   items: sidebarPages("packages/prime-ui/components"),
@@ -82,7 +80,13 @@ export default defineConfig({
             },
             {
               label: "@viamrobotics/prime-controls",
-              link: "/packages/prime-controls/",
+              items: [
+                { label: "Overview", link: "/packages/prime-controls/" },
+                {
+                  label: "Components",
+                  items: sidebarPages("packages/prime-controls/components"),
+                },
+              ],
             },
             {
               label: "@viamrobotics/prime-editor",

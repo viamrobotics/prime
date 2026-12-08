@@ -15,15 +15,15 @@ const components = (name: string, links: "pages" | "anchors") =>
 
 /**
  * One component collection per Svelte package, keyed by package name, which is the
- * `collection` the `doc/` components take. prime-ui documents one component per page,
- * the others document the whole package on one page.
+ * `collection` the `doc/` components take. prime-ui and prime-controls document one
+ * component per page, the others document the whole package on one page.
  */
 export const collections = {
   docs: defineCollection({ loader: docsLoader(), schema: docsSchema() }),
   "prime-ui": components("prime-ui", "pages"),
   "prime-panes": components("prime-panes", "anchors"),
   "prime-tree": components("prime-tree", "anchors"),
-  "prime-controls": components("prime-controls", "anchors"),
+  "prime-controls": components("prime-controls", "pages"),
   "prime-editor": components("prime-editor", "anchors"),
   "prime-charts": components("prime-charts", "anchors"),
   "prime-map": components("prime-map", "anchors"),

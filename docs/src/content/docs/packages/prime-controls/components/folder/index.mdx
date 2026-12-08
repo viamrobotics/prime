@@ -1,0 +1,54 @@
+---
+title: Folder
+description: A collapsible group of controls inside a panel.
+sidebar:
+  order: 11
+---
+
+import ComponentIntro from "@docs/doc/ComponentIntro.astro"
+import Example from "@docs/doc/Example.astro"
+import PropsTable from "@docs/doc/PropsTable.astro"
+
+import FolderIndicator from "./FolderIndicator.svelte"
+import folderIndicatorSource from "./FolderIndicator.svelte?raw"
+import FolderOpen from "./FolderOpen.svelte"
+import folderOpenSource from "./FolderOpen.svelte?raw"
+
+<ComponentIntro name="folder" collection="prime-controls" />
+
+<FolderOpen client:visible />
+
+- The `title` is the text of the button that opens and closes it.
+- A chevron points right while the folder is closed and down while it is open.
+- `bind:open` reads and sets the state.
+- Its fields line up in one label column, as they do in a [`Panel`](../panel/).
+
+## Usage
+
+### Opening and closing
+
+The title row fills on hover. `bind:open` reads and sets the state. It renders open while the bound value is `undefined`, so a folder with no initial value starts open.
+
+<Example code={folderOpenSource} title="FolderOpen.svelte">
+  <FolderOpen client:visible />
+</Example>
+
+### Replacing the chevron
+
+`indicator` is a snippet that replaces the chevron before the title. It receives `{ open }`. A `summary` stays at the end of the title row.
+
+<Example code={folderIndicatorSource} title="FolderIndicator.svelte">
+  <FolderIndicator client:visible />
+</Example>
+
+## Styling
+
+`class` lands on the root. `Folder` spreads its remaining props onto that root, so an `id`, a `data-*`, or an `aria-*` attribute reaches it. The root is prime-ui's `Collapsible`, and bits-ui sets `data-state` as `open` or `closed` and `data-disabled` on it, on the title button, and on the content. See the [root attributes](../../#root-attributes) of the package.
+
+## Keyboard
+
+The title is a native button, so Tab focuses it and Enter or Space opens and closes the folder.
+
+## API
+
+<PropsTable name="folder" collection="prime-controls" />
