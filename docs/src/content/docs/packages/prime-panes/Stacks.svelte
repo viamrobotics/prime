@@ -34,18 +34,18 @@
     },
     second: leaf("notes", "Notes"),
   });
-  let keepInactiveMounted = $state(false);
+  let unmountsInactive = $state(false);
 </script>
 
 <div class="flex h-full flex-col gap-3">
   <label class="flex items-center gap-2 text-sm text-default">
-    <input type="checkbox" bind:checked={keepInactiveMounted} />
-    Keep inactive panes mounted
+    <input type="checkbox" bind:checked={unmountsInactive} />
+    Unmount inactive panes
   </label>
 
   <Panes
     bind:layout
-    {keepInactiveMounted}
+    unmountWhenHidden={() => unmountsInactive}
     paneLabel={(node) => node.data.label}
     class="min-h-0 flex-1"
   >

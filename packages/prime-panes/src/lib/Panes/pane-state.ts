@@ -9,6 +9,11 @@ export interface PaneState {
 	readonly isMoving: boolean;
 	/** A press has armed the pane to drag. Matches `data-drag-armed`. */
 	readonly isDragArmed: boolean;
+	/**
+	 * The pane is an inactive tab of a stack, kept mounted but hidden. Pause costly work, such as
+	 * rendering a canvas, until it is shown again. Matches `data-hidden`.
+	 */
+	readonly isHidden: boolean;
 	/** The pane is inside a float entry, at any depth. Matches `data-floating`. */
 	readonly isFloating: boolean;
 	/**

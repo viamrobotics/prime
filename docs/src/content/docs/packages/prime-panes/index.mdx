@@ -175,10 +175,13 @@ The values of `PaneState` are reactive, so markup that reads them updates in pla
 | `isMoving`    | The pane, or its whole stack, is being moved in move mode. | `data-moving`     |
 | `isDragArmed` | A press has armed the pane to drag.                        | `data-drag-armed` |
 | `isFloating`  | The pane is inside a float entry, at any depth.            | `data-floating`   |
+| `isHidden`    | The pane is an inactive tab of a stack, kept mounted.      | `data-hidden`     |
 
 `floatEntryId` is the id of the innermost float entry that holds the pane, for `removeFloat` and `raiseFloat`. It is `undefined` outside a float.
 
 Each value also appears as an attribute on the pane's wrapper. Use the attribute to restyle, and the argument when markup or logic depends on the state. In a stack, the tabs can stand in for the pane's title.
+
+A pane's content mounts once and stays mounted while the pane is in the layout. Moving, swapping, stacking, floating, docking, and reordering move its elements instead of rendering it again, so its state survives: a canvas keeps its rendering context, a tree keeps its expanded nodes, and a scroll container keeps its offset. Where the browser supports `moveBefore`, focus and an iframe's document survive too. Elsewhere a move reloads an iframe and drops focus.
 
 ```svelte
 {#snippet pane(node, state)}
@@ -323,7 +326,7 @@ Set `paneLabel` so these read well. The notice, previews, and announcements use 
 
 ### Stacks
 
-A stack puts several panes in one slot behind tabs, such as three cameras in one camera area. In the example, switch tabs with a click or the arrow keys. Type in a field and switch away to see what unmounting loses, then turn on keeping inactive panes mounted and try again. Drag the Notes grip onto the top of the cameras' header to stack it too.
+A stack puts several panes in one slot behind tabs, such as three cameras in one camera area. In the example, switch tabs with a click or the arrow keys. Type in a field, then switch away and back to see the text kept. Turn on unmounting inactive panes and try again to see what unmounting loses. Drag the Notes grip onto the top of the cameras' header to stack it too.
 
 <Example code={stacksSource} title="Stacks.svelte" height="20rem">
   <Stacks client:visible />
@@ -346,7 +349,7 @@ interface StackNode<TData> {
 - `activeId` is the id of the shown pane, and it is one of `panes`. If it names none of them, such as after a pane is renamed in a saved layout, the stack shows its first pane, and selecting a tab repairs `activeId`.
 - The shown tab lives in the layout, so it persists with the rest and goes through `bind:layout`. A function binding can veto a tab change.
 
-A stack renders its active pane through your `pane` snippet. Inactive panes unmount.
+A stack renders every pane through your `pane` snippet and shows the active one. Inactive panes stay mounted, hidden and `inert`.
 
 ```ts
 const layout: LayoutNode<PaneData> = {
@@ -367,17 +370,21 @@ const layout: LayoutNode<PaneData> = {
 
 `Panes.PaneBody` marks the part of the pane below its header. In a stacked pane with a `Panes.TabList` it becomes the `tabpanel` that the tabs control, so a screen reader announces the panel on entry. It is optional. Without it, the tabs still work and nothing claims the `tabpanel` role. Its rect also sets the edges and center of the pane's drop regions, as [Forming a stack](#forming-a-stack) describes.
 
-#### Keeping inactive panes mounted
+#### Unmounting inactive panes
 
-Inactive panes unmount by default, so their content restarts when its tab is shown again. Set `keepInactiveMounted` on `Panes` to keep them mounted. They stay hidden and `inert`.
+Inactive panes stay mounted by default, so a live video stream or a half-typed note survives switching tabs. A kept pane reads `state.isHidden` to pause costly work, such as rendering a canvas, until its tab is shown again.
+
+Return `true` from `unmountWhenHidden` for a pane whose content costs too much to keep. That pane unmounts while its tab is inactive and mounts again, from the start, when its tab is shown.
 
 ```svelte
-<Panes bind:layout keepInactiveMounted class="h-screen">
+<Panes
+  bind:layout
+  unmountWhenHidden={(node) => node.data.kind === "report"}
+  class="h-screen"
+>
   {#snippet pane(node)}...{/snippet}
 </Panes>
 ```
-
-The prop applies to every stack in the view. Use it for content that is costly to rebuild, such as a live video stream.
 
 #### Forming a stack
 
@@ -921,7 +928,6 @@ The structural save cancels a pending resize save first, because the structural 
 ## Limitations
 
 - A stack holds panes only. It cannot hold a split or another stack.
-- `keepInactiveMounted` applies to the whole view, not to one stack.
 - A swipe that starts on a drag trigger, tab, or grip drags instead of scrolling while `reorderable` is true.
 - Resizing needs a pointer drag on the divider or the separator's arrow keys. It has no click-only path.
 - Escape cancels move mode only while focus is inside the view.

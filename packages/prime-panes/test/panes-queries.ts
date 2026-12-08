@@ -9,6 +9,7 @@ const panesQueries = {
 	getByPaneState: (id: string) => `css=[data-state-of="${id}"]`,
 	getByPaneBody: (id: string) => `css=[data-pane-body="${id}"]`,
 	getByStackPane: (id: string) => `css=[data-stack-pane="${id}"]`,
+	getByScroller: (id: string) => `css=[data-scroller="${id}"]`,
 	getByFloat: (id: string) => `css=[data-float="${id}"]`,
 	getByFloatEntry: (id: string) => `css=[data-float-entry="${id}"]`,
 	getByFloatResize: (entryId: string, axis: string) =>

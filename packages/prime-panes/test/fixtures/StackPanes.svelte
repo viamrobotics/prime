@@ -9,7 +9,7 @@
 	import { Panes } from '../../src/lib/Panes/panes.ts';
 
 	interface Props {
-		keepInactiveMounted?: boolean;
+		unmountsHidden?: boolean;
 		isAccepting?: boolean;
 		hasCustomTab?: boolean;
 		hasTriggers?: boolean;
@@ -28,7 +28,7 @@
 	}
 
 	const {
-		keepInactiveMounted,
+		unmountsHidden = false,
 		isAccepting = true,
 		hasCustomTab = false,
 		hasTriggers = false,
@@ -98,7 +98,7 @@
 			}
 		}
 		class="size-full"
-		{keepInactiveMounted}
+		unmountWhenHidden={() => unmountsHidden}
 		{reorderable}
 		paneLabel={(node) => node.data.label}
 	>
@@ -109,6 +109,7 @@
 					data-is-stacked={String(state.isStacked)}
 					data-is-moving={String(state.isMoving)}
 					data-is-drag-armed={String(state.isDragArmed)}
+					data-is-hidden={String(state.isHidden)}
 				></output>
 			{/if}
 			{#if hasTriggers}

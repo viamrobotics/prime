@@ -24,7 +24,11 @@
 		node: SplitNode<TData>;
 	}
 
-	const { node }: Props = $props();
+	const props: Props = $props();
+
+	// zag reads the machine's props once more after the layout destroys this split, when the parent's getters already resolve against the new tree.
+	let lastNode: SplitNode<TData>;
+	const node = $derived((lastNode = props.node ?? lastNode));
 
 	const context = usePanes();
 

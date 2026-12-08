@@ -7,6 +7,8 @@ The `pane` snippet renders one pane, and the library never reads its content. Pl
 The root has no default size, display, or styling. Size it with a `class`, or it collapses to nothing. Every other attribute of a `div` passes through to it.
 -->
 <script lang="ts" generics="TData">
+	import { BROWSER } from 'esm-env';
+	import { untrack } from 'svelte';
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import type { FloatEntry, LayoutNode, PaneNode } from '../layout.ts';
@@ -16,6 +18,8 @@ The root has no default size, display, or styling. Size it with a `class`, or it
 	import { DEFAULT_FLOAT_MIN_SIZE } from '../FloatPanes/float-geometry.ts';
 
 	import DragGhost from './DragGhost.svelte';
+	import { orderByFirstSeen } from './first-seen-order.ts';
+	import PaneHost from './PaneHost.svelte';
 	import PanesNode from './PanesNode.svelte';
 	import { isInSameRoot, markAsRoot } from './root-scope.ts';
 	import { providePanes } from './usePanes.svelte.ts';
@@ -29,11 +33,14 @@ The root has no default size, display, or styling. Size it with a `class`, or it
 		reorderable?: boolean;
 
 		/**
-		 * Whether the inactive panes of a stack stay mounted, hidden and `inert`, so their state, such as
-		 * a video stream or a scroll position, survives switching tabs. By default only the active pane
-		 * of a stack is mounted.
+		 * Whether a pane unmounts while it is an inactive tab of a stack, per pane. By default every pane
+		 * stays mounted, hidden and `inert`, so its state, such as a video stream or a scroll position,
+		 * survives switching tabs. Return `true` for a pane whose content costs too much to keep, and it
+		 * mounts again when its tab is shown. `PaneState.isHidden` tells kept content to pause instead.
+		 *
+		 * @default () => false
 		 */
-		keepInactiveMounted?: boolean;
+		unmountWhenHidden?: (pane: PaneNode<TData>) => boolean;
 
 		/** The layout tree. Bind it to receive resizes. `undefined` renders `empty`. */
 		layout?: LayoutNode<TData> | undefined;
@@ -82,7 +89,7 @@ The root has no default size, display, or styling. Size it with a `class`, or it
 
 	let {
 		reorderable = true,
-		keepInactiveMounted = false,
+		unmountWhenHidden = () => false,
 		layout = $bindable(),
 		pane,
 		empty,
@@ -106,12 +113,31 @@ The root has no default size, display, or styling. Size it with a `class`, or it
 		floatMinSize: () => floatMinSize,
 		paneMinSize: () => paneMinSize,
 		reorderable: () => reorderable,
-		keepInactiveMounted: () => keepInactiveMounted,
+		unmountWhenHidden: () => unmountWhenHidden,
 		paneLabel: () => paneLabel,
 		layout: { get: () => layout, set: (next) => (layout = next) }
 	});
 
 	const isMoving = $derived(context.move.id !== undefined);
+
+	let seenPaneIds: string[] = [];
+
+	// A frame's element only holds its pane while the pane is parked, and an each block moving it then would take the pane out of the page.
+	const mountedPanes = $derived.by(() => {
+		const mounted = [...context.locations.values()].filter(context.isMounted);
+		const byId = new Map(mounted.map(({ node }) => [node.id, node]));
+		seenPaneIds = orderByFirstSeen(
+			seenPaneIds,
+			mounted.map(({ node }) => node.id)
+		);
+		return seenPaneIds.map((id) => byId.get(id)!);
+	});
+
+	// Runs before the layout renders, so a pane leaves a slot that is about to be destroyed while both are still in the page.
+	$effect.pre(() => {
+		const { locations } = context;
+		untrack(() => context.hosts.parkMoved((paneId) => locations.get(paneId)?.slotKey));
+	});
 
 	function onrootkeydown(event: KeyboardEvent & { currentTarget: HTMLDivElement }) {
 		onkeydown?.(event);
@@ -165,6 +191,15 @@ The root has no default size, display, or styling. Size it with a `class`, or it
 >
 	{#if layout}
 		<PanesNode node={layout} />
+		<!-- In the browser, each pane renders here once and moves into its slot, so a rearrangement never remounts it. The server renders panes in their slots instead, and hydration swaps them for these. -->
+		{#if BROWSER}
+			<!-- Clipping, not hiding, keeps a parked pane laid out and focusable, so it keeps its scroll offsets and focus. -->
+			<div class="fixed top-0 left-0 size-0 overflow-hidden" data-pane-parking>
+				{#each mountedPanes as node (node.id)}
+					<PaneHost {node} />
+				{/each}
+			</div>
+		{/if}
 	{:else}
 		{@render empty?.()}
 	{/if}

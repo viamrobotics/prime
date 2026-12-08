@@ -390,7 +390,7 @@ describe('Panes move mode: state', () => {
 		await expect.poll(readPressedStates).toEqual(['false', 'false', 'false', 'false']);
 	});
 
-	it('does not focus a handle that mounts after a move whose pane had no handle', async () => {
+	it('keeps focus on the moved pane, not a handle that mounts after a move whose pane had no handle', async () => {
 		const { rerender } = render(ControlledPanes, { accept: true, handles: true });
 		await startMoveWithClick();
 		await rerender({ handles: false });
@@ -400,7 +400,7 @@ describe('Panes move mode: state', () => {
 		await rerender({ handles: true });
 
 		await expect.element(queryMoveTrigger('Camera')).toBeInTheDocument();
-		expect(document.activeElement).toBe(document.body);
+		await expect.element(page.getByPane(ids.mycam)).toHaveFocus();
 	});
 
 	it('enters no move mode when no other pane exists', async () => {
@@ -449,18 +449,16 @@ describe('Panes move mode: state', () => {
 });
 
 describe('Panes move mode: the moving pane changes underneath the move', () => {
-	it('focuses the new trigger when the moving pane remounts under the focused one', async () => {
+	it('keeps the move and focus on the moving pane when it relocates under the focus', async () => {
 		const { component } = render(ExternalChangePanes);
 		await startMoveWithKeyboard('Camera');
 		const original = queryMoveTrigger('Camera').element();
 
 		component.relocateCamera();
 
-		await expect
-			.poll(() => original.isConnected, { message: 'the original trigger is still mounted' })
-			.toBe(false);
-		await expect.element(queryMoveTrigger('Camera')).toHaveFocus();
 		await expect.poll(() => queryDestinations('Camera').elements()).toHaveLength(DESTINATION_COUNT);
+		expect(queryMoveTrigger('Camera').element(), 'the trigger remounted').toBe(original);
+		await expect.element(page.getByMovingPane()).toHaveFocus();
 	});
 
 	it('keeps the move and focuses the new trigger when the pane mounts again in a later update than the one that removed it', async () => {

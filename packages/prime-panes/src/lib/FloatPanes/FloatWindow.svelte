@@ -14,7 +14,6 @@
 
 	import { clampToBox, fitMinimumToBox } from './float-geometry.ts';
 	import type { FloatSize } from './float-geometry.ts';
-	import { provideFloatEntryId } from './float-entry-context.ts';
 	import {
 		FLOAT_KEY_LARGE_STEP,
 		FLOAT_KEY_STEP,
@@ -36,10 +35,6 @@
 	const { entry, box, zIndex }: Props = $props();
 
 	const context = usePanes();
-
-	// The parent keys windows by entry id, so it never changes here.
-	// svelte-ignore state_referenced_locally
-	provideFloatEntryId(entry.id);
 
 	let element = $state<HTMLElement>();
 	let resizeStart: ResizeStart | undefined;

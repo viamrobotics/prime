@@ -26,15 +26,15 @@ function readRenderedNotes(): (string | null)[] {
 }
 
 describe('stack rendering', () => {
-	it('renders only the active pane of a stack, and unmounts the others', async () => {
-		render(StackPanes);
+	it('renders only the active pane of a stack with unmountWhenHidden', async () => {
+		render(StackPanes, { unmountsHidden: true });
 
 		await expect.element(queryNote('Camera A')).toBeInTheDocument();
 		expect(readRenderedNotes()).toEqual(['Note for Camera A', 'Note for Solo']);
 	});
 
-	it('keeps inactive panes mounted and hidden with keepInactiveMounted', async () => {
-		render(StackPanes, { keepInactiveMounted: true });
+	it('keeps inactive panes mounted and hidden by default', async () => {
+		render(StackPanes);
 
 		await expect.element(queryNote('Camera A')).toBeVisible();
 		await expect.element(queryNote('Camera B')).not.toBeVisible();
@@ -47,16 +47,16 @@ describe('stack rendering', () => {
 		]);
 	});
 
-	it('makes inactive panes inert and the active one interactive with keepInactiveMounted', async () => {
-		render(StackPanes, { keepInactiveMounted: true });
+	it('makes inactive panes inert and the active one interactive', async () => {
+		render(StackPanes);
 
 		await expect.element(page.getByStackPane('cam-a')).not.toHaveAttribute('inert');
 		await expect.element(page.getByStackPane('cam-b')).toHaveAttribute('inert');
 		await expect.element(page.getByStackPane('cam-c')).toHaveAttribute('inert');
 	});
 
-	it('keeps an inactive pane state across a tab switch with keepInactiveMounted', async () => {
-		render(StackPanes, { keepInactiveMounted: true });
+	it('keeps an inactive pane state across a tab switch', async () => {
+		render(StackPanes);
 		(queryNote('Camera B').element() as HTMLInputElement).value = 'kept';
 
 		await userEvent.click(queryTab('Camera B'));
@@ -65,8 +65,8 @@ describe('stack rendering', () => {
 		await expect.element(queryNote('Camera B')).toHaveValue('kept');
 	});
 
-	it('mounts the newly active pane and unmounts the old one on selection', async () => {
-		render(StackPanes);
+	it('mounts the newly active pane and unmounts the old one on selection with unmountWhenHidden', async () => {
+		render(StackPanes, { unmountsHidden: true });
 
 		await userEvent.click(queryTab('Camera B'));
 
@@ -76,7 +76,7 @@ describe('stack rendering', () => {
 
 describe('Panes.TabList', () => {
 	it('renders nothing in a pane that is not stacked', async () => {
-		render(StackPanes);
+		render(StackPanes, { unmountsHidden: true });
 
 		await expect.element(page.getByPane('solo')).toBeInTheDocument();
 		await expect.element(page.getByPane('solo').getByRole('tablist')).not.toBeInTheDocument();
@@ -137,8 +137,8 @@ describe('Panes.TabList', () => {
 		await expect.element(queryTab('Camera C')).not.toHaveAttribute('aria-controls');
 	});
 
-	it('labels the PaneBody by the active tab and points the tab at it', async () => {
-		render(StackPanes, { hasPaneBody: true });
+	it('labels the PaneBody by the active tab and points only that tab at it with unmountWhenHidden', async () => {
+		render(StackPanes, { hasPaneBody: true, unmountsHidden: true });
 
 		const panel = page.getByRole('tabpanel');
 		await expect.element(panel).toHaveAccessibleName('Camera A');
@@ -175,8 +175,8 @@ describe('Panes.TabList', () => {
 		await expect.element(page.getByPaneBody('cam-a')).not.toHaveAttribute('role');
 	});
 
-	it('resolves every tab aria-controls to a panel with keepInactiveMounted', async () => {
-		render(StackPanes, { hasPaneBody: true, keepInactiveMounted: true });
+	it('resolves every tab aria-controls to a panel', async () => {
+		render(StackPanes, { hasPaneBody: true });
 
 		await expect.element(queryTab('Camera C')).toHaveAttribute('aria-controls');
 		const controlled = page
@@ -301,7 +301,7 @@ describe('Panes.TabList', () => {
 
 describe('a stack whose activeId names none of its panes', () => {
 	it('shows the first pane', async () => {
-		render(StackPanes, { initialLayout: staleLayout });
+		render(StackPanes, { initialLayout: staleLayout, unmountsHidden: true });
 
 		await expect.element(queryNote('Camera A')).toBeInTheDocument();
 		expect(readRenderedNotes()).toEqual(['Note for Camera A', 'Note for Solo']);
