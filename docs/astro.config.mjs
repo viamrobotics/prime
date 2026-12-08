@@ -51,6 +51,7 @@ export default defineConfig({
       ],
       sidebar: [
         { label: "Introduction", link: "/" },
+        { label: "Migrating from prime-core", link: "/migrating/" },
         {
           label: "Packages",
           items: [
@@ -58,10 +59,6 @@ export default defineConfig({
               label: "@viamrobotics/prime-ui",
               items: [
                 { label: "Overview", link: "/packages/prime-ui/" },
-                {
-                  label: "Migrating from prime-core",
-                  link: "/packages/prime-ui/migrating/",
-                },
                 {
                   label: "Components",
                   items: sidebarPages("packages/prime-ui/components"),

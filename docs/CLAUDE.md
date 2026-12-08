@@ -36,7 +36,7 @@ Every page is one of four kinds. Each kind has a fixed `##` sequence.
 | Package overview    | prime-ui, prime-controls                                                       | `Installation`, `Usage`, slot, `Components`, then `Utilities` when it has any |
 | Config package      | tailwind-config, tweakpane-config                                              | `Installation`, `Usage`, then the package's own sections                      |
 
-Two page shapes sit outside the kinds. A utility page, such as `utilities/click-outside`, is `Usage` then `API`. A concept or reference page, such as `components/state.mdx` or `component-classes.mdx`, is free-form.
+Two page shapes sit outside the kinds. A utility page, such as `utilities/click-outside`, is `Usage` then `API`. A concept or reference page, such as `components/state.mdx` or `component-classes.mdx`, is free-form. The migration guide, `src/content/docs/migrating.mdx`, is one of these. It sits at the root of `src/content/docs/` because it maps `@viamrobotics/prime-core` onto several packages, and its sidebar entry is at the top level, directly after Introduction.
 
 ### Component page
 
