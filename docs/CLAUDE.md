@@ -25,6 +25,21 @@ The documentation site for the prime monorepo. Astro + Starlight. Every library 
 - `source-aliases.mjs`: one alias list that resolves every workspace library to its source. `astro.config.mjs` applies it under `serve` only, and `vitest.config.ts` applies it always.
 - `src/tailwind.css`: pulls in Tailwind, the tokens, the dark variant, and each package's `styles.css`. It is referenced from `customCss` in `astro.config.mjs`. It has an `@source` per Svelte package pointing at that package's `src/lib`, so island markup gets its utility classes. Site-level overrides of Starlight's own CSS go at the bottom, each with a comment naming what it corrects.
 
+## Page templates
+
+Every page is one of four kinds. Each kind has a fixed `##` sequence.
+
+| Kind                | Pages                                                                          | `##` sequence                                                                 |
+| ------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| Component page      | each prime-ui component page                                                   | `Anatomy`, `Usage`, slot, `Styling`, `Keyboard`, `API`                        |
+| Single-page package | prime-panes, prime-tree, prime-controls, prime-editor, prime-charts, prime-map | `Installation`, then the component page sequence                              |
+| Package overview    | prime-ui                                                                       | `Installation`, `Usage`, slot, `Components`, then `Utilities` when it has any |
+| Config package      | tailwind-config, tweakpane-config                                              | `Installation`, `Usage`, then the package's own sections                      |
+
+Two page shapes sit outside the kinds. A utility page, such as `utilities/click-outside`, is `Usage` then `API`. A concept or reference page, such as `components/state.mdx` or `component-classes.mdx`, is free-form.
+
+### Component page
+
 A component page follows one template, modeled on the bits-ui and Zag docs, in this order:
 
 1. Frontmatter, `<ComponentIntro>`, the Sandbox demo island, then three or four bullets of what the component gives you.
@@ -36,7 +51,13 @@ A component page follows one template, modeled on the bits-ui and Zag docs, in t
 
 Prose that is not the component's own contract (how it relates to other components, the state model) stays in the MDX. Everything else comes from the source comments, so fix wording there, not here.
 
-The prime-tree, prime-charts, prime-map, prime-editor, and prime-controls pages each document a whole package on one page, so each opens with a package lead instead of `<ComponentIntro>`, in this order: a sentence on what the package is, the caution `<Aside>` that the API is unstable until 1.0, the demo island, bullets of what the package gives you, then `## Installation`. The sections after Installation follow the component template from `## Anatomy` on.
+### Rules shared by every kind
+
+- **Fixed sections never reorder.** `## Anatomy` appears only when the components nest. On a component page and a single-page package, `## Usage`, `## Styling`, `## Keyboard`, and `## API` are always present, and `## API` is the last `##`.
+- **One slot for page-specific sections.** A `##` that is not in the fixed list sits between `## Usage` and the next fixed section.
+- **One package lead.** A package page opens with a sentence that starts with the package name in backticks. Next comes the caution `<Aside>`, with identical wording on every package whose version is below 1.0.0: `The public API is unstable until 1.0. Expect breaking changes in minor releases.` Then comes the demo island when the page has one, then bullets of what the package gives you.
+- **One Installation shape.** `## Installation` is a `<Steps>` list of two steps. Step 1 is the install command, naming every peer with the range from the package's `package.json`. Step 2 is the stylesheet import. tweakpane-config has no stylesheet, so its Installation is the install step alone. Optional setup goes to `## Usage` or a section of its own.
+- **The last `## Usage` recipe is `### States`** on a page with a showcase island.
 
 ## Commands
 
