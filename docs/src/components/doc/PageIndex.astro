@@ -1,0 +1,44 @@
+---
+import { getCollection } from "astro:content";
+
+interface Props {
+  /**
+   * A folder of pages, relative to `src/content/docs/`. Every page directly under it,
+   * whether `<slug>.mdx` or `<slug>/index.mdx`, becomes one list item that links to
+   * `./<last segment of directory>/<slug>/` and shows the page's title and description.
+   * Pages sort by their `sidebar.order` frontmatter, then by slug, as the sidebar does.
+   */
+  directory: string;
+}
+
+const { directory } = Astro.props;
+const folderName = directory.split("/").at(-1);
+const folderPrefix = `${directory}/`;
+
+const pages = (await getCollection("docs"))
+  .filter((entry) => entry.id.startsWith(folderPrefix) && !entry.id.slice(folderPrefix.length).includes("/"))
+  .map((entry) => ({
+    slug: entry.id.slice(folderPrefix.length),
+    order: entry.data.sidebar?.order ?? Number.POSITIVE_INFINITY,
+    title: entry.data.title,
+    description: entry.data.description,
+  }));
+
+const bySidebarOrderThenSlug = (left: (typeof pages)[number], right: (typeof pages)[number]) => {
+  if (left.order === right.order) return left.slug.localeCompare(right.slug);
+  return left.order < right.order ? -1 : 1;
+};
+
+pages.sort(bySidebarOrderThenSlug);
+---
+
+<ul>
+  {
+    pages.map((page) => (
+      <li>
+        <a href={`./${folderName}/${page.slug}/`}>{page.title}</a>
+        {page.description && <>{`. ${page.description}`}</>}
+      </li>
+    ))
+  }
+</ul>

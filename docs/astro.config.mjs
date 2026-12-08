@@ -82,7 +82,13 @@ export default defineConfig({
             },
             {
               label: "@viamrobotics/prime-controls",
-              link: "/packages/prime-controls/",
+              items: [
+                { label: "Overview", link: "/packages/prime-controls/" },
+                {
+                  label: "Components",
+                  items: sidebarPages("packages/prime-controls/components"),
+                },
+              ],
             },
             {
               label: "@viamrobotics/prime-editor",

@@ -29,7 +29,7 @@ Compact realtime controls for Svelte 5 tool panels: number fields, vectors, and 
 - `src/lib/index.ts`: the public exports.
 - `src/lib/**/__tests__/`: the specs, excluded from the published package. The wrapper components and spec-only helpers sit in `__tests__/fixtures/` beside them.
 - `test/`: shared test infrastructure, never published. `tailwind.css` is the stylesheet the specs import. `input-commands.ts` registers the browser commands `mouseMove`, `mouseDown`, `mouseUp`, `keyDown`, and `keyUp`, which drive real pointer and modifier input through Playwright so a scrub spec presses the actual keys and moves the actual mouse. The helpers more than one spec needs sit beside it, each module named for its job: `locators.ts`, `readouts.ts`, `computed-style.ts`, and `external-label.ts`.
-- The demos live on the package's page in [docs](../../docs/), under `src/content/docs/packages/prime-controls/`. Run `pnpm --filter @viamrobotics/prime-docs dev` to see them against this package's source.
+- The demos live on the package overview and on one page per component in [docs](../../docs/), under `src/content/docs/packages/prime-controls/components/<slug>/`. Run `pnpm --filter @viamrobotics/prime-docs dev` to see them against this package's source.
 - `styles.css`: the consumer's Tailwind entry. It imports the tokens and points Tailwind at `dist`.
 
 ## Commands

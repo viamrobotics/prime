@@ -1,0 +1,66 @@
+---
+title: ToggleButtons
+description: A compact row of mutually exclusive buttons, at tool panel scale.
+sidebar:
+  order: 9
+---
+
+import ComponentIntro from "@docs/doc/ComponentIntro.astro"
+import Example from "@docs/doc/Example.astro"
+import KeyboardTable from "@docs/doc/KeyboardTable.astro"
+import PartsDoc from "@docs/doc/PartsDoc.astro"
+import PropsTable from "@docs/doc/PropsTable.astro"
+
+import ToggleButtonsBasic from "./ToggleButtonsBasic.svelte"
+import toggleButtonsBasicSource from "./ToggleButtonsBasic.svelte?raw"
+
+<ComponentIntro name="toggle-buttons" collection="prime-controls" />
+
+<ToggleButtonsBasic client:visible />
+
+- The same keyboard as prime-ui's `ToggleButtons`, at panel scale.
+- `bind:value` holds the selected option's value, and one option is always selected.
+- Give it `items`, or write `ToggleButtons.Item` parts when an option needs an icon or a class.
+- The visible `label` names the group.
+
+## Anatomy
+
+```svelte
+<ToggleButtons>
+  <ToggleButtons.Item />
+</ToggleButtons>
+```
+
+## Usage
+
+### Choosing one option
+
+Pass `items` and `bind:value`. Without a visible `label`, pass `aria-label` or `aria-labelledby`.
+
+<Example code={toggleButtonsBasicSource} title="ToggleButtonsBasic.svelte">
+  <ToggleButtonsBasic client:visible />
+</Example>
+
+## Styling
+
+`ToggleButtons` spreads its remaining props onto its root, a `field-row` element, so an `id`, a `data-*`, or an `aria-*` attribute reaches it, and `class` lands there too. The group inside it is prime-ui's. bits-ui sets `data-orientation` and `data-disabled` on the group, and on each item `data-state`, `data-value`, `data-orientation`, and `data-disabled`. The [root attributes](../../#root-attributes) of the package show the spread.
+
+## Keyboard
+
+Arrow keys move focus only, and the Tab stop stays on the selected option. Selecting is a separate key press.
+
+<KeyboardTable
+  bindings={[
+    { keys: "Tab", action: "Focuses the selected option. Only that option is a Tab stop." },
+    { keys: "ArrowRight", action: "Moves focus to the next option, wrapping around." },
+    { keys: "ArrowLeft", action: "Moves focus to the previous option, wrapping." },
+    { keys: "Home / End", action: "Moves focus to the first or last option." },
+    { keys: "Enter / Space", action: "Selects the focused option." },
+  ]}
+/>
+
+## API
+
+<PropsTable name="toggle-buttons" collection="prime-controls" />
+
+<PartsDoc name="toggle-buttons" collection="prime-controls" />

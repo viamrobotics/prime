@@ -1,0 +1,44 @@
+---
+title: FileField
+description: A compact file picker that shows the chosen file names and clears them.
+sidebar:
+  order: 4
+---
+
+import ComponentIntro from "@docs/doc/ComponentIntro.astro"
+import Example from "@docs/doc/Example.astro"
+import PropsTable from "@docs/doc/PropsTable.astro"
+
+import FileFieldBasic from "./FileFieldBasic.svelte"
+import fileFieldBasicSource from "./FileFieldBasic.svelte?raw"
+
+<ComponentIntro name="file-field" collection="prime-controls" />
+
+<FileFieldBasic client:visible />
+
+- A native `<input type="file">` in the `TextField` row layout, so the picker and a dropped file are the browser's.
+- The chosen names truncate to the row, so the control never grows past a narrow pane.
+- A clear button beside the names empties the selection.
+- `accept`, `multiple`, and the other native attributes pass through.
+
+## Usage
+
+`FileField` is prime-ui's [`FileInput`](../../../prime-ui/components/file-input/) in the [`TextField`](../text-field/) row layout. A native `<input type="file">` covers the control, so the picker, a dropped file, and the keyboard are the browser's, and `accept`, `multiple`, and the other native attributes pass through. The label is a plain `<label>`. Without a `label`, pass `aria-label` or `aria-labelledby`. `hint` and `state` work as they do on [`NumberField`](../number-field/).
+
+`bind:value` holds a `File[]`. Without `multiple` it holds at most one file, and a cleared field is an empty array. The chosen names truncate to the row, so the control never grows past a narrow pane, and a clear button appears beside them, named by `clearLabel`, which defaults to `Clear selection`. `accept` only filters the picker, so check the files yourself and set `state="error"` on one you refuse.
+
+<Example code={fileFieldBasicSource} title="FileFieldBasic.svelte">
+  <FileFieldBasic client:visible />
+</Example>
+
+## Styling
+
+`class` lands on the root element, the row that holds the label and the file input. Remaining props spread onto prime-ui's `FileInput`, so an `id`, a `data-*`, or an `aria-*` attribute reaches the input and not the root. See [Root attributes](../../#root-attributes) for the controls that spread onto their root instead.
+
+## Keyboard
+
+`FileField` is a native `<input type="file">`, so its keyboard behavior is the browser's. See the [`FileInput` keyboard notes](../../../prime-ui/components/file-input/#keyboard) for the clear button.
+
+## API
+
+<PropsTable name="file-field" collection="prime-controls" />
