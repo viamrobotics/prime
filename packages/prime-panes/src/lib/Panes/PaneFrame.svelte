@@ -1,5 +1,5 @@
 <script lang="ts" generics="TData">
-	import { onMount, tick } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 
 	import {
 		computeDragRegion,
@@ -8,8 +8,7 @@
 		containsPoint
 	} from '../drop-region.ts';
 	import type { DropRect } from '../drop-region.ts';
-	import { useFloatEntryId } from '../FloatPanes/float-entry-context.ts';
-	import type { PaneNode, StackNode } from '../layout.ts';
+	import type { PaneNode } from '../layout.ts';
 	import { reorderPane, selectPane } from '../tree.ts';
 
 	import { findArrowEdge } from './arrow-regions.ts';
@@ -28,13 +27,17 @@
 
 	interface Props {
 		node: PaneNode<TData>;
-		stack?: StackNode<TData>;
+		/** The frame's root element, which a client render moves into the pane's slot. */
+		element?: HTMLElement;
 	}
 
-	const { node, stack }: Props = $props();
+	let { node, element = $bindable() }: Props = $props();
 
 	const context = usePanes();
-	const floatEntryId = useFloatEntryId();
+
+	const location = $derived(context.locations.get(node.id));
+	const stack = $derived(location?.stack);
+	const floatEntryId = $derived(location?.floatEntryId);
 
 	const moveTriggers = createAttachedElements();
 	const tabLists = createAttachedElements();
@@ -96,6 +99,9 @@
 		get isDragArmed() {
 			return isDragArmed;
 		},
+		get isHidden() {
+			return !isShown;
+		},
 		get isFloating() {
 			return floatEntryId !== undefined;
 		},
@@ -154,17 +160,21 @@
 		reorder
 	});
 
-	onMount(() =>
-		context.registry.registerPane(node.id, {
-			layer: floatEntryId,
-			focus: () => (moveTriggers.latest ?? wrapper)?.focus(),
-			focusWrapper: () => wrapper?.focus(),
-			bounds: () => wrapper?.getBoundingClientRect(),
-			rootBounds: measureRootBounds,
-			element: () => wrapper,
-			firstMoveRegion: () => destination?.regions[0]
-		})
-	);
+	// The layer changes when the pane moves into or out of a window, so the pane registers again.
+	$effect(() => {
+		const layer = floatEntryId;
+		return untrack(() =>
+			context.registry.registerPane(node.id, {
+				layer,
+				focus: () => (moveTriggers.latest ?? wrapper)?.focus(),
+				focusWrapper: () => wrapper?.focus(),
+				bounds: () => wrapper?.getBoundingClientRect(),
+				rootBounds: measureRootBounds,
+				element: () => wrapper,
+				firstMoveRegion: () => destination?.regions[0]
+			})
+		);
+	});
 
 	onMount(() => wrapper && context.registry.registerDropSurface(node.id, wrapper, findDropTarget));
 
@@ -208,7 +218,7 @@
 
 		const position = { position: index + 1, total: stack.panes.length };
 		context.move.notify(formatReorderedMessage(context.resolvePaneLabel(paneId), position));
-		// Showing the moved pane can remount the pane that held focus.
+		// Showing the moved pane hides the pane that held focus, or unmounts it.
 		focusTabAfterRender(paneId);
 	}
 
@@ -374,7 +384,11 @@
 
 <!-- This element holds the moving pane and its move targets, so it receives the F6 that crosses layers and the arrows in move mode. The controls inside are the interactive elements. -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="relative isolate size-full min-h-0 min-w-0" onkeydown={onframekeydown}>
+<div
+	bind:this={element}
+	class="relative isolate size-full min-h-0 min-w-0"
+	onkeydown={onframekeydown}
+>
 	<!-- It comes before the wrapper in the DOM, so Tab from the wrapper still reaches the pane's own controls and then the destinations, and Shift+Tab reaches it. -->
 	{#if isMoving && context.move.isFloatOffered && context.move.label !== undefined}
 		<button
@@ -395,6 +409,7 @@
 		inert={destination !== undefined && !isMoving}
 		data-stacked={stack ? '' : undefined}
 		data-floating={floatEntryId === undefined ? undefined : ''}
+		data-hidden={isShown ? undefined : ''}
 		data-moving={isMoving ? '' : undefined}
 		data-drag-armed={isDragArmed ? '' : undefined}
 		onkeydown={onwrapperkeydown}

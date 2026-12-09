@@ -9,6 +9,10 @@ import type { PanesDrag } from './drag.svelte.ts';
 import { resolvePaneLabel } from './drag-source.ts';
 import { createMoveMode } from './move-mode.svelte.ts';
 import type { PanesMoveMode } from './move-mode.svelte.ts';
+import { createPaneHosts } from './pane-hosts.ts';
+import type { PaneHosts } from './pane-hosts.ts';
+import { keepUnchangedLocations, listMountedIds, locatePanes } from './pane-location.ts';
+import type { PaneLocation } from './pane-location.ts';
 import type { PaneState } from './pane-state.ts';
 import { createRegistry } from './registry.ts';
 import type { PanesRegistry } from './registry.ts';
@@ -22,8 +26,12 @@ interface PanesContext<TData> {
 	readonly floatMinSize: (entry: FloatEntry<TData>) => FloatSize;
 	readonly paneMinSize: ((pane: PaneNode<TData>) => FloatSize) | undefined;
 	readonly reorderable: boolean;
-	readonly keepInactiveMounted: boolean;
 	readonly registry: PanesRegistry;
+	readonly hosts: PaneHosts;
+	/** Every pane in the layout, by id. */
+	readonly locations: ReadonlyMap<string, PaneLocation<TData>>;
+	/** The ids of the panes that render: shown, or hidden in a stack and kept mounted. */
+	readonly mountedIds: ReadonlySet<string>;
 	readonly drag: PanesDrag<TData>;
 	readonly move: PanesMoveMode<TData>;
 	update: (transform: (root: LayoutNode<TData>) => LayoutNode<TData> | undefined) => boolean;
@@ -37,7 +45,7 @@ interface PanesOptions<TData> {
 	floatMinSize: () => (entry: FloatEntry<TData>) => FloatSize;
 	paneMinSize: () => ((pane: PaneNode<TData>) => FloatSize) | undefined;
 	reorderable: () => boolean;
-	keepInactiveMounted: () => boolean;
+	unmountWhenHidden: () => (pane: PaneNode<TData>) => boolean;
 	paneLabel: () => (pane: PaneNode<TData>) => string;
 	layout: {
 		get: () => LayoutNode<TData> | undefined;
@@ -52,11 +60,17 @@ export function providePanes<TData>({
 	floatMinSize,
 	paneMinSize,
 	reorderable,
-	keepInactiveMounted,
+	unmountWhenHidden,
 	paneLabel,
 	layout
 }: PanesOptions<TData>): PanesContext<TData> {
 	const registry = createRegistry();
+	const hosts = createPaneHosts();
+	let previousLocations: ReadonlyMap<string, PaneLocation<TData>> = locatePanes(undefined);
+	const locations = $derived.by(
+		() => (previousLocations = keepUnchangedLocations(previousLocations, locatePanes(layout.get())))
+	);
+	const mountedIds = $derived(listMountedIds(locations, unmountWhenHidden()));
 	const shared = { registry, layout: layout.get, reorderable, paneLabel, update };
 	const move = createMoveMode(shared);
 	const drag = createDrag({
@@ -95,10 +109,14 @@ export function providePanes<TData>({
 		get reorderable() {
 			return reorderable();
 		},
-		get keepInactiveMounted() {
-			return keepInactiveMounted();
-		},
 		registry,
+		hosts,
+		get locations() {
+			return locations;
+		},
+		get mountedIds() {
+			return mountedIds;
+		},
 		drag,
 		move,
 		update,

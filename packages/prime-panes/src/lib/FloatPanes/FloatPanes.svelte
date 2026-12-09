@@ -1,6 +1,7 @@
 <script lang="ts" generics="TData">
 	import type { FloatNode } from '../layout.ts';
 
+	import { orderByFirstSeen } from '../Panes/first-seen-order.ts';
 	import PanesNode from '../Panes/PanesNode.svelte';
 	import { usePanes } from '../Panes/usePanes.svelte.ts';
 
@@ -23,11 +24,10 @@
 
 	// Windows keep the order they first appeared in, not their stacking order, so raising one never moves its DOM node.
 	const windows = $derived.by(() => {
-		const present = new Set(node.floats.map((entry) => entry.id));
-		seenIds = [
-			...seenIds.filter((id) => present.has(id)),
-			...node.floats.map((entry) => entry.id).filter((id) => !seenIds.includes(id))
-		];
+		seenIds = orderByFirstSeen(
+			seenIds,
+			node.floats.map((entry) => entry.id)
+		);
 
 		return seenIds.map((id) => {
 			const index = node.floats.findIndex((entry) => entry.id === id);

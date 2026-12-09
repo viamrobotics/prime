@@ -4,6 +4,7 @@ import { playwright } from '@vitest/browser-playwright';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 
 import { inputCommands } from './test/input-commands.ts';
+import { renderCommands } from './test/render-commands.ts';
 
 export default defineConfig({
 	plugins: [tailwindcss(), svelte()],
@@ -19,7 +20,7 @@ export default defineConfig({
 						provider: playwright(),
 						instances: [{ browser: 'chromium', headless: true }],
 						viewport: { width: 1000, height: 1400 },
-						commands: inputCommands
+						commands: { ...inputCommands, ...renderCommands }
 					},
 					setupFiles: ['./test/panes-queries.ts'],
 					include: ['src/**/*.svelte.{test,spec}.{js,ts}']

@@ -622,7 +622,6 @@ describe('Panes stacks: selecting a tab during a move', () => {
 	it('ends a whole-stack move when a tab is activated and the panes stay mounted hidden', async () => {
 		const { component } = render(StackPanes, {
 			hasTriggers: true,
-			keepInactiveMounted: true,
 			moveTarget: 'stack'
 		});
 		await userEvent.click(queryMoveTrigger('Camera A'));
@@ -636,7 +635,7 @@ describe('Panes stacks: selecting a tab during a move', () => {
 	});
 
 	it('keeps focus on the tab activated during a whole-stack move', async () => {
-		render(StackPanes, { hasTriggers: true, keepInactiveMounted: true, moveTarget: 'stack' });
+		render(StackPanes, { hasTriggers: true, moveTarget: 'stack' });
 		await userEvent.click(queryMoveTrigger('Camera A'));
 		await expect.element(page.getByPanesInMoveMode()).toBeInTheDocument();
 
@@ -646,9 +645,9 @@ describe('Panes stacks: selecting a tab during a move', () => {
 	});
 });
 
-describe('Panes stacks: move mode with keepInactiveMounted', () => {
+describe('Panes stacks: move mode with hidden panes mounted', () => {
 	it('offers no destination on the hidden panes of a stack', async () => {
-		render(StackPanes, { hasTriggers: true, keepInactiveMounted: true });
+		render(StackPanes, { hasTriggers: true });
 
 		await userEvent.click(queryMoveTrigger('Solo'));
 
@@ -656,7 +655,7 @@ describe('Panes stacks: move mode with keepInactiveMounted', () => {
 	});
 
 	it('offers the own slot once when the moving pane has hidden stack-mates', async () => {
-		render(StackPanes, { hasTriggers: true, keepInactiveMounted: true });
+		render(StackPanes, { hasTriggers: true });
 
 		await userEvent.click(queryMoveTrigger('Camera A'));
 
@@ -668,7 +667,6 @@ describe('Panes stacks: move mode with keepInactiveMounted', () => {
 	it('marks the shown pane of a moving stack alone', async () => {
 		render(StackPanes, {
 			hasTriggers: true,
-			keepInactiveMounted: true,
 			moveTarget: 'stack'
 		});
 
@@ -682,7 +680,6 @@ describe('Panes stacks: move mode with keepInactiveMounted', () => {
 	it('steps from the pane beside a stack to its shown pane, not to a hidden one', async () => {
 		render(StackPanes, {
 			hasTriggers: true,
-			keepInactiveMounted: true,
 			initialLayout: cameraBShown
 		});
 		queryMoveTrigger('Solo').element().focus();

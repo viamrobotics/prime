@@ -4,8 +4,8 @@
 	import type { LayoutNode } from '../layout.ts';
 
 	import FloatPanes from '../FloatPanes/FloatPanes.svelte';
-	import PaneFrame from './PaneFrame.svelte';
 	import SplitPanes from '../SplitPanes/SplitPanes.svelte';
+	import PaneSlot from './PaneSlot.svelte';
 	import PaneStack from './PaneStack.svelte';
 
 	interface Props {
@@ -26,7 +26,7 @@
 			case 'float':
 				return FloatPanes as NodeRenderer;
 			case 'pane':
-				return PaneFrame as NodeRenderer;
+				return PaneSlot as NodeRenderer;
 			default:
 				return node satisfies never;
 		}
