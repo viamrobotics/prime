@@ -1,5 +1,10 @@
 # @viamrobotics/prime-panes
 
+## 0.5.1
+### Patch Changes
+
+- 566732a: Move pane move announcment to not affect layout
+
 ## 0.5.0
 ### Minor Changes
 
