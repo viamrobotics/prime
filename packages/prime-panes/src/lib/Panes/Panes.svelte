@@ -211,5 +211,6 @@ The root has no default size, display, or styling. Size it with a `class`, or it
 	{#if context.drag.preview && context.drag.point}
 		<DragGhost point={context.drag.point} preview={context.drag.preview} {dragPreview} />
 	{/if}
-	<div class="sr-only" role="status">{context.move.announcement}</div>
+	<!-- Pinned to the top left: left at its static position below the panes, it would stretch a scrolling ancestor. -->
+	<div class="sr-only top-0 left-0" role="status">{context.move.announcement}</div>
 </div>

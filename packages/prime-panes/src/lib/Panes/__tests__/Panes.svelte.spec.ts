@@ -83,6 +83,17 @@ describe('Panes rendering', () => {
 		]);
 	});
 
+	it('pins the move announcement region to the top of the root, so it never stretches a scrolling ancestor', async () => {
+		render(BoundPanes);
+
+		const status = page.getByRole('status').element();
+		const root = status.parentElement!;
+
+		expect(status.getBoundingClientRect().top).toBeLessThanOrEqual(
+			root.getBoundingClientRect().top
+		);
+	});
+
 	it('names every separator', async () => {
 		render(BoundPanes);
 
