@@ -1,5 +1,16 @@
 # @viamrobotics/prime-ui
 
+## 0.11.0
+### Minor Changes
+
+- 44d8f9a: A number field's unit suffix sits at the right edge until the stepper arrows show.
+
+### Patch Changes
+
+- Updated dependencies [44d8f9a]
+- Updated dependencies [44d8f9a]
+  - @viamrobotics/tailwind-config@1.17.0
+
 ## 0.10.0
 ### Minor Changes
 

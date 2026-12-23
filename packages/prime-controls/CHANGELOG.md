@@ -1,5 +1,22 @@
 # @viamrobotics/prime-controls
 
+## 0.14.0
+### Minor Changes
+
+- 44d8f9a: Export `HintButton`, the info button and tooltip behind every `hint` prop, for controls this package does not draw.
+- 44d8f9a: A `NumberField` action takes `text`, drawn beside its icon, and `longestText`, which holds the button's width while the text changes. `Point`'s `resolveAction` takes both too.
+- 44d8f9a: `Point` takes a `wrapField` snippet that wraps one axis field, such as in a tooltip that shows a message about that axis.
+- 44d8f9a: `TextField` takes a `suffix`, a short text such as a unit, drawn inside its right edge and part of its accessible description.
+
+### Patch Changes
+
+- 44d8f9a: A `NumberField` keeps its width when the stepper arrows show, so a `Slider` track and a `Point` row do not move on hover or focus.
+- Updated dependencies [44d8f9a]
+- Updated dependencies [44d8f9a]
+- Updated dependencies [44d8f9a]
+  - @viamrobotics/tailwind-config@1.17.0
+  - @viamrobotics/prime-ui@0.11.0
+
 ## 0.13.0
 ### Minor Changes
 
