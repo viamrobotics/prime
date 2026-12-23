@@ -10,11 +10,13 @@ import '../../../../test/tailwind.css';
 import '@viamrobotics/tailwind-config/fonts';
 import { resolveClassStyle } from '../../../../test/computed-style.ts';
 import { addExternalLabel } from '../../../../test/external-label.ts';
+import { parkPointer } from '../../../../test/park-pointer.ts';
 import Point from '../Point.svelte';
 import type { PointAxis, PointValue } from '../point.ts';
 import BoundPoint from './fixtures/BoundPoint.svelte';
 import ControlledPoint from './fixtures/ControlledPoint.svelte';
 import PointWithDetails from './fixtures/PointWithDetails.svelte';
+import PointWithWrappedFields from './fixtures/PointWithWrappedFields.svelte';
 
 const MIN_TARGET_PX = 24;
 
@@ -54,6 +56,8 @@ const BELOW_STACK_PX = MANUAL_STACK_PX - MARGIN_PX;
 
 const ABOVE_STACK_PX = MANUAL_STACK_PX + MARGIN_PX;
 
+const NARROW_MANUAL_ROW_PX = 168;
+
 type ControlledOptions = Pick<ComponentProps<typeof Point>, 'labels' | 'axes'> & {
 	initial?: PointValue;
 	shouldAccept?: boolean;
@@ -89,6 +93,13 @@ function queryAxisLabel(text: string) {
 
 function queryFrame(name: string) {
 	return querySpinbutton(name).element().parentElement!;
+}
+
+function measureFrames(names: string[]) {
+	return names.map((name) => {
+		const { left, top, width, height } = queryFrame(name).getBoundingClientRect();
+		return { left, top, width, height };
+	});
 }
 
 function measureBoundingRectangles(name: string) {
@@ -205,6 +216,11 @@ function renderOrientation() {
 			initial: { x: 0, y: 0, z: 1, w: 90 }
 		}
 	});
+}
+
+function readSize(element: Element) {
+	const { width, height } = element.getBoundingClientRect();
+	return { width, height };
 }
 
 describe('Point', () => {
@@ -670,6 +686,30 @@ describe('Point per axis', () => {
 		}
 	);
 
+	it('draws each axis field inside its wrapper, at the size it has without one', () => {
+		const props = { label: 'Position', suffix: 'mm', value: position };
+		const plain = render(Point, { props });
+		const plainBoxes = ['X', 'Y', 'Z'].map((name) => readSize(queryFrame(name)));
+		plain.unmount();
+
+		render(PointWithWrappedFields, { props });
+
+		for (const [index, axis] of ['x', 'y', 'z'].entries()) {
+			const frame = queryFrame(axis.toUpperCase());
+			expect(page.getByTestId(`wrapper-${axis}`).element().contains(frame), axis).toBe(true);
+			expect(readSize(frame), axis).toEqual(plainBoxes[index]);
+		}
+	});
+
+	it('describes a wrapped axis by the id its wrapper gives the field', async () => {
+		render(PointWithWrappedFields, {
+			props: { label: 'Position', messageAxis: 'y', value: position }
+		});
+
+		await expect.element(querySpinbutton('Y')).toHaveAccessibleDescription('Moved since your edit');
+		await expect.element(querySpinbutton('X')).not.toHaveAccessibleDescription();
+	});
+
 	it('keeps the axis fields within one pixel of the same width with details', () => {
 		render(PointWithDetails, { props: { label: 'Position', messageAxis: 'y', value: position } });
 
@@ -936,6 +976,77 @@ describe('Point row layout', () => {
 		await waitForLayout();
 
 		expect(measureLayout()).toStrictEqual({ rows: 3, clipped: 0 });
+	});
+});
+
+describe('Point while the arrows show', () => {
+	const AXIS_NAMES = ['X', 'Y', 'Z'];
+	const arrowCases = [
+		{ by: 'hovered', showArrows: (field: HTMLElement) => userEvent.hover(field) },
+		{ by: 'focused', showArrows: async (field: HTMLElement) => field.focus() }
+	];
+
+	it.each(arrowCases)(
+		'keeps the narrowest row in one row with every frame in place while $by',
+		async ({ showArrows }) => {
+			await parkPointer();
+			await renderRow({ value: three, suffix: 'mm/s' });
+			const atRest = measureFrames(AXIS_NAMES);
+
+			await showArrows(queryFrame('X').querySelector('input')!);
+			await waitForLayout();
+
+			expect(new Set(atRest.map(({ top }) => top)).size, 'rows at rest').toBe(1);
+			expect(measureFrames(AXIS_NAMES)).toStrictEqual(atRest);
+		}
+	);
+
+	it.each(arrowCases)(
+		'keeps every frame of a manual row in place while $by',
+		async ({ showArrows }) => {
+			await parkPointer();
+			const { measureLayoutAt } = await renderPoint({
+				value: three,
+				suffix: 'mm/s',
+				stacking: 'manual'
+			});
+			await measureLayoutAt(NARROW_MANUAL_ROW_PX);
+			const atRest = measureFrames(AXIS_NAMES);
+
+			await showArrows(queryFrame('X').querySelector('input')!);
+			await waitForLayout();
+
+			expect(measureFrames(AXIS_NAMES)).toStrictEqual(atRest);
+		}
+	);
+});
+
+describe('Point action text', () => {
+	function resolveTextAction(text: string) {
+		return (axis: PointAxis) => ({ ...resetAction(axis), text, longestText: '-1000.0' });
+	}
+
+	it('draws the text in the action of every axis', async () => {
+		render(Point, {
+			props: { label: 'Position', value: three, resolveAction: resolveTextAction('90') }
+		});
+
+		await expect.element(page.getByRole('button', { name: 'Reset x' })).toHaveTextContent('90');
+		expect(page.getByText('90', { exact: true }).elements()).toHaveLength(3);
+	});
+
+	it('keeps the narrowest row and its frames in place when the text changes', async () => {
+		const { rerender, measureLayout } = await renderRow({
+			value: three,
+			resolveAction: resolveTextAction('-1000.0')
+		});
+		const before = measureFrames(['X', 'Y', 'Z']);
+
+		await rerender({ resolveAction: resolveTextAction('0') });
+		await waitForLayout();
+
+		expect(measureLayout().rows).toBe(1);
+		expect(measureFrames(['X', 'Y', 'Z'])).toStrictEqual(before);
 	});
 });
 

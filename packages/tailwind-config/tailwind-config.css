@@ -419,7 +419,8 @@
 /*
  * Read-only value box at field height. It is the `input` frame at the `input-compact` size in
  * its readonly colors: 26px tall, a transparent border, and the `gray-1` fill. A long value
- * truncates on one line. It reads no state and needs no `<input>`, so put it on a `<span>`.
+ * truncates on one line. It reads no attributes and needs no `<input>`, so put it on a `<span>`.
+ * A state class such as `readout-pending` recolors it.
  *
  * A readout with a unit holds a `readout-value` and then a `readout-suffix`. It lays out as a
  * row, so the value truncates and the unit stays whole. Text put straight into a `readout`
@@ -441,6 +442,57 @@
 /* A unit after the `readout-value`, in a field suffix's color. It never shrinks. */
 @utility readout-suffix {
   @apply shrink-0 text-subtle-2;
+}
+
+/*
+ * `readout` states. Each recolors the box and leaves its size alone. The doubled class beats the
+ * border, fill, and text `readout` declares in any emission order. A `readout-suffix` at any depth
+ * takes the state's text color, except under `readout-warning`, which changes only the border.
+ */
+@utility readout-queued {
+  &.readout {
+    @apply border-medium bg-light text-default;
+
+    & .readout-suffix {
+      @apply text-inherit;
+    }
+  }
+}
+
+@utility readout-pending {
+  &.readout {
+    @apply border-pending-medium bg-pending-light text-pending-dark;
+
+    & .readout-suffix {
+      @apply text-inherit;
+    }
+  }
+}
+
+@utility readout-success {
+  &.readout {
+    @apply border-success-medium bg-success-light text-success-dark;
+
+    & .readout-suffix {
+      @apply text-inherit;
+    }
+  }
+}
+
+@utility readout-danger {
+  &.readout {
+    @apply border-danger-medium bg-danger-light text-danger-dark;
+
+    & .readout-suffix {
+      @apply text-inherit;
+    }
+  }
+}
+
+@utility readout-warning {
+  &.readout {
+    @apply border-warning-dark;
+  }
 }
 
 /*
@@ -1113,7 +1165,8 @@
 
 /*
  * Notification banner. A white bordered grid of chip, content, inline actions, and dismiss.
- * Without a `banner-title` it is the compact one-liner. A `banner-title` anywhere inside
+ * Without a `banner-title` it is the compact one-liner, whose chip stays at the top when the
+ * description wraps. A `banner-title` anywhere inside
  * switches it to the stacked layout through `:has()`, so the rule holds for any markup.
  * Column spacing is margins on the parts, because an empty grid track still takes its gap.
  *
@@ -1146,6 +1199,13 @@
   }
   &:has(.banner-title) .banner-description {
     @apply mt-0.5 text-subtle-1;
+  }
+  &:not(:has(.banner-title)) .banner-chip {
+    @apply self-start;
+  }
+  /* The padding makes one line as tall as the chip, so the two stay centered on each other. */
+  &:not(:has(.banner-title)) .banner-description {
+    @apply py-1;
   }
   &:not(:has(.banner-title)) .banner-actions {
     @apply col-start-3 row-start-1 mt-0 ml-4;

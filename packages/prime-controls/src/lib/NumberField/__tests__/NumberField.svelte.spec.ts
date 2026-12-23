@@ -8,6 +8,7 @@ import { commands, page, userEvent } from 'vitest/browser';
 import '../../../../test/tailwind.css';
 import { resolveTextColor } from '../../../../test/computed-style.ts';
 import { queryInput } from '../../../../test/locators.ts';
+import { parkPointer } from '../../../../test/park-pointer.ts';
 import { readOwner } from '../../../../test/readouts.ts';
 import NumberField from '../NumberField.svelte';
 import BoundNumberField from './fixtures/BoundNumberField.svelte';
@@ -29,6 +30,8 @@ interface ActionOptions {
 	hint?: string;
 	disabled?: boolean;
 	isActionDisabled?: boolean;
+	text?: string;
+	longestText?: string;
 }
 
 function queryFrame(container: Element) {
@@ -114,7 +117,14 @@ function renderFiltered(filter: (next: number) => number | undefined, initial = 
 	return { ...screen, values: () => record.mock.calls.map(([next]) => next) };
 }
 
-function renderAction({ labelPlacement, hint, disabled, isActionDisabled }: ActionOptions = {}) {
+function renderAction({
+	labelPlacement,
+	hint,
+	disabled,
+	isActionDisabled,
+	text,
+	longestText
+}: ActionOptions = {}) {
 	const onclick = vi.fn<(event: MouseEvent) => void>();
 	const { container } = render(NumberField, {
 		props: {
@@ -123,7 +133,14 @@ function renderAction({ labelPlacement, hint, disabled, isActionDisabled }: Acti
 			hint,
 			disabled,
 			value: 1,
-			action: { icon: mdiBackupRestore, label: 'Reset', onclick, disabled: isActionDisabled }
+			action: {
+				icon: mdiBackupRestore,
+				label: 'Reset',
+				onclick,
+				disabled: isActionDisabled,
+				text,
+				longestText
+			}
 		}
 	});
 
@@ -674,6 +691,26 @@ describe('NumberField stepper', () => {
 		expect(getComputedStyle(stepper).visibility).toBe('hidden');
 	});
 
+	it.each<{
+		name: string;
+		lock: Pick<ComponentProps<typeof NumberField>, 'disabled' | 'readonly'>;
+	}>([
+		{ name: 'an editable', lock: {} },
+		{ name: 'a disabled', lock: { disabled: true } },
+		{ name: 'a readonly', lock: { readonly: true } }
+	])('keeps the width of $name content-sized field on hover', async ({ lock }) => {
+		await parkPointer();
+		const { container } = render(NumberField, {
+			props: { label: 'Length', suffix: 'mm', class: 'w-fit', value: 1, ...lock }
+		});
+		const frame = queryFrame(container);
+		const widthAtRest = frame.getBoundingClientRect().width;
+
+		await userEvent.hover(frame);
+
+		expect(frame.getBoundingClientRect().width).toBe(widthAtRest);
+	});
+
 	it('fills the compact frame inside its border, flush right and full height', () => {
 		const { container } = render(NumberField, { props: { label: 'Length', value: 1 } });
 
@@ -709,6 +746,8 @@ describe('NumberField stepper', () => {
 
 		const suffix = page.getByText('mm', { exact: true });
 		await expect.element(suffix).toBeInTheDocument();
+
+		await userEvent.hover(queryInput(container));
 
 		const stepper = container.querySelector('[data-number-stepper]')!;
 		expect(stepper.parentElement!.lastElementChild).toBe(stepper);
@@ -856,6 +895,87 @@ describe('NumberField action', () => {
 			resetBox.left - queryFrame(container).getBoundingClientRect().right,
 			about.getBoundingClientRect().left - resetBox.right
 		]).toStrictEqual([-SHARED_BORDER_PX, HINT_GAP_PX]);
+	});
+});
+
+describe('NumberField action text', () => {
+	const LONGEST_TEXT = '-180.0°';
+
+	function renderMeasuredText(options: ActionOptions & { text: string }) {
+		const { container, reset } = renderAction(options);
+		const button = reset.element().getBoundingClientRect();
+		const text = [...reset.element().querySelectorAll('span')].find(
+			(span) => span.childElementCount === 0 && span.textContent === options.text
+		)!;
+		const { left, right } = text.getBoundingClientRect();
+		const range = document.createRange();
+		range.selectNodeContents(text);
+		const glyphs = range.getBoundingClientRect();
+		return {
+			container,
+			reset,
+			text,
+			button,
+			box: { left, right },
+			endInset: button.right - glyphs.right
+		};
+	}
+
+	it("draws the text after the icon, at the frame's height", () => {
+		const { container, reset, button, box } = renderMeasuredText({ text: '90°' });
+
+		const icon = reset.element().querySelector('svg')!.getBoundingClientRect();
+		expect(box.left).toBeGreaterThan(icon.right);
+		expect(box.right).toBeLessThan(button.right);
+		expect(button.height).toBe(queryFrame(container).getBoundingClientRect().height);
+	});
+
+	it('sets the text in 12 px Roboto Mono with tabular figures', () => {
+		const { text } = renderMeasuredText({ text: '90°' });
+
+		const { fontFamily, fontSize, fontVariantNumeric } = getComputedStyle(text);
+		expect(fontFamily).toContain('Roboto Mono');
+		expect({ fontSize, fontVariantNumeric }).toStrictEqual({
+			fontSize: '12px',
+			fontVariantNumeric: 'tabular-nums'
+		});
+	});
+
+	it('holds the width of longestText for a shorter text, aligned right', () => {
+		const long = renderMeasuredText({ text: LONGEST_TEXT, longestText: LONGEST_TEXT });
+		long.container.remove();
+		const short = renderMeasuredText({ text: '0°', longestText: LONGEST_TEXT });
+		short.container.remove();
+		const unheld = renderMeasuredText({ text: '0°' });
+
+		expect(short.button.width).toBe(long.button.width);
+		expect(unheld.button.width, 'without longestText').toBeLessThan(short.button.width);
+		expect(Math.abs(short.endInset - long.endInset), 'px between text ends').toBeLessThan(0.5);
+	});
+
+	it('widens for a text longer than longestText', () => {
+		const held = renderMeasuredText({ text: '0°', longestText: '90°' });
+		held.container.remove();
+		const longer = renderMeasuredText({ text: LONGEST_TEXT, longestText: '90°' });
+
+		expect(longer.button.width).toBeGreaterThan(held.button.width);
+		expect(longer.endInset, 'px from the text to the button edge').toBeGreaterThan(0);
+	});
+
+	it('stays named by its label', async () => {
+		const { reset } = renderAction({ text: '90°', longestText: LONGEST_TEXT });
+
+		await expect.element(reset).toHaveAccessibleName('Reset');
+	});
+
+	it('dims the text with the icon when the action is disabled', () => {
+		const { reset, text } = renderMeasuredText({ text: '90°', isActionDisabled: true });
+
+		const dimmed = resolveTextColor('text-gray-4');
+		expect([
+			getComputedStyle(text).color,
+			getComputedStyle(reset.element().querySelector('svg')!).color
+		]).toStrictEqual([dimmed, dimmed]);
 	});
 });
 

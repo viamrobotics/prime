@@ -25,6 +25,11 @@ import VariantBanner from './fixtures/VariantBanner.svelte';
 
 const FLEX_START = /^(flex|flow)-start$/;
 
+const CHIP_HEIGHT_PX = 28;
+
+/** The banner's padding plus its border. */
+const CHIP_INSET_PX = 7;
+
 function queryBanner(container: Element) {
 	return container.querySelector<HTMLElement>('.banner')!;
 }
@@ -106,6 +111,35 @@ describe('Banner', () => {
 		expect(style.minHeight).toBe('40px');
 		expect(style.alignItems).toBe('center');
 		expect(getComputedStyle(queryChip(container)).height).toBe('28px');
+	});
+
+	function measureChipInset(container: Element) {
+		const banner = queryBanner(container).getBoundingClientRect();
+		const chip = queryChip(container).getBoundingClientRect();
+		return { top: chip.top - banner.top, bottom: banner.bottom - chip.bottom };
+	}
+
+	it('keeps a one-line banner as tall as its chip, padding, and border, with the chip centered', () => {
+		const { container } = render(VariantBanner);
+
+		expect(queryBanner(container).getBoundingClientRect().height).toBe(
+			CHIP_HEIGHT_PX + 2 * CHIP_INSET_PX
+		);
+		const { top, bottom } = measureChipInset(container);
+		expect(top).toBe(bottom);
+	});
+
+	it('keeps the chip at the top once the description wraps', () => {
+		const { container } = render(VariantBanner, {
+			props: { description: 'A long description that wraps onto several lines. '.repeat(3) }
+		});
+		container.style.width = '200px';
+
+		const description = container.querySelector<HTMLElement>('.banner-description')!;
+		expect(description.getBoundingClientRect().height).toBeGreaterThan(CHIP_HEIGHT_PX);
+		const { top, bottom } = measureChipInset(container);
+		expect(top).toBe(CHIP_INSET_PX);
+		expect(bottom).toBeGreaterThan(top);
 	});
 
 	it('stacks when a title is present', () => {

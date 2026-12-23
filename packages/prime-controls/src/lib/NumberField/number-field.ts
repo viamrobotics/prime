@@ -19,6 +19,16 @@ export const DEFAULT_VALUE_CHARACTERS = 6;
  * whole-pixel glyph advances on Linux make them.
  */
 export const CARET_ROOM_PX = 2;
+/**
+ * Frame classes that set `--number-field-stepper-room` to the 12 px the stepper takes, 8 px and a
+ * flex gap, while its arrows are hidden, and to 0 while they show. The input asks for that much
+ * more width, so a field sized by its content is as wide with the arrows as without.
+ */
+export const STEPPER_ROOM_CLASSES = [
+	'[--number-field-stepper-room:--spacing(3)]',
+	'focus-within:[--number-field-stepper-room:0px] hover:[--number-field-stepper-room:0px] pointer-coarse:[--number-field-stepper-room:0px]',
+	'has-[>input:disabled]:[--number-field-stepper-room:--spacing(3)] has-[>input[readonly]]:[--number-field-stepper-room:--spacing(3)]'
+];
 export const SCRUB_THRESHOLD_PX = 4;
 export const STEP_KEYS: Record<string, number> = { ArrowUp: 1, ArrowDown: -1 };
 

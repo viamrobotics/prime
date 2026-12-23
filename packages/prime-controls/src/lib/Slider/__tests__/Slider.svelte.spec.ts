@@ -7,6 +7,7 @@ import { commands, page, userEvent } from 'vitest/browser';
 import '../../../../test/tailwind.css';
 import { resolveClassStyle } from '../../../../test/computed-style.ts';
 import { addExternalLabel } from '../../../../test/external-label.ts';
+import { parkPointer } from '../../../../test/park-pointer.ts';
 import { readOwner } from '../../../../test/readouts.ts';
 import Slider from '../Slider.svelte';
 import BoundSlider from './fixtures/BoundSlider.svelte';
@@ -523,6 +524,32 @@ describe('Slider readout width', () => {
 		const frame = queryReadout(container).closest('div')!;
 
 		expect(frame.getBoundingClientRect().width).toBeGreaterThan(READOUT_MIN_WIDTH_PX);
+	});
+
+	it.each<{ by: string; showArrows: (readout: HTMLInputElement) => Promise<void> | void }>([
+		{ by: 'hovered', showArrows: (readout) => userEvent.hover(readout) },
+		{ by: 'focused', showArrows: (readout) => readout.focus() }
+	])('keeps the range and the readout frame in place while $by', async ({ showArrows }) => {
+		await parkPointer();
+		const { container } = render(Slider, {
+			props: { label: 'Joint 1', suffix: '°', min: -180, max: 180, step: 0.1, value: 0 }
+		});
+		const readout = queryReadout(container);
+		const suffix = page.getByText('°', { exact: true }).element();
+
+		function measure() {
+			const range = queryRange(container).getBoundingClientRect();
+			const frame = readout.closest('div')!.getBoundingClientRect();
+			return { rangeWidth: range.width, frameLeft: frame.left, frameWidth: frame.width };
+		}
+
+		const atRest = measure();
+		const suffixAtRest = suffix.getBoundingClientRect().right;
+
+		await showArrows(readout);
+
+		expect(suffix.getBoundingClientRect().right, 'the arrows take room').toBeLessThan(suffixAtRest);
+		expect(measure()).toStrictEqual(atRest);
 	});
 
 	it.each([

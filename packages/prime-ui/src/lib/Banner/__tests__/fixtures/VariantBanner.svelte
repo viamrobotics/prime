@@ -3,13 +3,13 @@
 
 	import { Banner } from '../../banner.ts';
 
-	const {
-		variant,
-		placement,
-		role
-	}: Pick<ComponentProps<typeof Banner>, 'variant' | 'placement' | 'role'> = $props();
+	interface Props extends Pick<ComponentProps<typeof Banner>, 'variant' | 'placement' | 'role'> {
+		description?: string;
+	}
+
+	const { variant, placement, role, description = 'Heads up' }: Props = $props();
 </script>
 
 <Banner {variant} {placement} {role}>
-	<Banner.Description>Heads up</Banner.Description>
+	<Banner.Description>{description}</Banner.Description>
 </Banner>

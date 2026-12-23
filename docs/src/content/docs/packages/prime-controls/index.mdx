@@ -92,7 +92,7 @@ A `Panel` names a group of controls, and each control binds its value.
 
 ## Hints
 
-`NumberField`, `Point`, `Slider`, `ToggleButtons`, and a `Select` or `MultiSelect` with no children take a `hint`. It puts an info button beside the label that opens a tooltip with the text, and the control is described by the same text, tooltip open or not. The button is named `About <label>`. A hint needs a visible `label`, so it sits beside one. A `Select` or `MultiSelect` with no visible `label` names its button from `aria-label`. `Point` has one hint for the whole group, and its axis fields have none. An inset `NumberField` puts the button after the input, since the label is inside it. `TextField` and `FileField` take a `hint` the same way.
+`NumberField`, `Point`, `Slider`, `ToggleButtons`, and a `Select` or `MultiSelect` with no children take a `hint`. It puts an info button beside the label that opens a tooltip with the text, and the control is described by the same text, tooltip open or not. The button is named `About <label>`. A hint needs a visible `label`, so it sits beside one. A `Select` or `MultiSelect` with no visible `label` names its button from `aria-label`. `Point` has one hint for the whole group, and its axis fields have none. An inset `NumberField` puts the button after the input, since the label is inside it. `TextField` and `FileField` take a `hint` the same way. [`HintButton`](./components/hint-button/) is that button on its own, for a control that this package does not draw.
 
 <Example code={hintsSource} title="Hints.svelte">
   <Hints client:visible />
@@ -100,7 +100,7 @@ A `Panel` names a group of controls, and each control binds its value.
 
 ## Suffix
 
-`NumberField` takes a `suffix`, a short text such as a unit, drawn inside the input's right edge in `subtle-2`. The input sits in a prime-ui `Input.Group`, which wears the border and the focus ring, and the input inside it goes borderless. An inset label keeps its left padding on the group. The suffix is part of the input's accessible description, next to a `hint` and any `aria-describedby` you pass, so a unit is not only for sighted users. `Point` draws the suffix in every axis field, and `Slider` draws it in its readout.
+`NumberField` takes a `suffix`, a short text such as a unit, drawn inside the input's right edge in `subtle-2`. The input sits in a prime-ui `Input.Group`, which wears the border and the focus ring, and the input inside it goes borderless. An inset label keeps its left padding on the group. The suffix is part of the input's accessible description, next to a `hint` and any `aria-describedby` you pass, so a unit is not only for sighted users. `Point` draws the suffix in every axis field, `Slider` draws it in its readout, and `TextField` draws it the same way. The suffix sits at the frame's right edge at rest. While a number field's stepper arrows show, they push it left and take the room from the value, so nothing outside the field moves.
 
 <Example code={suffixSource} title="Suffix.svelte">
   <Suffix client:visible />
@@ -110,11 +110,13 @@ A `Panel` names a group of controls, and each control binds its value.
 
 `NumberField` takes an `action`, an icon button joined to the frame's right edge after the stepper, like an input group's addon. Pass its `icon`, its `label`, and an `onclick`. The button shares the frame's border, is square at the frame's height, and shows the label in a tooltip. `disabled` dims it and ignores clicks, and it stays visible and focusable with `aria-disabled`. A disabled field disables its action too. In a `field-grid` the frame and the action share the control column, so the frames of stacked fields still start at one edge. Here the reset button dims while the target matches the live value.
 
+Set the action's `text` to draw a short text after the icon, such as the value a reset writes. The button then grows to fit it. Set `longestText` to the longest text the button can show, and the button holds that width, so a changing `text` never moves the row. A longer `text` widens the button. The button's accessible name stays `label`, so `label` must contain the visible text word for word, such as `Reset to 1500` for `1500`. A voice-control user says the text they see, and [WCAG 2.5.3](https://www.w3.org/WAI/WCAG22/Understanding/label-in-name.html) requires the name to match it.
+
 <Example code={actionSource} title="Action.svelte">
   <Action client:visible />
 </Example>
 
-`Point` takes `resolveAction`, a function that receives the axis and returns that axis's action, or `undefined` for none. Each axis also holds its joined button, so the axes stay stacked until the box fits them in one row.
+`Point` takes `resolveAction`, a function that receives the axis and returns that axis's action, or `undefined` for none. Each axis also holds its joined button, so the axes stay stacked until the box fits them in one row. An action with a changing `text` needs a `longestText`, or a longer text can stack the axes.
 
 <Example code={pointActionSource} title="PointAction.svelte">
   <PointAction client:visible />

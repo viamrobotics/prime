@@ -52,7 +52,7 @@ For the controlled mode, see [State & binding](../state/).
 
 ### Stepper
 
-`NumberInput.Stepper` mirrors the browser's spin buttons. A press calls the input's `stepUp()` or `stepDown()`, so the value moves one `step` within `min` and `max`, and the input fires `input` and `change`. `bind:value`, a function binding that refuses the write, and your own `oninput` and `onchange` all see it. Holding a button repeats the step. The stepper is for a pointer only. It takes no focus, keeps focus where it is, and is hidden from assistive technology, since the input is already a spinbutton and the keyboard stays native. It shows while the frame is hovered or holds focus, and always on a touch screen. A disabled or read-only input hides it.
+`NumberInput.Stepper` mirrors the browser's spin buttons. A press calls the input's `stepUp()` or `stepDown()`, so the value moves one `step` within `min` and `max`, and the input fires `input` and `change`. `bind:value`, a function binding that refuses the write, and your own `oninput` and `onchange` all see it. Holding a button repeats the step. The stepper is for a pointer only. It takes no focus, keeps focus where it is, and is hidden from assistive technology, since the input is already a spinbutton and the keyboard stays native. It shows while the frame is hovered or holds focus, and always on a touch screen. A disabled or read-only input hides it. Its column takes width only while the arrows show, so a unit suffix sits at the frame's right edge at rest. Set a width on the frame, because a frame sized by its content widens while the arrows show.
 
 A standalone `NumberInput` renders one in place of the browser's spin buttons:
 

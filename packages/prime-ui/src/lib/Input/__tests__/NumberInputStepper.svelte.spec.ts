@@ -6,6 +6,7 @@ import { userEvent } from 'vitest/browser';
 
 import '../../../../test/tailwind.css';
 import { queryInput } from '../../../../test/locators.ts';
+import { addOutsideInput } from '../../../../test/outside-input.ts';
 import NumberInput from '../NumberInput.svelte';
 import ControlledNumberInput from './fixtures/ControlledNumberInput.svelte';
 import FieldsetNumberInput from './fixtures/FieldsetNumberInput.svelte';
@@ -13,6 +14,10 @@ import GroupedNumberInput from './fixtures/GroupedNumberInput.svelte';
 import TallTrailingNumberInput from './fixtures/TallTrailingNumberInput.svelte';
 
 type Direction = 'up' | 'down';
+
+const STEPPER_WIDTH_PX = 8;
+
+const GROUP_GAP_PX = 4;
 
 function queryStepper(container: Element) {
 	return container.querySelector<HTMLElement>('[data-number-stepper]')!;
@@ -69,7 +74,73 @@ function measureStepperInset(container: Element) {
 	};
 }
 
+/** Parks the pointer on an element away from the frame, so the frame is at rest. */
+async function leaveFrame() {
+	const outside = addOutsideInput();
+	onTestFinished(() => outside.remove());
+	await userEvent.hover(outside);
+}
+
+/** How far the suffix ends from the frame's padding edge, and the width the spacer takes. */
+function measureColumn(container: Element) {
+	const frame = queryStepper(container).parentElement!;
+	const style = getComputedStyle(frame);
+	const edge =
+		frame.getBoundingClientRect().right -
+		Number.parseFloat(style.borderRightWidth) -
+		Number.parseFloat(style.paddingRight);
+	const suffix = container.querySelector('[data-testid="suffix"]')!;
+	const spacer = queryStepper(container).previousElementSibling!;
+	return {
+		suffixGap: edge - suffix.getBoundingClientRect().right,
+		spacerWidth: spacer.getBoundingClientRect().width
+	};
+}
+
+function renderSuffixed() {
+	return render(GroupedNumberInput, { props: { groupClass: 'w-48' } });
+}
+
 describe('NumberInput.Stepper', () => {
+	it('takes no width at rest, so the suffix ends at the frame padding', async () => {
+		await leaveFrame();
+		const { container } = renderSuffixed();
+
+		expect(measureColumn(container)).toEqual({ suffixGap: 0, spacerWidth: 0 });
+	});
+
+	it('takes its 8px while the frame is hovered', async () => {
+		const { container } = renderSuffixed();
+
+		await userEvent.hover(queryInput(container));
+
+		expect(measureColumn(container)).toEqual({
+			suffixGap: STEPPER_WIDTH_PX + GROUP_GAP_PX,
+			spacerWidth: STEPPER_WIDTH_PX
+		});
+	});
+
+	it('takes its 8px while the frame holds focus', async () => {
+		await leaveFrame();
+		const { container } = renderSuffixed();
+
+		queryInput(container).focus();
+
+		expect(measureColumn(container)).toEqual({
+			suffixGap: STEPPER_WIDTH_PX + GROUP_GAP_PX,
+			spacerWidth: STEPPER_WIDTH_PX
+		});
+	});
+
+	it.each(['disabled', 'readonly'])('takes no width on a hovered %s input', async (lock) => {
+		const { container } = renderSuffixed();
+		queryInput(container).setAttribute(lock, '');
+
+		await userEvent.hover(queryStepper(container).parentElement!);
+
+		expect(measureColumn(container)).toEqual({ suffixGap: 0, spacerWidth: 0 });
+	});
+
 	it.each([
 		{ direction: 'up', expected: '5.5' },
 		{ direction: 'down', expected: '4.5' }
@@ -210,6 +281,7 @@ describe('NumberInput.Stepper', () => {
 	});
 
 	it('shows while the frame is hovered and hides at rest', async () => {
+		await leaveFrame();
 		const { container } = renderRecorded({ value: 5 });
 
 		expect(getComputedStyle(queryStepper(container)).opacity).toBe('0');
@@ -243,9 +315,10 @@ describe('NumberInput.Stepper', () => {
 		expect(container.querySelectorAll('[data-number-stepper]')).toHaveLength(1);
 	});
 
-	it('steps the grouped input from a stepper placed after a suffix, right of the suffix', () => {
+	it('steps the grouped input from a stepper placed after a suffix, right of the suffix', async () => {
 		const { container } = render(GroupedNumberInput);
 		const suffix = container.querySelector('[data-testid="suffix"]')!;
+		await userEvent.hover(queryInput(container));
 
 		press(queryStepButton(container, 'up'));
 

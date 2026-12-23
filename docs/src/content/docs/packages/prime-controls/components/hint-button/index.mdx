@@ -1,0 +1,51 @@
+---
+title: HintButton
+description: The info button and tooltip beside a control's label.
+sidebar:
+  order: 13
+---
+
+import ComponentIntro from "@docs/doc/ComponentIntro.astro"
+import Example from "@docs/doc/Example.astro"
+import KeyboardTable from "@docs/doc/KeyboardTable.astro"
+import PropsTable from "@docs/doc/PropsTable.astro"
+
+import HintButtonBasic from "./HintButtonBasic.svelte"
+import hintButtonBasicSource from "./HintButtonBasic.svelte?raw"
+
+<ComponentIntro name="hint-button" collection="prime-controls" />
+
+<HintButtonBasic client:visible />
+
+- The button behind every `hint` prop in this package, for a control the package does not draw.
+- Named `About <label>`, with the hint in a tooltip on hover and focus.
+- Renders the hint as hidden text too, so a control can be described by it while the tooltip is closed.
+
+## Usage
+
+A control in this package that takes a `hint` draws this button itself. Use `HintButton` beside the label of your own control, such as a native `<textarea>` or a read-only value. Put it next to the `<label>`, not inside it.
+
+`descriptionId` is the id of the hidden text. List it in your control's `aria-describedby`, or a screen reader hears the hint only from the button. The id must be unique on the page. prime-ui exports a different component named [`Hint`](../../../prime-ui/components/hint/).
+
+<Example code={hintButtonBasicSource} title="HintButtonBasic.svelte">
+  <HintButtonBasic client:visible />
+</Example>
+
+## Styling
+
+`class` lands on the tooltip's trigger, the `<span>` around the button. The component takes no other attributes.
+
+## Keyboard
+
+<KeyboardTable
+  bindings={[
+    { keys: "Tab", action: "Focus the button, which opens the tooltip." },
+    { keys: "Escape", action: "Close the tooltip." },
+  ]}
+/>
+
+A `disabled` button takes no focus and opens no tooltip. The hidden text stays, so the control is still described by it.
+
+## API
+
+<PropsTable name="hint-button" collection="prime-controls" />

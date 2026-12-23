@@ -187,6 +187,84 @@ describe('TextField hint', () => {
 	});
 });
 
+describe('TextField suffix', () => {
+	it('draws the suffix after the input, inside the frame', () => {
+		const { container } = render(TextField, {
+			props: { label: 'Name', suffix: '.json', value: 'pose' }
+		});
+
+		const field = queryInput(container);
+		const suffix = page.getByText('.json', { exact: true }).element();
+		expect(field.parentElement).toHaveClass('input', 'input-compact');
+		expect(suffix.parentElement).toBe(field.parentElement);
+		expect(suffix.getBoundingClientRect().left).toBeGreaterThanOrEqual(
+			field.getBoundingClientRect().right
+		);
+		expect(getComputedStyle(suffix).color).toBe(resolveTextColor('text-subtle-2'));
+	});
+
+	it('takes the same height with and without a suffix', () => {
+		const suffixed = render(TextField, { props: { label: 'A', suffix: 'ms', value: '' } });
+		const plain = render(TextField, { props: { label: 'B', value: '' } });
+
+		expect(queryInput(suffixed.container).parentElement!.getBoundingClientRect().height).toBe(
+			queryInput(plain.container).getBoundingClientRect().height
+		);
+	});
+
+	it('lists the consumer description, then the hint, then the suffix', async () => {
+		render(TextField, {
+			props: {
+				id: 'wait',
+				label: 'Wait',
+				hint: HINT,
+				suffix: 'ms',
+				value: '',
+				'aria-describedby': 'note'
+			}
+		});
+
+		await expect
+			.element(page.getByRole('textbox', { name: 'Wait' }))
+			.toHaveAttribute('aria-describedby', 'note wait-hint wait-suffix');
+	});
+
+	it('describes the input by the suffix', async () => {
+		render(TextField, { props: { label: 'Wait', suffix: 'ms', value: '' } });
+
+		await expect
+			.element(page.getByRole('textbox', { name: 'Wait' }))
+			.toHaveAccessibleDescription('ms');
+	});
+
+	it('writes typing through the binding', async () => {
+		const { container } = render(BoundTextField, { props: { label: 'Wait', suffix: 'ms' } });
+
+		await page.getByRole('textbox', { name: 'Wait' }).fill('250');
+
+		expect(readOwner(container)).toBe('"250"');
+	});
+
+	it('draws the error border on the frame', () => {
+		const { container } = render(TextField, {
+			props: { label: 'Wait', suffix: 'ms', state: 'error', value: '' }
+		});
+
+		expect(getComputedStyle(queryInput(container).parentElement!).borderTopColor).toBe(
+			resolveTextColor('text-danger-dark')
+		);
+	});
+
+	it.each([undefined, ''])('keeps the input as its own frame with a suffix of %j', (suffix) => {
+		const { container } = render(TextField, { props: { label: 'Wait', suffix, value: '' } });
+
+		const field = queryInput(container);
+		expect(field).toHaveClass('input', 'input-compact');
+		expect(field.parentElement).toBe(container.querySelector('.field-row'));
+		expect(field).not.toHaveAttribute('aria-describedby');
+	});
+});
+
 describe('TextField state', () => {
 	it('sets aria-invalid and data-field-state on an error', async () => {
 		render(TextField, { props: { label: 'Pin', state: 'error', value: '' } });
