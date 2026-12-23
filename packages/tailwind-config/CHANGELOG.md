@@ -1,5 +1,14 @@
 # @viamrobotics/tailwind-config
 
+## 1.17.0
+### Minor Changes
+
+- 44d8f9a: Add the `readout-queued`, `readout-pending`, `readout-success`, `readout-danger`, and `readout-warning` state classes for `readout`.
+
+### Patch Changes
+
+- 44d8f9a: Keep the `banner-chip` of a `banner` with no `banner-title` at the top when the description wraps.
+
 ## 1.16.0
 ### Minor Changes
 
