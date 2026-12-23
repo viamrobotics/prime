@@ -109,6 +109,21 @@ The `details` snippet draws content under one axis field, at that field's width,
   <PointDetails client:visible />
 </Example>
 
+### A wrapped axis
+
+The `wrapField` snippet wraps one axis field and receives the axis and the field. Use it for something that must sit around the field, such as a `Tooltip` whose trigger is the field, where `details` would add a row under it. Render the field with the id of an element that describes it.
+
+```svelte
+<Point label="Target" bind:value={target}>
+  {#snippet wrapField(axis, field)}
+    <Tooltip>
+      <Tooltip.Trigger class="block min-w-0">{@render field()}</Tooltip.Trigger>
+      <Tooltip.Content>The live value is {live[axis]}.</Tooltip.Content>
+    </Tooltip>
+  {/snippet}
+</Point>
+```
+
 ### Mixed values
 
 An axis whose value is `undefined` renders empty with its `placeholder` and stays `undefined` in every write. An undefined `z` or `w` renders only when it is listed in `axes`. That fits an editor for several objects at once: an axis that differs across them shows a dash, and a write carries numbers only for the axes that have one, so applying those numbers leaves each object's own value on the others. Here Z differs, and editing X or Y keeps both Z values.

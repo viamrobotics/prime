@@ -23,7 +23,7 @@ which shows a value that differs across a selection.
 
 	import type { FieldState } from '@viamrobotics/prime-ui';
 
-	import { formatHintId } from '../Hint/described-by.ts';
+	import { formatHintId, joinDescribedBy } from '../Hint/described-by.ts';
 	import { buildDisabledLabelClasses } from '../Hint/disabled-label-classes.ts';
 	import Hint from '../Hint/Hint.svelte';
 	import NumberField from '../NumberField/NumberField.svelte';
@@ -119,9 +119,17 @@ which shows a value that differs across a selection.
 		details?: Snippet<[axis: PointAxis]>;
 
 		/**
+		 * Wraps one axis field, such as in a tooltip that shows a message about that axis. It receives
+		 * the axis and the field to render inside the wrapper. Render the field with the id of an
+		 * element that describes it, or with nothing. The wrapper takes the axis's width.
+		 */
+		wrapField?: Snippet<[axis: PointAxis, field: Snippet<[describedBy?: string]>]>;
+
+		/**
 		 * The icon button joined to one axis field's right edge, as on `NumberField`, such as a reset
 		 * button. It receives the axis and returns that axis's action, or `undefined` for none. The
-		 * axes stay stacked until each has room for its button.
+		 * axes stay stacked until each has room for its button. Set the action's `longestText` when its
+		 * `text` changes, so the change never stacks the axes.
 		 */
 		resolveAction?: (axis: PointAxis) => NumberFieldAction | undefined;
 	}
@@ -144,6 +152,7 @@ which shows a value that differs across a selection.
 		axesClass,
 		value = $bindable(),
 		details,
+		wrapField,
 		resolveAction,
 		...restProps
 	}: Props & AccessibleName = $props();
@@ -197,22 +206,29 @@ which shows a value that differs across a selection.
 	>
 		{#each shownAxes as axis (axis)}
 			<div class="flex flex-1 flex-col gap-1">
-				<NumberField
-					bind:value={() => value[axis], (next) => writeAxis(axis, next)}
-					label={labels?.[axis] ?? axis.toUpperCase()}
-					class="min-w-0"
-					labelPlacement="inset"
-					min={axes?.[axis]?.min ?? min}
-					max={axes?.[axis]?.max ?? max}
-					step={axes?.[axis]?.step ?? step}
-					suffix={axes?.[axis]?.suffix ?? suffix}
-					state={axes?.[axis]?.state ?? state}
-					placeholder={axes?.[axis]?.placeholder}
-					clearable={axes?.[axis]?.clearable}
-					{disabled}
-					action={resolveAction?.(axis)}
-					aria-describedby={axes?.[axis]?.describedBy}
-				/>
+				{#snippet field(describedBy?: string)}
+					<NumberField
+						bind:value={() => value[axis], (next) => writeAxis(axis, next)}
+						label={labels?.[axis] ?? axis.toUpperCase()}
+						class="min-w-0"
+						labelPlacement="inset"
+						min={axes?.[axis]?.min ?? min}
+						max={axes?.[axis]?.max ?? max}
+						step={axes?.[axis]?.step ?? step}
+						suffix={axes?.[axis]?.suffix ?? suffix}
+						state={axes?.[axis]?.state ?? state}
+						placeholder={axes?.[axis]?.placeholder}
+						clearable={axes?.[axis]?.clearable}
+						{disabled}
+						action={resolveAction?.(axis)}
+						aria-describedby={joinDescribedBy([axes?.[axis]?.describedBy, describedBy])}
+					/>
+				{/snippet}
+				{#if wrapField}
+					{@render wrapField(axis, field)}
+				{:else}
+					{@render field()}
+				{/if}
 				{#if details}
 					<!-- Inline containment keeps `details` content from widening its axis. -->
 					<div class="flex flex-col gap-1 contain-inline-size">{@render details(axis)}</div>

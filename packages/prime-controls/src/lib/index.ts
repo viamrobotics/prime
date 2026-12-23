@@ -1,6 +1,8 @@
 export { default as Checkbox } from './Checkbox/Checkbox.svelte';
 export { default as FileField } from './FileField/FileField.svelte';
 export { default as Folder } from './Folder/Folder.svelte';
+// Named for its button, because prime-ui already exports a different `Hint`.
+export { default as HintButton } from './Hint/Hint.svelte';
 export { MultiSelect } from './Select/multi-select.ts';
 export { default as NumberField } from './NumberField/NumberField.svelte';
 export type { NumberFieldAction } from './NumberField/number-field-action.ts';

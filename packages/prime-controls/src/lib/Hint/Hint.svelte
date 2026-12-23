@@ -7,7 +7,7 @@ description must live outside it. Render this beside the label, never inside it,
 label of a number field is its scrub handle.
 
 ```svelte
-<Hint label="Power" hint="Fraction of full power" descriptionId="power-hint" />
+<HintButton label="Power" hint="Fraction of full power" descriptionId="power-hint" />
 ```
 -->
 <script lang="ts">

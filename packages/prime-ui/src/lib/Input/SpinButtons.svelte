@@ -47,8 +47,16 @@
 	$effect(() => () => stopHold?.());
 </script>
 
-<!-- The spacer holds the stepper's place in the row. The box is positioned against the frame and widened by the frame's right padding, which it inherits, so it meets the border at any frame size. -->
-<span class="w-2 shrink-0 self-stretch" aria-hidden="true"></span>
+<!-- The spacer holds the stepper's place in the row while the arrows show. At rest it is not displayed, so it costs the row no flex gap either. -->
+<span
+	class={[
+		'hidden w-2 shrink-0 self-stretch',
+		'group-focus-within/input:block group-hover/input:block pointer-coarse:block',
+		'group-has-[>input:disabled]/input:hidden group-has-[>input[readonly]]/input:hidden'
+	]}
+	aria-hidden="true"
+></span>
+<!-- The box is positioned against the frame and widened by the frame's right padding, which it inherits, so it meets the border at any frame size. -->
 <span
 	class={[
 		'absolute inset-y-0 right-0 box-content w-2 overflow-hidden [padding-right:inherit]',

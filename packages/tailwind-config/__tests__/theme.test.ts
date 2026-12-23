@@ -64,6 +64,11 @@ const SHIPPED_CLASSES = [
   "readout",
   "readout-value",
   "readout-suffix",
+  "readout-queued",
+  "readout-pending",
+  "readout-success",
+  "readout-danger",
+  "readout-warning",
   "range",
   "status-dot",
   "status-dot-info",
@@ -2489,6 +2494,58 @@ describe("theme stylesheets compiled through Tailwind", () => {
     );
     expect(stacked.get("color")).toBe("var(--color-subtle-1)");
     expect(stacked.get("margin-top")).toBe("calc(var(--spacing) * .5)");
+  });
+
+  it("holds the compact chip at the top and pads the compact description to the chip height", () => {
+    const chip = declared(
+      emitted,
+      ".banner:not(:has(.banner-title)) .banner-chip",
+    );
+    expect(chip.get("align-self")).toBe("flex-start");
+
+    const description = declared(
+      emitted,
+      ".banner:not(:has(.banner-title)) .banner-description",
+    );
+    expect(description.get("padding-block")).toBe("calc(var(--spacing) * 1)");
+  });
+
+  it.each(["queued", "pending", "success", "danger"])(
+    "colors .readout-%s and a suffix at any depth, under a rule that outranks .readout",
+    (state) => {
+      const [border, fill, text] =
+        state === "queued"
+          ? ["gray-4", "gray-1", "default"]
+          : [`${state}-medium`, `${state}-light`, `${state}-dark`];
+
+      expect(
+        Object.fromEntries(declared(emitted, `.readout-${state}.readout`)),
+      ).toStrictEqual({
+        "border-color": `var(--color-${border})`,
+        "background-color": `var(--color-${fill})`,
+        color: `var(--color-${text})`,
+      });
+      expect(
+        Object.fromEntries(
+          declared(emitted, `.readout-${state}.readout .readout-suffix`),
+        ),
+      ).toStrictEqual({ color: "inherit" });
+    },
+  );
+
+  it("changes only the border on .readout-warning, leaving the suffix subtle-2", () => {
+    const rules = rulesOf(emitted, (rule) =>
+      startsWithClass(rule, "readout-warning"),
+    );
+    expect(rules.map((rule) => rule.selector)).toStrictEqual([
+      ".readout-warning.readout",
+    ]);
+    expect(Object.fromEntries(declarationsOf(rules[0]!))).toStrictEqual({
+      "border-color": "var(--color-warning-dark)",
+    });
+    expect(declared(emitted, ".readout-suffix").get("color")).toBe(
+      "var(--color-subtle-2)",
+    );
   });
 
   it("places .banner-actions under the text stacked and in the third column compact", () => {

@@ -41,13 +41,30 @@ Pass `hint` to put an info button beside the label that shows the text in a tool
 <NumberField label="Speed" hint="Metres per second" bind:value={speed} />
 ```
 
-Pass `suffix` to draw a short text such as a unit inside the input's right edge. It is part of the field's accessible description. `Point` draws it in every axis and `Slider` in its readout.
+Pass `suffix` to draw a short text such as a unit inside the input's right edge. It is part of the field's accessible description. `Point` draws it in every axis, `Slider` in its readout, and `TextField` as `NumberField` does.
 
 ```svelte
 <NumberField label="Length" suffix="mm" bind:value={length} />
 ```
 
 Pass an `action` with an `icon`, a `label`, and an `onclick` to join an icon button such as a reset button to the frame's right edge, like an input group's addon. The label names the button and shows in its tooltip, and `disabled` dims it while it stays visible. In a `field-grid` the action shares the control column with the frame, so stacked frames still line up. `Point` takes a function from the axis to its action and keeps its axes stacked until each has room for its button.
+
+Set the action's `text` to draw a short text beside the icon, such as the value a reset writes. `longestText` holds the button at the width of the longest text it can show, so a changing `text` never moves the row. The `label` stays the button's accessible name, so it must contain the text.
+
+```svelte
+<NumberField
+	label="Angle"
+	suffix="°"
+	bind:value={target}
+	action={{
+		icon: mdiBackupRestore,
+		label: `Reset to ${live}°`,
+		text: `${live}°`,
+		longestText: '-180°',
+		onclick: () => (target = live)
+	}}
+/>
+```
 
 Pass `state` (`'warn'` or `'error'`) to draw a `warning-dark` or `danger-dark` border. An error also sets `aria-invalid="true"`. `'info'` draws no border. `NumberField`, `Point`, and `Slider` take it, and `Point` gives one state to every axis.
 
@@ -67,7 +84,7 @@ Pass `state` (`'warn'` or `'error'`) to draw a `warning-dark` or `danger-dark` b
 <TextField label="Motion name" placeholder="builtin" bind:value={name} />
 ```
 
-A text input in the `NumberField` row layout, without scrub. The bound value is a string. It starts `undefined` unless you set it, and a cleared field binds `''`. It takes `hint` and `state` as `NumberField` does.
+A text input in the `NumberField` row layout, without scrub. The bound value is a string. It starts `undefined` unless you set it, and a cleared field binds `''`. It takes `hint`, `suffix`, and `state` as `NumberField` does.
 
 ### Checkbox
 
@@ -192,6 +209,17 @@ A collapsible group inside a panel. It renders open while `open` is `undefined`.
 ```
 
 The prime-ui tabs at panel scale, with the same parts and keyboard.
+
+### HintButton
+
+```svelte
+<label class="control-label" for="notes">Notes</label>
+<HintButton label="Notes" hint="Saved with the recording" descriptionId="notes-hint" />
+<textarea id="notes" class="input input-compact" aria-describedby="notes-hint" bind:value={notes}
+></textarea>
+```
+
+The info button and tooltip behind every `hint` prop, for a control this package does not draw. It is named `About <label>`. It also renders the hint as hidden text under `descriptionId`, so list that id in your control's `aria-describedby`.
 
 ## Documentation
 

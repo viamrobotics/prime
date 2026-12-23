@@ -7,8 +7,9 @@ ArrowUp and ArrowDown step by `step`, and a scrub moves `step` per pixel. A valu
 snaps to the next point on it in that direction, so 7.5 at step 1 goes to 8 or 7, as the stepper
 buttons do. Hold Shift for 10 times that and Alt for a tenth. Both clamp to `min` and `max`, while
 typing stays unclamped. Up and down buttons at the frame's right edge step one `step` on a pointer
-press, with no modifier, and repeat while held. The input never narrows below six characters, or
-below the longest value of `min` and `max` when both are set. While the input has focus it shows what was typed:
+press, with no modifier, and repeat while held. They take width from the value while they show, so a
+`suffix` sits at the frame's right edge at rest and the field keeps its own width. The input never
+narrows below six characters, or below the longest value of `min` and `max` when both are set. While the input has focus it shows what was typed:
 every typed number is written, so a function binding may clamp or reject it without rewriting the
 field mid-entry, and an empty field writes nothing unless `clearable` is set. On blur the field
 shows `value` again.
@@ -33,6 +34,7 @@ shows `value` again.
 		PLACEMENT_CLASSES,
 		SCRUB_THRESHOLD_PX,
 		STEP_KEYS,
+		STEPPER_ROOM_CLASSES,
 		swallowNextClick
 	} from './number-field.ts';
 
@@ -79,7 +81,7 @@ shows `value` again.
 		/**
 		 * An icon button joined to the frame's right edge, after the stepper, such as a reset button.
 		 * It shares the frame's border, is square at the frame's height, and shows its `label` in a
-		 * tooltip. In a `field-grid` it shares the control column with the frame, so the label column
+		 * tooltip. Its `text` draws beside the icon and widens it. In a `field-grid` it shares the control column with the frame, so the label column
 		 * stays lined up.
 		 */
 		action?: NumberFieldAction;
@@ -269,13 +271,13 @@ shows `value` again.
 </script>
 
 {#snippet inputFrame()}
-	<Input.Group class={placementClasses.group}>
-		<!-- Zero width drops the native input's default size, so the floor alone is the field's narrowest value room. The `input` utility zeroes a grouped input's `min-width` from a child selector, which outranks a plain `min-w-*` utility. -->
+	<Input.Group class={[placementClasses.group, STEPPER_ROOM_CLASSES]}>
+		<!-- `flex-1` lays the input out from zero, so its width sets only the field's content size. The floor needs `!` to outrank the `min-width` that the `input` utility sets on a grouped input. -->
 		<NumberInput
 			{...restProps}
 			bind:value={() => shown, writeTyped}
 			{id}
-			class="w-0 min-w-(--number-field-value-width)! flex-1"
+			class="w-[calc(var(--number-field-value-width)+var(--number-field-stepper-room))] min-w-(--number-field-value-width)! flex-1"
 			{min}
 			{max}
 			{step}
@@ -320,13 +322,27 @@ shows `value` again.
 					<!-- The tooltip's trigger span is the group's child, so the button squares its own joined corners. -->
 					<button
 						aria-label={action.label}
-						class="icon-button h-auto w-6.5 rounded-s-none button-outline"
+						class={[
+							'icon-button h-auto rounded-s-none button-outline',
+							action.text ? 'w-auto gap-1 px-1.5' : 'w-6.5'
+						]}
 						type="button"
 						{disabled}
 						aria-disabled={action.disabled || undefined}
 						onclick={onactionclick}
 					>
 						<Icon icon={action.icon} size="sm" />
+						{#if action.text}
+							<!-- The hidden longest text shares the visible text's cell, so the cell is as wide as the wider of the two. -->
+							<span
+								class="grid text-right font-roboto-mono text-xs whitespace-nowrap tabular-nums *:col-start-1 *:row-start-1"
+							>
+								<span>{action.text}</span>
+								{#if action.longestText}
+									<span class="invisible" aria-hidden="true">{action.longestText}</span>
+								{/if}
+							</span>
+						{/if}
 					</button>
 				</Tooltip.Trigger>
 				<Tooltip.Content>{action.label}</Tooltip.Content>

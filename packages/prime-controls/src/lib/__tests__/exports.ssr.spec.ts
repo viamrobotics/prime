@@ -5,6 +5,7 @@ import {
 	Checkbox,
 	FileField,
 	Folder,
+	HintButton,
 	MultiSelect,
 	NumberField,
 	Panel,
@@ -37,6 +38,14 @@ const rows: { name: string; text: string; html: () => string }[] = [
 		name: 'Folder',
 		text: 'Lighting',
 		html: () => render(Folder, { props: { title: 'Lighting' } }).body
+	},
+	{
+		name: 'HintButton',
+		text: 'About Power',
+		html: () =>
+			render(HintButton, {
+				props: { label: 'Power', hint: 'Fraction of full power', descriptionId: 'power-hint' }
+			}).body
 	},
 	{
 		name: 'NumberField',
@@ -75,6 +84,11 @@ const rows: { name: string; text: string; html: () => string }[] = [
 		name: 'TextField',
 		text: 'Motion name',
 		html: () => render(TextField, { props: { label: 'Motion name' } }).body
+	},
+	{
+		name: 'TextField with a suffix',
+		text: 'ms',
+		html: () => render(TextField, { props: { label: 'Wait', suffix: 'ms' } }).body
 	},
 	{
 		name: 'ToggleButtons',

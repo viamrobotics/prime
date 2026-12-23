@@ -12,7 +12,9 @@ A press calls the input's `stepUp()` or `stepDown()`, so it moves one `step` wit
 native buttons it is for a pointer only: it takes no focus, keeps focus where it is, and is hidden
 from assistive technology, since the input is already a spinbutton that steps on ArrowUp and
 ArrowDown. It shows while the frame is hovered or holds focus, and always under a coarse pointer.
-A disabled or readonly input hides it.
+A disabled or readonly input hides it. It takes width in the row only while it shows, so content
+before it, such as a unit suffix, sits at the frame's right edge at rest. A frame sized by its
+content widens while the arrows show.
 
 ```svelte
 <Input.Group>
