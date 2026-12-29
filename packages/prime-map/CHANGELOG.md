@@ -1,5 +1,13 @@
 # @viamrobotics/prime-map
 
+## 0.3.3
+### Patch Changes
+
+- Updated dependencies [2b6f4f1]
+- Updated dependencies [2b6f4f1]
+  - @viamrobotics/prime-ui@0.12.0
+  - @viamrobotics/prime-controls@0.14.1
+
 ## 0.3.2
 ### Patch Changes
 
