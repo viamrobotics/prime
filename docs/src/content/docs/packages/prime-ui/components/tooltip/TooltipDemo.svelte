@@ -25,6 +25,7 @@
       step: 50,
     },
     interactive: { kind: "boolean", label: "Interactive", default: true },
+    closeOnClick: { kind: "boolean", label: "Close on click", default: true },
     disabled: { kind: "boolean", label: "Disabled", default: false },
   }}
 />

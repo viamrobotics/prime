@@ -35,6 +35,13 @@ Built on [bits-ui `Tooltip`](https://bits-ui.com/docs/components/tooltip).
 		 */
 		interactive?: boolean;
 
+		/**
+		 * Close the tooltip when its trigger is clicked. Set `false` around a form field, where a click
+		 * is how the user starts to edit and the label is still needed.
+		 * @default true
+		 */
+		closeOnClick?: boolean;
+
 		/** Whether the tooltip is showing. Two-way bindable. */
 		open?: boolean;
 
@@ -47,6 +54,7 @@ Built on [bits-ui `Tooltip`](https://bits-ui.com/docs/components/tooltip).
 		openDelay = 300,
 		disabled,
 		interactive = true,
+		closeOnClick = true,
 		children
 	}: Props = $props();
 </script>
@@ -56,6 +64,7 @@ Built on [bits-ui `Tooltip`](https://bits-ui.com/docs/components/tooltip).
 		bind:open={() => open ?? false, (next) => (open = next)}
 		delayDuration={openDelay}
 		disableHoverableContent={!interactive}
+		disableCloseOnTriggerClick={!closeOnClick}
 		{disabled}
 	>
 		{@render children?.()}

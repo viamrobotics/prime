@@ -6,16 +6,19 @@
 	import Icon from '../../../Icon/Icon.svelte';
 	import { Tooltip } from '../../tooltip.ts';
 
-	type Props = Pick<ComponentProps<typeof Tooltip>, 'disabled' | 'interactive' | 'openDelay'> &
+	type Props = Pick<
+		ComponentProps<typeof Tooltip>,
+		'closeOnClick' | 'disabled' | 'interactive' | 'openDelay'
+	> &
 		Pick<ComponentProps<typeof Tooltip.Content>, 'side'>;
 
-	const { disabled, interactive, openDelay, side }: Props = $props();
+	const { closeOnClick, disabled, interactive, openDelay, side }: Props = $props();
 
 	let open = $state(false);
 </script>
 
 <div style="padding: 120px 160px">
-	<Tooltip bind:open {disabled} {interactive} {openDelay}>
+	<Tooltip bind:open {closeOnClick} {disabled} {interactive} {openDelay}>
 		<Tooltip.Trigger>
 			<button aria-label="Copy" class="icon-button" type="button">
 				<Icon icon={mdiContentCopy} />

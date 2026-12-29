@@ -1,7 +1,7 @@
 <!--
 @component
 The label of a [`Tooltip`](./Tooltip.svelte). It renders in a portal, positioned beside the
-trigger, and flips to the opposite side when there is no room.
+trigger or its `anchor`, and flips to the opposite side when there is no room.
 -->
 <script lang="ts">
 	import type { HTMLAttributes } from 'svelte/elements';
@@ -17,10 +17,16 @@ trigger, and flips to the opposite side when there is no room.
 		/** Text direction of the label. `auto` is not accepted, because positioning needs a concrete direction. */
 		dir?: 'ltr' | 'rtl';
 
-		/** Which side of the trigger the label appears on. @default 'top' */
+		/**
+		 * The element the label is placed against, such as the input inside a trigger that also wraps
+		 * its label. Hover and focus still follow the trigger. @default the trigger
+		 */
+		anchor?: HTMLElement | null;
+
+		/** Which side of the anchor the label appears on. @default 'top' */
 		side?: 'top' | 'right' | 'bottom' | 'left';
 
-		/** Gap in pixels between the trigger and the label. @default 4 */
+		/** Gap in pixels between the anchor and the label. @default 4 */
 		sideOffset?: number;
 
 		/** Where the label renders: `true` at the end of `<body>`, `false` in place, or inside an element or the first match of a CSS selector. @default true */
@@ -35,6 +41,7 @@ trigger, and flips to the opposite side when there is no room.
 		class: extraClasses,
 		children,
 		portal,
+		anchor = null,
 		side = 'top',
 		sideOffset = 4,
 		...restProps
@@ -47,6 +54,7 @@ trigger, and flips to the opposite side when there is no room.
 		class={['z-tooltip max-w-xs bg-gray-9 px-2 py-1 text-xs text-white', extraClasses]}
 		{side}
 		{sideOffset}
+		customAnchor={anchor}
 		role="tooltip"
 		{...restProps}
 	>
