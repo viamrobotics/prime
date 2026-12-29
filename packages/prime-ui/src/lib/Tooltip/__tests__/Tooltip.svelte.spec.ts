@@ -13,6 +13,7 @@ import { queryButton } from '../../../../test/locators.ts';
 import { readOwner } from '../../../../test/readouts.ts';
 import { INTERACTIVE_DESCENDANT_SELECTOR } from '../../interactive-descendant.ts';
 import { Tooltip } from '../tooltip.ts';
+import AnchoredTooltip from './fixtures/AnchoredTooltip.svelte';
 import BoundTooltip from './fixtures/BoundTooltip.svelte';
 import ControlledTooltip from './fixtures/ControlledTooltip.svelte';
 import FocusableChildTooltip from './fixtures/FocusableChildTooltip.svelte';
@@ -109,6 +110,29 @@ describe('Tooltip', () => {
 
 		await userEvent.unhover(queryButton(container));
 
+		await expect.poll(queryTooltip).toBeNull();
+	});
+
+	it('clicking the trigger closes it by default', async () => {
+		const { container } = render(BoundTooltip, { props: { openDelay: 0 } });
+		await userEvent.hover(queryButton(container));
+		await expect.poll(queryTooltip).not.toBeNull();
+
+		await userEvent.click(queryButton(container));
+
+		await expect.poll(queryTooltip).toBeNull();
+	});
+
+	it('stays open through a click when closeOnClick is false, and Escape still closes it', async () => {
+		const { container } = render(BoundTooltip, { props: { openDelay: 0, closeOnClick: false } });
+		await userEvent.hover(queryButton(container));
+		await expect.poll(queryTooltip).not.toBeNull();
+
+		await userEvent.click(queryButton(container));
+		await waitForSettle();
+		expect(queryTooltip(), 'after the click').not.toBeNull();
+
+		await userEvent.keyboard('{Escape}');
 		await expect.poll(queryTooltip).toBeNull();
 	});
 
@@ -235,6 +259,35 @@ describe('Tooltip', () => {
 			const sided: ComponentProps<typeof Tooltip.Content> = { side: 'right' };
 
 			expect([placed, sided]).toHaveLength(2);
+		});
+	});
+
+	describe('anchor', () => {
+		function readCenter(element: Element | null) {
+			if (!element) throw new Error('No element to measure');
+			const { left, width } = element.getBoundingClientRect();
+			return left + width / 2;
+		}
+
+		it.each([
+			{ isAnchored: true, target: 'the anchor inside the trigger', selector: 'input' },
+			{ isAnchored: false, target: 'the trigger by default', selector: '[data-testid="trigger"]' }
+		])('centers the label on $target', async ({ isAnchored, selector }) => {
+			const { container } = render(AnchoredTooltip, { props: { isAnchored } });
+
+			container.querySelector('input')?.focus();
+
+			await expect
+				.poll(() => readCenter(queryTooltip()))
+				.toBeCloseTo(readCenter(container.querySelector(selector)), 0);
+		});
+
+		it('opens from a part of the trigger outside the anchor', async () => {
+			const { container } = render(AnchoredTooltip, { props: { isAnchored: true } });
+
+			await userEvent.hover(container.querySelector('label')!);
+
+			await expect.poll(queryTooltip).not.toBeNull();
 		});
 	});
 

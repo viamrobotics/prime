@@ -9,13 +9,14 @@
   interface Props extends Side {
     openDelay?: number;
     interactive?: boolean;
+    closeOnClick?: boolean;
     disabled?: boolean;
   }
 
-  const { side, openDelay, interactive, disabled }: Props = $props();
+  const { side, openDelay, interactive, closeOnClick, disabled }: Props = $props();
 </script>
 
-<Tooltip {openDelay} {interactive} {disabled}>
+<Tooltip {openDelay} {interactive} {closeOnClick} {disabled}>
   <Tooltip.Trigger class="inline-flex">
     <button type="button" class="icon-button" aria-label="Copy">
       <Icon icon={mdiContentCopy} />
