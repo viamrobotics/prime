@@ -1,5 +1,12 @@
 # @viamrobotics/prime-controls
 
+## 0.14.1
+### Patch Changes
+
+- Updated dependencies [2b6f4f1]
+- Updated dependencies [2b6f4f1]
+  - @viamrobotics/prime-ui@0.12.0
+
 ## 0.14.0
 ### Minor Changes
 

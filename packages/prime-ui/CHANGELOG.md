@@ -1,5 +1,11 @@
 # @viamrobotics/prime-ui
 
+## 0.12.0
+### Minor Changes
+
+- 2b6f4f1: `Tooltip` takes `closeOnClick`, and `false` keeps it open when its trigger is clicked.
+- 2b6f4f1: `Tooltip.Content` takes `anchor`, the element the label is placed against in place of the trigger.
+
 ## 0.11.0
 ### Minor Changes
 
