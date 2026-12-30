@@ -1,5 +1,10 @@
 # @viamrobotics/prime-controls
 
+## 0.14.2
+### Patch Changes
+
+- 9b8012d: A focused `NumberField` holds its number when `value` changes from outside, so a live value no longer drops the selection before the first key. It shows the latest `value` again on blur. `Point` and the `Slider` readout do the same.
+
 ## 0.14.1
 ### Patch Changes
 
