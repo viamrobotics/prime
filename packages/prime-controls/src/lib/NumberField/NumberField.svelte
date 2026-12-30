@@ -9,10 +9,11 @@ buttons do. Hold Shift for 10 times that and Alt for a tenth. Both clamp to `min
 typing stays unclamped. Up and down buttons at the frame's right edge step one `step` on a pointer
 press, with no modifier, and repeat while held. They take width from the value while they show, so a
 `suffix` sits at the frame's right edge at rest and the field keeps its own width. The input never
-narrows below six characters, or below the longest value of `min` and `max` when both are set. While the input has focus it shows what was typed:
-every typed number is written, so a function binding may clamp or reject it without rewriting the
-field mid-entry, and an empty field writes nothing unless `clearable` is set. On blur the field
-shows `value` again.
+narrows below six characters, or below the longest value of `min` and `max` when both are set. While
+the input has focus it holds the number it had when focus arrived, then shows what was typed, so a
+`value` that changes from outside does not rewrite it before or during typing. Every typed number is
+written, so a function binding may clamp or reject it without rewriting the field mid-entry, and an
+empty field writes nothing unless `clearable` is set. On blur the field shows `value` again.
 
 ```svelte
 <NumberField label="Speed" min={0} max={10} step={0.1} bind:value />
@@ -174,8 +175,8 @@ shows `value` again.
 			: DEFAULT_VALUE_CHARACTERS
 	);
 
-	// While focused, the field shows the typed draft, so a binding that clamps or rejects a partial
-	// number such as the 1 of 150 does not rewrite the input mid-entry.
+	// The draft starts at focus, not at the first key, since a rewrite of the input drops the user's
+	// selection. It also keeps a binding that clamps the 1 of 150 from rewriting the input mid-entry.
 	let isFocused = $state(false);
 	let draft = $state<{ value: number | undefined }>();
 	const shown = $derived(isFocused && draft ? draft.value : value);
@@ -201,7 +202,7 @@ shows `value` again.
 
 	function onfocus(event: FocusEvent & { currentTarget: HTMLInputElement }) {
 		isFocused = true;
-		draft = undefined;
+		draft = { value };
 		consumerOnfocus?.(event);
 	}
 
