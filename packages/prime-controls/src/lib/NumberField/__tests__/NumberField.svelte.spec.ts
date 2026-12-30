@@ -1175,6 +1175,32 @@ describe('NumberField typing', () => {
 		expect(readOwner(container)).toBe('1');
 	});
 
+	it('replaces the selected number when the value changes between the selection and the first key', async () => {
+		const { container, rerender } = render(NumberField, {
+			props: { label: 'Speed', value: 300.12 }
+		});
+
+		await userEvent.click(queryInput(container));
+		queryInput(container).select();
+		await rerender({ value: 300.15 });
+		await userEvent.keyboard('600');
+
+		expect(queryInput(container).value).toBe('600');
+	});
+
+	it('shows the latest value on blur when nothing was typed', async () => {
+		const { container, rerender } = render(NumberField, {
+			props: { label: 'Speed', value: 300.12 }
+		});
+
+		await userEvent.click(queryInput(container));
+		await rerender({ value: 300.15 });
+		expect(queryInput(container).value, 'the focused field holds its number').toBe('300.12');
+		await userEvent.tab();
+
+		expect(queryInput(container).value, 'the blurred field follows the value').toBe('300.15');
+	});
+
 	it('writes each arrow key step and shows it', async () => {
 		const { container, values } = renderFiltered(clampToTwo);
 
